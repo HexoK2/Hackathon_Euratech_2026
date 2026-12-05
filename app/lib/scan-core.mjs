@@ -1,7 +1,7 @@
 // Cœur du scan, partagé par la Pages Function (functions/api/scan.js) et le banc de test (tools/eval-scan.mjs).
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
-export const PROMPT_VERSION = "scan-v3";
+export const PROMPT_VERSION = "scan-v4";
 
 // Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
 export const SECTIONS = {
@@ -46,7 +46,7 @@ Pour chaque problème trouvé :
 - Si visu = "equation" : gauche et droite = les deux membres de l'équation (syntaxe math.js en x, ex. "x^2 - 4*x" et "1"), solutions_eleve = les valeurs trouvées par l'élève (ex. [1, 5]).
 - Si visu = "valeur" : valeur_correcte = le bon nombre en syntaxe math.js (ex. "1/2", "pi/4"), valeur_eleve = celui de l'élève.
 - expr_eleve : la fonction de l'élève, en syntaxe math.js avec la variable x ("*" explicite, "^" pour les puissances, exp(), log() pour ln, sqrt()). null si non fait ou si ce n'est pas une fonction de x.
-- expr_correcte : la bonne fonction, même syntaxe. null si la réponse n'est pas une fonction de x.
+- expr_correcte : la bonne fonction, même syntaxe, TOUJOURS remplie quand la réponse attendue est une fonction de x (même si l'élève n'a rien écrit). null seulement si la réponse n'est pas une fonction de x.
 - etapes_eleve : si l'élève a écrit un calcul en plusieurs lignes, ces lignes recopiées (2 à 6 lignes courtes), sinon [].
 - etape_fausse : l'indice (à partir de 0) de la première ligne de etapes_eleve qui est fausse, ou -1.
 - points_cles : 1 à 3 points (x, y) tirés de l'énoncé ou de la bonne réponse, qui montrent que la réponse de l'élève est fausse. label court (ex. "A(0;3)", "racine", "pente en 0").
@@ -59,6 +59,7 @@ Pour chaque problème trouvé :
 - bloc : 1 (notion de base), 2 (calcul courant) ou 3 (cas difficile) selon le niveau de l'erreur.
 - cours : la section du cours qui traite la notion, parmi : ${Object.entries(SECTIONS).map(([k, v]) => k + " " + v).join(" ; ")}.
 
+Tous les champs doivent être présents : mets null (ou [] / -1) pour ceux qui ne s'appliquent pas.
 Réponds en français, uniquement en JSON.`;
 
 const num = { type: "NUMBER" };
@@ -99,7 +100,10 @@ export const SCHEMA = {
           cours: { type: "STRING", enum: COURS },
           bloc: { type: "INTEGER" },
         },
-        required: ["bbox", "type", "visu", "exercice", "enonce", "reponse_eleve", "pourquoi_faux", "indice", "pourquoi_juste", "cours", "bloc"],
+        // Tous les champs sont exigés (null ou [] si sans objet) : sinon le modèle les omet d'un scan à l'autre.
+        required: ["bbox", "type", "visu", "exercice", "enonce", "reponse_eleve", "pourquoi_faux", "indice", "pourquoi_juste", "cours", "bloc",
+          "expr_eleve", "expr_correcte", "valeur_eleve", "valeur_correcte", "gauche", "droite", "relation", "intervalle_eleve", "expr_signe",
+          "signes_eleve", "solutions_eleve", "etapes_eleve", "etape_fausse", "points_cles", "domaine", "expr_reference", "ref_label"],
         propertyOrdering: ["exercice", "enonce", "reponse_eleve", "type", "bbox", "visu", "etapes_eleve", "etape_fausse"],
       },
     },

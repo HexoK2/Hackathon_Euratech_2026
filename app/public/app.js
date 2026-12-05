@@ -70,7 +70,7 @@ async function scanFile(file) {
   showCopy(url, "Lecture de ta copie…");
   $("#scanbar").classList.add("on");
   try {
-    const key = "scan:v3:" + (await sha256(await file.arrayBuffer()));
+    const key = "scan:v4:" + (await sha256(await file.arrayBuffer()));
     let data = JSON.parse(localStorage.getItem(key) || "null");   // cache : 1 appel par copie
     if (!data) {
       const t0 = Date.now(), steps = ["L'IA lit ta copie", "Elle repère les réponses", "Elle vérifie chaque calcul", "Elle prépare les graphiques"];
