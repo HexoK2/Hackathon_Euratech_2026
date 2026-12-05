@@ -1,0 +1,43 @@
+# Banc de test du scan en 2 étapes (transcription rapide puis analyse du texte) : temps et reproductibilité.
+# Secret requis : GEMINI_API_KEY. Ne déploie rien.
+name: Banc de test du scan rapide
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: "Essais par étape", default: "3" }
+      lire: { description: "Modèles de lecture (virgules)", default: "gemini-3.5-flash-lite,gemini-3.6-flash" }
+      lire_thinking: { description: "Réflexion lecture", default: "minimal" }
+      analyse: { description: "Modèle d'analyse", default: "gemini-3.6-flash" }
+      analyse_thinking: { description: "Réflexion analyse", default: "low" }
+  push:
+    branches: ["claude/scan-*"]
+    paths: ["app/lib/**", "app/tools/eval-2etapes.mjs", "app/eval/copies/**", ".github/workflows/eval-2etapes.yml"]
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save sharp@0.33
+      - name: Lire puis analyser chaque copie plusieurs fois
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RUNS: ${{ inputs.runs || '3' }}
+          LIRE_MODELES: ${{ inputs.lire || 'gemini-3.5-flash-lite,gemini-3.6-flash' }}
+          LIRE_THINKING: ${{ inputs.lire_thinking || 'minimal' }}
+          ANALYSE_MODELE: ${{ inputs.analyse || 'gemini-3.6-flash' }}
+          ANALYSE_THINKING: ${{ inputs.analyse_thinking || 'low' }}
+        run: node tools/eval-2etapes.mjs eval/copies
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-2etapes
+          path: app/eval/out

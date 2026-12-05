@@ -2,6 +2,8 @@
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
 export const PROMPT_VERSION = "scan-v4";
+export const LIRE_VERSION = "lire-v1";
+export const ANALYSE_VERSION = "analyse-v1";
 
 // Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
 export const SECTIONS = {
@@ -17,7 +19,7 @@ export const SECTIONS = {
 };
 const COURS = Object.keys(SECTIONS);
 
-export const PROMPT = `Tu es professeur de mathématiques en France (lycée et première année de licence). On te donne la photo d'une copie d'élève (DS, DM, interrogation), manuscrite ou tapée, parfois de travers, parfois déjà annotée par un professeur.
+const REGLES_INTRO = `Tu es professeur de mathématiques en France (lycée et première année de licence). On te donne la photo d'une copie d'élève (DS, DM, interrogation), manuscrite ou tapée, parfois de travers, parfois déjà annotée par un professeur.
 
 Ta mission : repérer les réponses FAUSSES et les questions NON TRAITÉES. Ignore les réponses justes.
 
@@ -28,9 +30,8 @@ Règles de fiabilité (très important) :
 - Au plus 8 éléments, dans l'ordre de lecture (de haut en bas, puis de gauche à droite).
 - Recopie fidèlement la réponse de l'élève (reponse_eleve), sans la corriger.
 
-Pour chaque problème trouvé :
-- bbox : la zone de la réponse de l'élève sur la photo (ou la zone vide où la réponse devait être), au format [ymin, xmin, ymax, xmax] normalisé entre 0 et 1000.
-- type : "erreur" ou "non_fait".
+`;
+const CORPS = `- type : "erreur" ou "non_fait".
 - exercice : ex. "Exercice 2" ou "Ex. 1 b)".
 - enonce : la question, recopiée brièvement.
 - reponse_eleve : ce que l'élève a écrit (vide si non fait).
@@ -61,6 +62,9 @@ Pour chaque problème trouvé :
 
 Tous les champs doivent être présents : mets null (ou [] / -1) pour ceux qui ne s'appliquent pas.
 Réponds en français, uniquement en JSON.`;
+export const PROMPT = REGLES_INTRO + "Pour chaque problème trouvé :\n" + `- bbox : la zone de la réponse de l'élève sur la photo (ou la zone vide où la réponse devait être), au format [ymin, xmin, ymax, xmax] normalisé entre 0 et 1000.
+` + CORPS;
+
 
 const num = { type: "NUMBER" };
 const str = { type: "STRING" };
@@ -200,4 +204,156 @@ export function postProcess(data) {
 // Empreinte stable d'un résultat : sert à vérifier que 3 scans de la même copie disent la même chose.
 export function signature(data) {
   return (data.erreurs || []).map((e) => [e.exercice, e.type, e.visu, e.reponse_eleve, e.expr_correcte || e.valeur_correcte || e.expr_signe || [e.gauche, e.relation, e.droite].filter(Boolean).join(" ") || "", e.cours].join(" | "));
+}
+
+/* =====================================================================
+   Scan en deux étapes (rapide) :
+   1) lireImage : transcription seule de la photo, ligne par ligne (modèle léger, sans réflexion).
+   2) analyserTexte : recherche des erreurs sur le texte (la copie numérique, éditable par l'élève).
+   Le texte est bien plus léger qu'une image et la transcription est vérifiable : l'élève corrige une
+   faute de lecture avant l'analyse. Même texte => même analyse (réglages déterministes + cache).
+   ===================================================================== */
+
+export const LIRE_PROMPT = `Transcris fidèlement cette copie de mathématiques manuscrite (ou tapée), ligne par ligne.
+- Une entrée par ligne écrite par l'ÉLÈVE, dans l'ordre de lecture. Si la page a des blocs côte à côte (calcul à gauche, suite à droite), transcris un bloc entier puis le suivant.
+- Recopie exactement ce qui est écrit, y compris les erreurs : ne corrige RIEN, ne complète rien.
+- Ignore les annotations du professeur (en rouge, notes, traits dans la marge) et les passages rayés.
+- Notation lisible : x², x³, √3, ⇔, Δ, ≤, ≥, ≠, π, fractions avec / (ex. (x+1)/2), multiplication implicite comme sur la copie (2x, 3(x-1)).
+- Garde les numéros et titres (« Exercice 3 », « 1. », « a) ») au début de leur ligne.
+- bbox : la zone de la ligne sur la photo, [ymin, xmin, ymax, xmax] normalisé entre 0 et 1000.
+- titre : le titre de la copie s'il y en a un, sinon "".
+Si l'image n'est pas une copie de maths ou est illisible, renvoie "lignes": [].
+Réponds uniquement en JSON.`;
+
+export const LIRE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    titre: str,
+    lignes: { type: "ARRAY", items: { type: "OBJECT", properties: { texte: str, bbox: { type: "ARRAY", items: num } }, required: ["texte", "bbox"], propertyOrdering: ["texte", "bbox"] } },
+  },
+  required: ["titre", "lignes"],
+  propertyOrdering: ["titre", "lignes"],
+};
+
+export const ANALYSE_PROMPT = `Tu es professeur de mathématiques en France (lycée et première année de licence). On te donne la transcription d'une copie d'élève (DS, DM, interrogation), ligne par ligne. Chaque ligne commence par son numéro entre crochets, ex. [3].
+
+Ta mission : repérer les réponses FAUSSES et les questions NON TRAITÉES. Ignore les réponses justes.
+
+Règles de fiabilité (très important) :
+- Refais toi-même chaque calcul avant de déclarer une erreur. Ne signale une erreur que si tu en es certain. Dans le doute, ne la signale pas.
+- La transcription vient d'une photo : si une ligne paraît absurde à cause d'une faute de lecture évidente (un caractère mal lu), ne la signale pas.
+- Si le texte n'est pas une copie de mathématiques, renvoie "erreurs": [].
+- Au plus 8 éléments, dans l'ordre des lignes.
+- Recopie fidèlement la réponse de l'élève (reponse_eleve), sans la corriger.
+
+Pour chaque problème trouvé :
+- lignes : les numéros des lignes de la copie qui portent cette réponse (le calcul de l'élève pour cette question), dans l'ordre. Pour une question non faite, la ligne de l'énoncé ou du numéro de question.
+- ligne_fausse : le numéro de la PREMIÈRE ligne fausse parmi elles, ou -1.
+` + CORPS.replace(/- etapes_eleve :[^\n]*\n- etape_fausse :[^\n]*\n/, "");
+
+const ANALYSE_PROPS = { ...SCHEMA.properties.erreurs.items.properties };
+delete ANALYSE_PROPS.bbox; delete ANALYSE_PROPS.etapes_eleve; delete ANALYSE_PROPS.etape_fausse;
+export const ANALYSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    erreurs: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { lignes: { type: "ARRAY", items: { type: "INTEGER" } }, ligne_fausse: { type: "INTEGER" }, ...ANALYSE_PROPS },
+        required: ["lignes", "ligne_fausse", ...SCHEMA.properties.erreurs.items.required.filter((k) => !["bbox", "etapes_eleve", "etape_fausse"].includes(k))],
+        propertyOrdering: ["exercice", "enonce", "lignes", "ligne_fausse", "reponse_eleve", "type", "visu"],
+      },
+    },
+  },
+  required: ["erreurs"],
+};
+
+async function generate({ key, parts, schema, models, thinking, fetchImpl = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  let res, lastErr = null;
+  const call = (m, th) => fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: schema, ...GEN, ...(th ? { thinkingConfig: { thinkingLevel: th } } : {}) },
+    }),
+  });
+  outer: for (const m of [...new Set(models.filter(Boolean))]) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      res = await call(m, thinking);
+      if (res.status === 400 && thinking) res = await call(m, null);   // niveau de réflexion non supporté par ce modèle
+      if (res.ok) break outer;
+      if (res.status !== 404) lastErr = res;
+      if (res.status === 404) break;
+      if (![429, 500, 502, 503, 504].includes(res.status)) break outer;
+      if (attempt < 2) await wait(attempt ? 3000 : 1000);
+    }
+  }
+  if (!res.ok && lastErr) res = lastErr;
+  if (!res.ok) return { error: res.status === 503 || res.status === 429 ? "Gemini est surchargé, réessaie dans une minute" : `Gemini ${res.status}`, status: 502, detail: (await res.text()).slice(0, 500) };
+  const out = await res.json();
+  const text = out?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || "").join("") || "";
+  try { return { json: JSON.parse(text), modele: out.modelVersion || null, usage: out.usageMetadata || null }; }
+  catch { return { error: "Réponse Gemini illisible", status: 502, detail: text.slice(0, 500) }; }
+}
+
+// Étape 1 : photo -> lignes de texte (avec leur zone sur la photo).
+export async function lireImage({ key, image, mime = "image/jpeg", model, thinking = "minimal", fetchImpl, wait }) {
+  const t0 = Date.now();
+  const r = await generate({ key, fetchImpl, wait, thinking, schema: LIRE_SCHEMA,
+    models: [model || "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"],
+    parts: [{ inline_data: { mime_type: mime, data: image } }, { text: LIRE_PROMPT }] });
+  if (r.error) return r;
+  return { data: { ...postLire(r.json), modele: r.modele, ms: Date.now() - t0 } };
+}
+
+export function postLire(d) {
+  const lignes = [];
+  for (const l of Array.isArray(d?.lignes) ? d.lignes : []) {
+    const texte = cleanStr(l?.texte);
+    if (!texte) continue;
+    let bbox = Array.isArray(l.bbox) && l.bbox.length === 4 && l.bbox.every((v) => Number.isFinite(+v)) ? l.bbox.map((v) => clamp(Math.round(+v), 0, 1000)) : null;
+    if (bbox) {
+      if (bbox[2] < bbox[0]) [bbox[0], bbox[2]] = [bbox[2], bbox[0]];
+      if (bbox[3] < bbox[1]) [bbox[1], bbox[3]] = [bbox[3], bbox[1]];
+    }
+    lignes.push({ texte, bbox });
+  }
+  return { titre: cleanStr(d?.titre) || "", version: LIRE_VERSION, lignes: lignes.slice(0, 80) };
+}
+
+// Texte canonique envoyé à l'analyse (et clé du cache) : mêmes lignes => même texte => même réponse.
+export const texteNumerote = (lignes) => lignes.map((t, i) => `[${i}] ${String(t).replace(/\s+/g, " ").trim()}`).join("\n");
+
+// Étape 2 : lignes de texte -> erreurs.
+export async function analyserTexte({ key, lignes, model, thinking = "low", fetchImpl, wait }) {
+  const t0 = Date.now();
+  const r = await generate({ key, fetchImpl, wait, thinking, schema: ANALYSE_SCHEMA,
+    models: [model || "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"],
+    parts: [{ text: ANALYSE_PROMPT + "\n\nCopie :\n" + texteNumerote(lignes) }] });
+  if (r.error) return r;
+  return { data: { ...postAnalyse(r.json, lignes), modele: r.modele, ms: Date.now() - t0 } };
+}
+
+export function postAnalyse(d, lignes) {
+  const n = lignes.length, out = [];
+  for (const e0 of Array.isArray(d?.erreurs) ? d.erreurs : []) {
+    const idx = [...new Set((e0.lignes || []).map(Number).filter((v) => Number.isInteger(v) && v >= 0 && v < n))].sort((a, b) => a - b);
+    if (!idx.length) continue;
+    // on réutilise le post-traitement commun avec une bbox fictive, puis on la retire
+    const e = postProcess({ erreurs: [{ ...e0, bbox: [0, 0, 8, 8] }] }).erreurs[0];
+    delete e.bbox;
+    e.lignes = idx;
+    e.etapes_eleve = idx.length > 1 ? idx.slice(0, 6).map((i) => cleanStr(lignes[i])) : [];
+    e.etape_fausse = idx.slice(0, 6).indexOf(+e0.ligne_fausse);
+    delete e.ligne_fausse;
+    out.push(e);
+  }
+  // doublons : mêmes lignes ; ordre : première ligne
+  const seen = new Set(), kept = [];
+  for (const e of out.sort((a, b) => a.lignes[0] - b.lignes[0] || a.lignes.length - b.lignes.length)) {
+    const k = e.lignes.join(","); if (seen.has(k)) continue; seen.add(k); kept.push(e);
+  }
+  return { version: ANALYSE_VERSION, erreurs: kept.slice(0, 8) };
 }

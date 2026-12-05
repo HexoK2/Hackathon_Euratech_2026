@@ -6,9 +6,6 @@ on:
     inputs:
       runs: { description: "Scans par copie", default: "3" }
       copies: { description: "Copies FERMAT", default: "8" }
-  push:
-    branches: ["claude/scan-*"]
-    paths: ["app/lib/**", "app/public/visu.js", "app/tools/**", "app/eval/**", ".github/workflows/eval-scan.yml"]
 jobs:
   eval:
     runs-on: ubuntu-latest
