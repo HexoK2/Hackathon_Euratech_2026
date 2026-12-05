@@ -3,43 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snap d'Erreur : scan de copie</title>
+<title>Snap d'Erreur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/mathjs@13/lib/browser/math.js"></script>
 </head>
 <body>
-<header class="top">
-  <b class="logo">Snap d'Erreur</b>
-  <span id="score" class="score" hidden></span>
-  <button id="again" class="btn ghost" hidden>Nouvelle copie</button>
-</header>
+<aside class="side">
+  <a class="brand" href="#/accueil"><span class="mark">↗</span><span>Snap<br><em>d'Erreur</em></span></a>
+  <nav>
+    <a href="#/accueil" data-nav="accueil"><span>⌂</span>Accueil</a>
+    <a href="#/explorer" data-nav="explorer"><span>◎</span>Explorer</a>
+    <a href="#/scanner" data-nav="scanner"><span>⛶</span>Scanner</a>
+    <a href="#/favoris" data-nav="favoris"><span>♡</span>Favoris</a>
+    <a href="#/profil" data-nav="profil"><span>◯</span>Profil</a>
+  </nav>
+  <a class="lvl" href="#/profil"><small id="lvlNum">Niveau 1</small><b id="lvlName">Curieux</b><small id="lvlXp">0 XP</small></a>
+</aside>
 
-<main>
-  <!-- 1. Scan -->
-  <section id="scan">
-    <h1>Scanne ta copie</h1>
-    <p class="lead">DS ou DM, fait ou pas fait. On repère tes erreurs, mais on ne te donne pas la réponse : c'est toi qui corriges.</p>
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept="image/*" capture="environment" hidden>
-      <span class="big">📷 Prendre une photo ou choisir une image</span>
-      <span class="note">ou glisse l'image ici</span>
-    </label>
-    <button id="demo" class="btn">Essayer avec la copie de Léa (démo, sans IA)</button>
-    <p id="err" class="err" hidden></p>
-  </section>
+<div class="main">
+  <header class="top">
+    <label class="search"><span>⌕</span><input id="q" placeholder="Rechercher une notion, un cours…"></label>
+    <span class="xp" id="xp">0 XP</span>
+    <a class="avatar" href="#/profil">É</a>
+  </header>
 
-  <!-- 2. Copie annotée -->
-  <section id="copy" hidden>
-    <p id="status" class="lead"></p>
-    <div class="sheet" id="sheet">
-      <img id="img" alt="Ta copie">
-      <div id="boxes"></div>
-      <div id="scanbar" class="scanbar"></div>
-      <div id="pop" class="pop" hidden></div>
+  <!-- Accueil -->
+  <section class="view" data-view="accueil">
+    <div class="hero card">
+      <span class="pill">Bonjour 👋</span>
+      <h1>Qu'allez-vous comprendre <em>aujourd'hui</em> ?</h1>
+      <p class="lead">Ta copie ratée devient ton meilleur cours : scanne-la, comprends tes erreurs, corrige-toi, puis file au bon chapitre.</p>
+    </div>
+    <div class="grid3">
+      <a class="card tile" href="#/explorer"><span class="ico">◎</span><b>Explorer les cours</b><small>Les 8 chapitres de M11, section par section.</small></a>
+      <a class="card tile" href="#/favoris"><span class="ico">♡</span><b>Mes favoris</b><small>Reprends là où tu t'es arrêté.</small></a>
+      <a class="card tile dark" href="#/scanner"><span class="ico">⛶</span><b>Scanner une copie</b><small>Photographie ton DS ou DM, on trouve tes erreurs.</small></a>
     </div>
   </section>
-</main>
 
+  <!-- Explorer -->
+  <section class="view" data-view="explorer">
+    <h1>Explorer les cours</h1>
+    <p class="lead">M11 : Mathématiques élémentaires · L1 PEIP, semestre 1. Contenu tiré uniquement du polycopié.</p>
+    <div class="card filters">
+      <div><small>AFFICHER</small><div class="chips" id="fShow"></div></div>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="grid3" id="chapters"></div>
+  </section>
+
+  <!-- Cours -->
+  <section class="view" data-view="cours">
+    <a class="back" href="#/explorer">← Tous les cours</a>
+    <div id="course"></div>
+  </section>
+
+  <!-- Scanner -->
+  <section class="view" data-view="scanner">
+    <div id="scan">
+      <h1>Scanner une copie</h1>
+      <p class="lead">DS ou DM, fait ou pas fait. On repère tes erreurs sans te donner la réponse : c'est toi qui corriges.</p>
+      <label class="drop card" id="drop">
+        <input type="file" id="file" accept="image/*" hidden>
+        <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+        <span class="ico big">⛶</span>
+        <b>Déposez une image ici</b>
+        <small>PNG, JPG ou photo de ta copie</small>
+        <span class="row">
+          <button type="button" class="btn" id="camBtn">📷 Prendre une photo</button>
+          <button type="button" class="btn ghost" id="fileBtn">Importer une image</button>
+        </span>
+        <button type="button" class="linkbtn" id="demo">✦ Essayer avec la copie de démonstration</button>
+      </label>
+      <p id="err" class="err" hidden></p>
+    </div>
+    <div id="copy" hidden>
+      <div class="copyhead">
+        <p id="status" class="lead"></p>
+        <span id="score" class="pill ok" hidden></span>
+        <button id="again" class="btn ghost">Nouvelle copie</button>
+      </div>
+      <div class="sheet" id="sheet">
+        <img id="img" alt="Ta copie">
+        <div id="boxes"></div>
+        <div id="scanbar" class="scanbar"></div>
+        <div id="pop" class="pop" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Favoris -->
+  <section class="view" data-view="favoris">
+    <h1>Favoris</h1>
+    <p class="lead">Les chapitres et sections que tu as gardés sous le coude.</p>
+    <div id="favs"></div>
+  </section>
+
+  <!-- Profil -->
+  <section class="view" data-view="profil">
+    <h1>Profil</h1>
+    <div id="profile"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="courses.js"></script>
+<script src="store.js"></script>
+<script src="nav.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

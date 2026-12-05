@@ -1,65 +1,127 @@
 {
-  "titre": "DS n°3 : Fonctions",
+  "titre": "DS n°3 : M11 Analyse",
   "erreurs": [
     {
-      "bbox": [255, 115, 298, 445],
+      "bbox": [
+        255,
+        115,
+        298,
+        445
+      ],
       "type": "erreur",
       "exercice": "Exercice 1",
       "enonce": "f est affine, A(0 ; 3) et B(2 ; 7) sont sur sa droite. Déterminer f(x).",
       "reponse_eleve": "f(x) = 3x + 2",
       "expr_eleve": "3*x + 2",
       "expr_correcte": "2*x + 3",
-      "points_cles": [{ "x": 0, "y": 3, "label": "A(0;3)" }, { "x": 2, "y": 7, "label": "B(2;7)" }],
-      "domaine": [-1, 3],
+      "points_cles": [
+        {
+          "x": 0,
+          "y": 3,
+          "label": "A(0;3)"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "label": "B(2;7)"
+        }
+      ],
+      "domaine": [
+        -1,
+        3
+      ],
       "pourquoi_faux": "Ta droite ne passe ni par A ni par B : en x = 0 elle vaut 2, alors que A impose 3.",
       "indice": "L'ordonnée à l'origine b, c'est f(0). Et le coefficient a, c'est (yB − yA) / (xB − xA).",
       "pourquoi_juste": "f(0) = 3 donne b = 3, et a = (7 − 3) / (2 − 0) = 2. La droite passe bien par A et B.",
-      "cours": "affine"
+      "cours": "3.1"
     },
     {
-      "bbox": [444, 115, 484, 500],
+      "bbox": [
+        444,
+        115,
+        484,
+        500
+      ],
       "type": "erreur",
       "exercice": "Exercice 2",
-      "enonce": "Développer g(x) = (x − 1)(x − 3).",
-      "reponse_eleve": "g(x) = x² − 4x − 3",
-      "expr_eleve": "x^2 - 4*x - 3",
-      "expr_correcte": "x^2 - 4*x + 3",
-      "points_cles": [{ "x": 1, "y": 0, "label": "g(1) = 0" }, { "x": 3, "y": 0, "label": "g(3) = 0" }],
-      "domaine": [-1, 5],
-      "pourquoi_faux": "Avec la forme de départ, g(1) = 0 et g(3) = 0. Ta parabole ne touche jamais l'axe en 1 ni en 3 : ton développement a changé la fonction.",
-      "indice": "Regarde le dernier produit : (−1) × (−3). Moins par moins, ça donne quoi ?",
-      "pourquoi_juste": "(−1) × (−3) = +3, donc g(x) = x² − 4x + 3. La parabole coupe bien l'axe en 1 et en 3.",
-      "cours": "second_degre"
+      "enonce": "Donner le développement limité de cos x à l'ordre 2 en 0.",
+      "reponse_eleve": "cos x = 1 + x²/2",
+      "expr_eleve": "1 + x^2/2",
+      "expr_correcte": "1 - x^2/2",
+      "expr_reference": "cos(x)",
+      "ref_label": "cos x",
+      "points_cles": [],
+      "domaine": [
+        -2,
+        2
+      ],
+      "pourquoi_faux": "Un DL doit coller à la courbe de cos x près de 0. Ta parabole monte alors que cos x descend dès qu'on s'éloigne de 0 : regarde l'écart.",
+      "indice": "Dans le DL de cos x, les termes alternent de signe : 1, puis x²/2!, puis x⁴/4!…",
+      "pourquoi_juste": "cos x = 1 − x²/2! + x²ε(x) : les signes alternent. Ta parabole épouse maintenant cos x autour de 0.",
+      "cours": "7.1"
     },
     {
-      "bbox": [596, 115, 638, 480],
+      "bbox": [
+        596,
+        115,
+        638,
+        480
+      ],
       "type": "erreur",
       "exercice": "Exercice 3",
       "enonce": "h(x) = x³ − 2x. Calculer la dérivée h'(x).",
       "reponse_eleve": "h'(x) = 3x² − 2x",
       "expr_eleve": "3*x^2 - 2*x",
       "expr_correcte": "3*x^2 - 2",
-      "points_cles": [{ "x": 0, "y": -2, "label": "pente en 0" }, { "x": 2, "y": 10, "label": "pente en 2" }],
-      "domaine": [-2, 2.5],
+      "points_cles": [
+        {
+          "x": 0,
+          "y": -2,
+          "label": "pente en 0"
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "label": "pente en 2"
+        }
+      ],
+      "domaine": [
+        -2,
+        2.5
+      ],
       "pourquoi_faux": "La pente de h en 0 vaut −2 (h(x) ≈ −2x tout près de 0), mais ta dérivée donne 0 en x = 0.",
       "indice": "La dérivée de x³ est 3x². Et la dérivée de −2x, c'est la dérivée de a·x : que vaut-elle ?",
       "pourquoi_juste": "(x³)' = 3x² et (−2x)' = −2 (la dérivée de ax est a). Donc h'(x) = 3x² − 2.",
-      "cours": "derivee"
+      "cours": "5.2"
     },
     {
-      "bbox": [760, 115, 810, 600],
+      "bbox": [
+        760,
+        115,
+        810,
+        600
+      ],
       "type": "non_fait",
       "exercice": "Exercice 4",
       "enonce": "k est affine, de coefficient directeur −1, et k(1) = 2. Déterminer k(x).",
       "reponse_eleve": "",
       "expr_eleve": null,
       "expr_correcte": "-x + 3",
-      "points_cles": [{ "x": 1, "y": 2, "label": "k(1) = 2" }],
-      "domaine": [-1, 4],
+      "points_cles": [
+        {
+          "x": 1,
+          "y": 2,
+          "label": "k(1) = 2"
+        }
+      ],
+      "domaine": [
+        -1,
+        4
+      ],
       "pourquoi_faux": "Tu n'as pas répondu. Ta droite doit passer par le point (1 ; 2) et descendre de 1 quand x avance de 1.",
       "indice": "k(x) = −x + b. Remplace x par 1 : −1 + b = 2.",
       "pourquoi_juste": "k(x) = −x + b et k(1) = −1 + b = 2, donc b = 3 : k(x) = −x + 3.",
-      "cours": "affine"
+      "cours": "3.1"
     }
   ]
 }

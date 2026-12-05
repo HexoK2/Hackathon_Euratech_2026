@@ -1,7 +1,6 @@
 // Snap d'Erreur : scan de copie -> erreurs surlignées -> pop-up courbe -> auto-correction.
 const $ = (s) => document.querySelector(s);
 const fr = (n) => (Number.isFinite(n) ? n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : "—");
-const COURS = { affine: "Fonctions affines", second_degre: "Second degré", derivee: "Dérivation", autre: "Le cours" };
 
 let errors = [];       // erreurs renvoyées par Gemini (ou la démo)
 let state = [];        // par erreur : { solved, tries: [expr] }
@@ -14,6 +13,7 @@ function normalize(s) {
     .replace(/²/g, "^2").replace(/³/g, "^3")
     .replace(/[−–]/g, "-").replace(/×|·/g, "*").replace(/÷/g, "/")
     .replace(/,/g, ".").replace(/\bln\b/g, "log")
+    .replace(/\b(sin|cos|tan|log|exp|sqrt)\s+([a-z0-9.]+)/g, "$1($2)")   // "sin x" -> "sin(x)"
     .trim();
 }
 function compile(expr) {
@@ -101,7 +101,6 @@ async function runDemo() {
 function showCopy(src, msg) {
   $("#scan").hidden = true;
   $("#copy").hidden = false;
-  $("#again").hidden = false;
   $("#err").hidden = true;
   $("#img").src = src;
   $("#boxes").innerHTML = "";
@@ -111,9 +110,8 @@ function showCopy(src, msg) {
 function reset() {
   $("#scan").hidden = false;
   $("#copy").hidden = true;
-  $("#again").hidden = true;
   $("#score").hidden = true;
-  $("#file").value = "";
+  $("#file").value = ""; $("#cam").value = "";
   closePop();
 }
 
@@ -153,6 +151,8 @@ function updateScore() {
 
 /* ---------- Pop-up ---------- */
 function fnName(e) {
+  const r = e.reponse_eleve || "";
+  if (r.includes("=") && !/[a-zA-Z]'?\(x\)/.test(r)) return r.split("=")[0].trim() + " =";
   const m = (e.reponse_eleve || "").match(/[a-zA-Z]'?\(x\)/) || [...(e.enonce || "").matchAll(/[a-zA-Z]'?\(x\)/g)].pop();
   return (m ? m[0] : "f(x)") + " =";
 }
@@ -186,7 +186,10 @@ function renderPop() {
   why.className = "why" + (s.solved ? " good" : "");
   if (s.solved) {
     why.innerHTML = `<b>Bien joué, c'est juste.</b> ${esc(e.pourquoi_juste)}`;
-    act.innerHTML = `<a class="link" href="cours.html#${e.cours || "autre"}" target="_blank">Revoir le cours : ${COURS[e.cours] || COURS.autre} →</a>`;
+    const f = typeof findSection === "function" && findSection(e.cours);
+    act.innerHTML = f
+      ? `<a class="btn" href="#/cours/${f.chap.id}/${f.sec.id}?from=scan">Revoir le cours : ${f.sec.id} ${esc(f.sec.titre)} →</a>`
+      : `<a class="btn" href="#/explorer">Revoir le cours →</a>`;
   } else {
     why.innerHTML = `<b>Pourquoi c'est faux :</b> ${esc(e.pourquoi_faux)}`;
     act.innerHTML = `
@@ -212,6 +215,7 @@ function check(input, msg) {
   const ok = good ? sameFunction(f, good, dom) : passesPoints(f, e.points_cles || []);
   if (ok) {
     s.solved = true;
+    Store.s.fixed++; Store.addXP(20, "erreur corrigée par toi");
     updateScore();
     renderPop();
   } else {
@@ -265,12 +269,13 @@ function drawGraph() {
   const pts = e.points_cles || [];
   const fStudent = compile(e.expr_eleve);
   const fGood = s.solved ? compile(e.expr_correcte) : null;
+  const fRef = compile(e.expr_reference);
   const tries = s.solved ? [] : s.tries.map(compile).filter(Boolean).slice(-1);
-  if (cursorX === null || cursorX < a || cursorX > b) cursorX = pts.length ? pts[0].x : (a + b) / 2;
+  if (cursorX === null || cursorX < a || cursorX > b) cursorX = pts.length ? pts[0].x : a + (b - a) * 0.85;
 
   // Échelle verticale : on regarde toutes les courbes + les points clés
   const ys = pts.map((p) => p.y);
-  for (const f of [fStudent, fGood, ...tries]) if (f) for (let k = 0; k <= 60; k++) { const y = f(a + ((b - a) * k) / 60); if (Number.isFinite(y)) ys.push(y); }
+  for (const f of [fStudent, fGood, fRef, ...tries]) if (f) for (let k = 0; k <= 60; k++) { const y = f(a + ((b - a) * k) / 60); if (Number.isFinite(y)) ys.push(y); }
   ys.push(0);
   ys.sort((p, q) => p - q);
   let lo = ys[Math.floor(ys.length * 0.02)], hi = ys[Math.ceil(ys.length * 0.98) - 1];
@@ -300,6 +305,7 @@ function drawGraph() {
     }
     g.stroke(); g.setLineDash([]);
   };
+  if (fRef) curve(fRef, "#3355ff", 2, [3, 4]);
   tries.forEach((f) => curve(f, "#9aa0b5", 2, [6, 5]));
   if (fStudent) curve(fStudent, s.solved ? "#ff5b4a66" : "#ff5b4a", 3);
   if (fGood) curve(fGood, "#19b36b", 3.5);
@@ -329,15 +335,18 @@ function drawGraph() {
     (fStudent ? `<span><i style="background:#ff5b4a"></i>ta formule</span>` : "") +
     (tries.length ? `<span><i style="background:#9aa0b5"></i>ton essai</span>` : "") +
     (fGood ? `<span><i style="background:#19b36b"></i>la bonne</span>` : "") +
+    (fRef ? `<span><i style="background:#3355ff"></i>${esc(e.ref_label || "la fonction de l'énoncé")}</span>` : "") +
     (pts.length ? `<span><i style="background:#3355ff"></i>ce que dit l'énoncé</span>` : "") +
     `<span>↔ glisse sur le graphique</span>`;
   const near = pts.find((p) => Math.abs(p.x - cursorX) < (b - a) / 60);
   const out = $("#pop .readout");
+  out.classList.toggle("good", !!fGood);
   const f = main;
   const who = fGood ? "la bonne formule donne" : tries[0] ? "ton essai donne" : "ta formule donne";
   if (!f) out.innerHTML = near ? `En x = ${fr(near.x)}, il faut obtenir <b>${fr(near.y)}</b> (${esc(near.label)}).` : `x = ${fr(cursorX)}`;
   else if (near && !fGood && Math.abs(f(near.x) - near.y) < 1e-6 * (1 + Math.abs(near.y))) out.innerHTML = `En x = ${fr(near.x)}, ${who} bien ${fr(near.y)} (${esc(near.label)}) ✓. Glisse vers les autres points.`;
   else if (near && !fGood) out.innerHTML = `En x = ${fr(near.x)}, ${who} <b>${fr(f(near.x))}</b>, mais il faut <b style="color:#3355ff">${fr(near.y)}</b> (${esc(near.label)}).`;
+  else if (fRef) out.innerHTML = `x = ${fr(cursorX)} → ${who} <b>${fr(f(cursorX))}</b>, ${esc(e.ref_label || "la fonction")} vaut <b style="color:#3355ff">${fr(fRef(cursorX))}</b>`;
   else out.innerHTML = `x = ${fr(cursorX)} → ${who} ${fr(f(cursorX))}`;
 
   // Glisser le curseur (aimanté sur les points clés)
@@ -352,10 +361,11 @@ function drawGraph() {
   }
 }
 
-function esc(t) { return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
 /* ---------- Branchements ---------- */
-$("#file").addEventListener("change", (ev) => ev.target.files[0] && scanFile(ev.target.files[0]));
+for (const id of ["#file", "#cam"]) $(id).addEventListener("change", (ev) => ev.target.files[0] && scanFile(ev.target.files[0]));
+$("#camBtn").addEventListener("click", () => $("#cam").click());
+$("#fileBtn").addEventListener("click", () => $("#file").click());
 $("#demo").addEventListener("click", runDemo);
 $("#again").addEventListener("click", reset);
 const drop = $("#drop");

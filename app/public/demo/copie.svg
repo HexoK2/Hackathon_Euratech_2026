@@ -13,8 +13,8 @@
   <line x1="90" y1="0" x2="90" y2="1300" stroke="#f2a3a3" stroke-width="3"/>
 
   <g fill="#3b3f55" font-size="30">
-    <text x="110" y="70">Léa M. — 1ère 3</text>
-    <text x="110" y="120" font-size="36" fill="#1d2a8a">DS n°3 : Fonctions</text>
+    <text x="110" y="70">Léa M. — L1 PEIP</text>
+    <text x="110" y="120" font-size="36" fill="#1d2a8a">DS n°3 : M11 Analyse</text>
   </g>
   <g fill="#d63e2f">
     <ellipse cx="860" cy="85" rx="85" ry="55" fill="none" stroke="#d63e2f" stroke-width="4"/>
@@ -29,9 +29,8 @@
 
   <!-- Exercice 2 -->
   <text x="110" y="460" font-size="30" fill="#1d2a8a" text-decoration="underline">Exercice 2</text>
-  <text x="110" y="510" font-size="24" fill="#3b3f55">Développer g(x) = (x − 1)(x − 3).</text>
-  <text x="130" y="565" font-size="32" fill="#1d2a8a">g(x) = x² − 3x − x − 3</text>
-  <text x="130" y="615" font-size="38" fill="#1d2a8a" textLength="360" lengthAdjust="spacingAndGlyphs">g(x) = x² − 4x − 3</text>
+  <text x="110" y="510" font-size="24" fill="#3b3f55">Donner le développement limité de cos x à l'ordre 2 en 0.</text>
+  <text x="130" y="615" font-size="38" fill="#1d2a8a" textLength="360" lengthAdjust="spacingAndGlyphs">cos x = 1 + x²/2</text>
   <text x="600" y="615" font-size="44" fill="#d63e2f">✗</text>
 
   <!-- Exercice 3 -->

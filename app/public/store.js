@@ -1,0 +1,33 @@
+// État de l'élève, gardé dans le navigateur (localStorage). Firebase pourra le synchroniser plus tard.
+const LEVELS = ["Curieux", "Explorateur", "Chasseur d'erreurs", "Analyste", "Mathématicien"];
+const Store = {
+  s: Object.assign({ xp: 0, favs: [], done: [], quiz: [], fixed: 0 }, JSON.parse(localStorage.getItem("snap:state") || "{}")),
+  save() { localStorage.setItem("snap:state", JSON.stringify(this.s)); renderXP(); },
+  addXP(n, why) { this.s.xp += n; this.save(); toast(`+${n} XP · ${why}`); },
+  isFav(id) { return this.s.favs.includes(id); },
+  toggleFav(id) {
+    const f = this.s.favs;
+    this.isFav(id) ? f.splice(f.indexOf(id), 1) : f.push(id);
+    this.save();
+    toast(this.isFav(id) ? "Ajouté aux favoris" : "Retiré des favoris");
+  },
+  isDone(sec) { return this.s.done.includes(sec); },
+  markDone(sec) { if (!this.isDone(sec)) { this.s.done.push(sec); this.addXP(5, "section lue"); } },
+  solveQuiz(i) { if (!this.s.quiz.includes(i)) { this.s.quiz.push(i); this.addXP(10, "défi réussi"); } },
+  level() { const n = Math.floor(this.s.xp / 100); return { n: n + 1, name: LEVELS[Math.min(n, LEVELS.length - 1)], pct: this.s.xp % 100 }; },
+};
+
+function renderXP() {
+  const l = Store.level();
+  document.getElementById("xp").textContent = Store.s.xp + " XP";
+  document.getElementById("lvlNum").textContent = "Niveau " + l.n;
+  document.getElementById("lvlName").textContent = l.name;
+  document.getElementById("lvlXp").textContent = `${Store.s.xp} XP · ${100 - l.pct} avant le niveau ${l.n + 1}`;
+}
+let toastT;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1800);
+}
+function esc(t) { return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }

@@ -2,7 +2,19 @@
 // Reçoit { image: <base64>, mime: "image/jpeg" } et renvoie les erreurs lues par Gemini.
 // La clé reste côté serveur (variable GEMINI_API_KEY, dans .dev.vars en local).
 
-const COURS = ["affine", "second_degre", "derivee", "autre"];
+// Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
+const SECTIONS = {
+  "1.1": "Des entiers naturels aux nombres réels", "1.2": "Propriétés essentielles des nombres réels", "1.3": "Suites numériques",
+  "2.1": "Complexes : définitions et opérations", "2.2": "Module et argument", "2.3": "Racines carrées d'un complexe",
+  "2.4": "Équations du second degré", "2.5": "Racines n-ièmes", "3.1": "Notion de fonction (dont fonctions affines)",
+  "3.2": "Monômes, exponentielle et logarithme", "3.3": "Fonctions trigonométriques et réciproques",
+  "4.1": "Limite en un point", "4.2": "Limite à l'infini", "4.3": "Fonctions continues",
+  "5.1": "Dérivabilité : définition et propriétés", "5.2": "Dérivées de fonctions usuelles", "5.3": "Théorèmes généraux (Rolle, accroissements finis)",
+  "6.1": "Primitive d'une fonction", "6.2": "Primitive d'une fonction rationnelle", "6.3": "Primitive d'une fraction en sin x, cos x",
+  "6.4": "Calcul intégral et sommes de Riemann", "7.1": "DL : notion et DL usuels en 0", "7.2": "Calculs de DL", "7.3": "Applications des DL",
+  "8.1": "Équations différentielles du premier ordre", "8.2": "Équations différentielles du second ordre",
+};
+const COURS = Object.keys(SECTIONS);
 
 const PROMPT = `Tu es professeur de mathématiques au lycée en France. On te donne la photo d'une copie d'élève (DS ou DM), faite ou non.
 Repère chaque réponse fausse ET chaque question non traitée. Ignore les réponses justes.
@@ -20,7 +32,9 @@ Pour chaque problème trouvé :
 - pourquoi_faux : 1 à 2 phrases, tutoiement, qui expliquent pourquoi c'est faux SANS donner la bonne réponse.
 - indice : 1 phrase pour aider l'élève à se corriger, sans donner la réponse.
 - pourquoi_juste : 1 à 2 phrases qui expliquent la bonne réponse (montrées seulement quand l'élève a trouvé).
-- cours : un de ${COURS.join(", ")}.
+- expr_reference : (optionnel) une fonction de l'énoncé à tracer pour comparaison, ex. "cos(x)" pour un DL de cos x. Sinon null.
+- ref_label : nom court de cette fonction, ex. "cos x".
+- cours : la section du cours qui traite la notion, parmi : ${Object.entries(SECTIONS).map(([k, v]) => k + " " + v).join(" ; ")}.
 
 Réponds en français, uniquement en JSON.`;
 
@@ -47,6 +61,8 @@ const SCHEMA = {
             items: { type: "OBJECT", properties: { x: num, y: num, label: str }, required: ["x", "y", "label"] },
           },
           domaine: { type: "ARRAY", items: num },
+          expr_reference: { type: "STRING", nullable: true },
+          ref_label: { type: "STRING", nullable: true },
           pourquoi_faux: str,
           indice: str,
           pourquoi_juste: str,
