@@ -17,6 +17,7 @@ if (cfg) {
 
   onAuthStateChanged(auth, async (user) => {
     window.snapUser = user;
+    if (window.renderHome) window.renderHome();
     loginBtn.hidden = !!user;
     avatar.hidden = !user;
     if (!user) { Store.onSave = null; avatar.textContent = "É"; return; }
