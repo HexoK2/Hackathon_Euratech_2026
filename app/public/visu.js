@@ -182,8 +182,8 @@ function inequationHTML(e, s) {
   const good = solveIneq(G, D, e.relation);
   const student = s.setTry !== undefined ? s.setTry : parseIntervals(e.intervalle_eleve);
   const sets = [];
-  if (student) sets.push({ S: student, color: s.solved ? "#ff5b4a66" : "#ff5b4a", label: s.setTry !== undefined ? "ton essai : " + setTxt(student) : "ta réponse : " + setTxt(student) });
-  if (s.solved) sets.push({ S: good, color: "#19b36b", label: "solutions : " + setTxt(good) });
+  if (student) sets.push({ S: student, color: s.solved ? "#ff5b4a66" : "#d92d20", label: s.setTry !== undefined ? "ton essai : " + setTxt(student) : "ta réponse : " + setTxt(student) });
+  if (s.solved) sets.push({ S: good, color: "#0e9f6e", label: "solutions : " + setTxt(good) });
   return `<p class="note">On cherche les x où ${esc(pretty(e.gauche))} ${esc(e.relation.replace("<=", "≤").replace(">=", "≥"))} ${esc(pretty(e.droite))}. Sur le graphique : gauche − droite, en vert là où c'est positif. Point plein : borne incluse, point vide : exclue.</p>${sets.length ? numberLineSVG(sets) : ""}`;
 }
 
@@ -285,23 +285,23 @@ function drawSignCurve(cv, e, s) {
   for (let k = 0; k < 300; k++) {
     const x0 = a + ((b - a) * k) / 300, x1 = a + ((b - a) * (k + 1)) / 300, y0 = f(x0), y1 = f(x1);
     if (!Number.isFinite(y0) || !Number.isFinite(y1) || Math.abs(Y(y1) - Y(y0)) > H) continue;
-    g.strokeStyle = (y0 + y1) / 2 >= 0 ? "#19b36b" : "#ff5b4a"; g.lineWidth = 3;
+    g.strokeStyle = (y0 + y1) / 2 >= 0 ? "#0e9f6e" : "#d92d20"; g.lineWidth = 3;
     g.beginPath(); g.moveTo(X(x0), Y(y0)); g.lineTo(X(x1), Y(y1)); g.stroke();
   }
   g.font = "600 12px system-ui";
   for (const p of T.pts) {
-    g.fillStyle = p.k === "0" ? "#16161d" : "#ff5b4a";
+    g.fillStyle = p.k === "0" ? "#16161d" : "#d92d20";
     if (p.k === "0") { g.beginPath(); g.arc(X(p.x), Y(0), 5, 0, 7); g.fill(); }
-    else { g.setLineDash([4, 4]); g.strokeStyle = "#ff5b4a"; g.beginPath(); g.moveTo(X(p.x), 0); g.lineTo(X(p.x), H); g.stroke(); g.setLineDash([]); }
+    else { g.setLineDash([4, 4]); g.strokeStyle = "#d92d20"; g.beginPath(); g.moveTo(X(p.x), 0); g.lineTo(X(p.x), H); g.stroke(); g.setLineDash([]); }
     g.fillText(showNum(p.x), X(p.x) + 6, Y(0) + 16);
   }
   const yc = f(signCursor);
   g.strokeStyle = "#16161d55"; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(X(signCursor), 0); g.lineTo(X(signCursor), H); g.stroke(); g.setLineDash([]);
-  if (Number.isFinite(yc)) { g.fillStyle = yc >= 0 ? "#19b36b" : "#ff5b4a"; g.beginPath(); g.arc(X(signCursor), Y(yc), 5, 0, 7); g.fill(); }
-  document.querySelector("#pop .legend").innerHTML = `<span><i style="background:#19b36b"></i>positif (+)</span><span><i style="background:#ff5b4a"></i>négatif (−)</span><span>● zéro</span><span>↔ glisse pour tester un x</span>`;
+  if (Number.isFinite(yc)) { g.fillStyle = yc >= 0 ? "#0e9f6e" : "#d92d20"; g.beginPath(); g.arc(X(signCursor), Y(yc), 5, 0, 7); g.fill(); }
+  document.querySelector("#pop .legend").innerHTML = `<span><i style="background:#0e9f6e"></i>positif (+)</span><span><i style="background:#d92d20"></i>négatif (−)</span><span>● zéro</span><span>↔ glisse pour tester un x</span>`;
   const out = document.querySelector("#pop .readout");
   out.classList.toggle("good", !!s.solved);
-  out.innerHTML = `x = ${fr(signCursor)} → ${esc(pretty(e.expr_signe))} = <b style="color:${yc >= 0 ? "#19b36b" : "#ff5b4a"}">${fr(yc)}</b> : signe <b>${yc > 0 ? "+" : yc < 0 ? "−" : "0"}</b>`;
+  out.innerHTML = `x = ${fr(signCursor)} → ${esc(pretty(e.expr_signe))} = <b style="color:${yc >= 0 ? "#0e9f6e" : "#d92d20"}">${fr(yc)}</b> : signe <b>${yc > 0 ? "+" : yc < 0 ? "−" : "0"}</b>`;
   cv.onpointerdown = (ev) => { cv.setPointerCapture(ev.pointerId); move(ev); };
   cv.onpointermove = (ev) => ev.buttons && move(ev);
   function move(ev) { const r = cv.getBoundingClientRect(); signCursor = Math.max(a, Math.min(b, a + ((ev.clientX - r.left) / r.width) * (b - a))); drawSignCurve(cv, e, s); }

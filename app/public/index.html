@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>aXio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script>(function(){var m=location.search.match(/theme=(a|b)/);if(m)localStorage.setItem("axio_theme",m[1]);var t=localStorage.getItem("axio_theme");if(t==="b")document.documentElement.dataset.theme="b";})();</script>
 <script src="https://cdn.jsdelivr.net/npm/mathjs@13/lib/browser/math.js"></script>
 </head>
 <body>
@@ -18,7 +20,7 @@
     <a href="#/scanner" data-nav="scanner"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>Scanner</a>
     <a href="#/favoris" data-nav="favoris"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>Favoris</a>
     <a href="#/profil" data-nav="profil"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profil</a>
-    <a href="#/plus" data-nav="plus" class="nav-soon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>Plus<em class="soon">🔒 Bientôt</em></a>
+    <a href="#/plus" data-nav="plus" class="nav-soon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>Plus<em class="soon">Bientôt</em></a>
   </nav>
   <a class="lvl" href="#/profil"><span id="lvlOwl"></span><span class="lvltxt"><small id="lvlNum">Niveau 1</small><b id="lvlName">Curieux</b><small id="lvlXp">0 XP</small></span></a>
 </aside>
@@ -33,8 +35,21 @@
 
   <!-- Accueil -->
   <section class="view" data-view="accueil">
-    <p class="hello" id="hello">Bonjour</p>
-    <h1 class="h-home">Et si tu voyais les maths <em>autrement</em> ?</h1>
+    <div class="hero2">
+      <div>
+        <p class="kicker" id="hello">Bonjour</p>
+        <h1>Ta copie ratée devient ton meilleur cours.</h1>
+        <p class="sub">Prends ta copie en photo. aXio repère la ligne où ton raisonnement casse, te montre pourquoi sur une courbe, et te laisse corriger toi-même.</p>
+        <div class="ctas"><a class="btn" href="#/scanner">Scanner une copie</a><a class="btn ghost" href="#/scanner?demo=manuscrite-1">Voir un exemple corrigé</a></div>
+      </div>
+      <div class="copy-demo" aria-label="Exemple de copie corrigée">
+        <span class="l"><span class="num">1</span>x² − 4x = 1</span>
+        <span class="l"><span class="num">2</span>x(x − 4) = 1</span>
+        <span class="l"><span class="num">3</span><span class="bad">soit x = 1</span><span class="mk">✗</span></span>
+        <span class="l"><span class="num">4</span>ou x − 4 = 1 donc x = 5</span>
+        <span class="note"><b>Ligne 3.</b> Le produit vaut 1, pas 0 : la règle du produit nul ne s'applique pas. Trace x² − 4x et la droite y = 1 pour voir où elles se croisent.</span>
+      </div>
+    </div>
     <div class="balade" id="balade"></div>
     <div class="grid3 tiles">
       <a class="card tile" href="#/explorer"><span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg></span><b>Explorer les cours</b><small>Choisis ton niveau et ton parcours.</small></a>
@@ -44,7 +59,7 @@
     <h2 class="hsec">Mes favoris</h2>
     <div id="homeFavs"></div>
     <div class="grid3 stats" id="homeStats"></div>
-    <a class="card px-banner px-banner-soon" href="#/plus"><span class="ico">🔒</span><span><b>Bientôt sur aXio</b><small>Tuteurs à la demande, parcours sans prof, classes virtuelles et défis pour écoles et entreprises.</small></span><span class="px-go">Voir la feuille de route →</span></a>
+    <a class="card px-banner px-banner-soon" href="#/plus"><span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span><b>Bientôt sur aXio</b><small>Tuteurs à la demande, parcours sans prof, classes virtuelles et défis pour écoles et entreprises.</small></span><span class="px-go">Voir la feuille de route</span></a>
     <div id="homeRecent"></div>
   </section>
 
@@ -88,9 +103,9 @@
           <button type="button" class="btn ghost" id="fileBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg> Importer une image</button>
         </span>
         <span class="demos">Essayer sans photo :
-          <button type="button" class="linkbtn" id="demo">✦ copie de démonstration</button>
-          <button type="button" class="linkbtn demo2" data-demo="manuscrite-1">✦ copie manuscrite 1</button>
-          <button type="button" class="linkbtn demo2" data-demo="manuscrite-2">✦ copie manuscrite 2</button>
+          <button type="button" class="linkbtn" id="demo">copie de démonstration</button>
+          <button type="button" class="linkbtn demo2" data-demo="manuscrite-1">copie manuscrite 1</button>
+          <button type="button" class="linkbtn demo2" data-demo="manuscrite-2">copie manuscrite 2</button>
         </span>
       </label>
       <p id="err" class="err" hidden></p>
@@ -99,7 +114,7 @@
       <div class="copyhead">
         <p id="status" class="lead"></p>
         <span id="score" class="pill ok" hidden></span>
-        <button id="lire" class="btn" hidden>Lire la copie →</button>
+        <button id="lire" class="btn" hidden>Lire la copie</button>
         <button id="again" class="btn ghost">Nouvelle copie</button>
       </div>
       <div class="scanwrap">
@@ -114,7 +129,7 @@
           <div class="nchead"><b>Copie numérique</b><span id="times"></span></div>
           <small>Vérifie la lecture : clique sur une ligne pour la corriger avant l'analyse.</small>
           <ol id="lines"></ol>
-          <button type="button" class="btn" id="analyse">✦ Analyser</button>
+          <button type="button" class="btn" id="analyse">Analyser</button>
         </aside>
       </div>
     </div>
@@ -129,8 +144,8 @@
 
   <!-- Plus : la vision Éducation de demain -->
   <section class="view" data-view="plus">
-    <span class="pill">🔒 Bientôt sur aXio</span>
-    <h1>Après le scan : apprendre <em>sans limite</em> de lieu ni d'horaire</h1>
+    <span class="pill">Bientôt sur aXio</span>
+    <h1>Après le scan : apprendre sans limite de lieu ni d'horaire</h1>
     <p class="lead">Aujourd'hui, aXio corrige tes erreurs sans te donner la réponse. Demain, ces erreurs deviennent un parcours sans professeur physique, un rendez-vous avec un tuteur quand il le faut, et des classes virtuelles pour les écoles et les entreprises.</p>
     <div id="plus"></div>
   </section>

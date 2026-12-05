@@ -1,5 +1,6 @@
 // aXio, scan d'erreur : scan de copie -> erreurs surlignées -> pop-up courbe -> auto-correction.
 const $ = (s) => document.querySelector(s);
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#2340d0";
 const fr = (n) => (Number.isFinite(n) ? n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : "—");
 
 let errors = [];       // erreurs renvoyées par Gemini (ou la démo)
@@ -155,14 +156,14 @@ function showLines(ls) {
   }
   $("#numerique").hidden = false;
   $("#analyse").hidden = false;
-  $("#analyse").textContent = "✦ Analyser";
+  $("#analyse").textContent = "Analyser";
   const ol = $("#lines");
   ol.innerHTML = "";
   lignes.forEach((l, i) => {
     const li = document.createElement("li");
     li.innerHTML = `<span class="n">${i + 1}</span><span class="t" contenteditable="true" spellcheck="false"></span><span class="mk"></span>`;
     li.querySelector(".t").textContent = l.texte;
-    li.querySelector(".t").addEventListener("input", (ev) => { lignes[i].texte = ev.target.textContent; $("#analyse").hidden = false; $("#analyse").textContent = "✦ Réanalyser"; });
+    li.querySelector(".t").addEventListener("input", (ev) => { lignes[i].texte = ev.target.textContent; $("#analyse").hidden = false; $("#analyse").textContent = "Réanalyser"; });
     li.addEventListener("mouseenter", () => ghost(l.bbox));
     li.addEventListener("mouseleave", () => ghost(null));
     li.addEventListener("click", (ev) => { const k = errors.findIndex((e) => e.lignes.includes(i)); if (k >= 0 && !ev.target.isContentEditable) openPop(k); });
@@ -242,10 +243,10 @@ function fail(e, keep) {
     const p = pt(ev);
     cropBox = { x0: Math.min(start.x, p.x), y0: Math.min(start.y, p.y), x1: Math.max(start.x, p.x), y1: Math.max(start.y, p.y) };
     draw();
-    $("#lire").textContent = "Lire la zone encadrée →";
+    $("#lire").textContent = "Lire la zone encadrée";
   });
   sheet.addEventListener("pointerup", () => {
-    if (start && cropBox && ((cropBox.x1 - cropBox.x0) < 0.05 || (cropBox.y1 - cropBox.y0) < 0.05)) { cropBox = null; $("#crop").hidden = true; $("#lire").textContent = "Lire la copie →"; }
+    if (start && cropBox && ((cropBox.x1 - cropBox.x0) < 0.05 || (cropBox.y1 - cropBox.y0) < 0.05)) { cropBox = null; $("#crop").hidden = true; $("#lire").textContent = "Lire la copie"; }
     start = null;
   });
 })();
@@ -283,7 +284,7 @@ function showCopy(src, msg) {
   $("#err").hidden = true;
   $("#numerique").hidden = true;
   $("#lire").hidden = true;
-  $("#lire").textContent = "Lire la copie →";
+  $("#lire").textContent = "Lire la copie";
   $("#sheet").classList.remove("cropping", "refused");
   $("#crop").hidden = true;
   $("#img").src = src;
@@ -555,21 +556,21 @@ function drawEquation(cv, e, s) {
     for (let k = 0; k <= 300; k++) { const x = a + ((b - a) * k) / 300, y = f(x); if (!Number.isFinite(y) || y < lo - (hi - lo) * 3 || y > hi + (hi - lo) * 3) { pen = false; continue; } pen ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); pen = true; }
     g.stroke(); g.setLineDash([]);
   };
-  curve(D, "#3355ff", 2.5, [7, 5]);
-  curve(G, "#6c4ad8", 3);
+  curve(D, "#c98a00", 2.5, [7, 5]);
+  curve(G, cssv("--p"), 3);
   const dot = (x, y, c, r = 6) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fill(); };
-  if (s.solved) for (const r of sols) { dot(r, G(r), "#19b36b", 7); g.fillStyle = "#19b36b"; g.font = "600 12px system-ui"; g.fillText("x = " + fr(r), X(r) + 8, Y(G(r)) - 8); }
+  if (s.solved) for (const r of sols) { dot(r, G(r), "#0e9f6e", 7); g.fillStyle = "#0e9f6e"; g.font = "600 12px system-ui"; g.fillText("x = " + fr(r), X(r) + 8, Y(G(r)) - 8); }
   else for (const v of studentVals) { // valeurs de l'élève : l'écart entre les deux membres en rouge
     const gy = G(v), dy = D(v); if (!Number.isFinite(gy) || !Number.isFinite(dy)) continue;
-    g.strokeStyle = "#ff5b4a"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(v), Y(gy)); g.lineTo(X(v), Y(dy)); g.stroke();
-    dot(v, gy, "#ff5b4a"); dot(v, dy, "#ff5b4a", 4);
-    g.fillStyle = "#ff5b4a"; g.font = "600 12px system-ui"; g.fillText("x = " + fr(v), X(v) + 8, Y((gy + dy) / 2));
+    g.strokeStyle = "#d92d20"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(v), Y(gy)); g.lineTo(X(v), Y(dy)); g.stroke();
+    dot(v, gy, "#d92d20"); dot(v, dy, "#d92d20", 4);
+    g.fillStyle = "#d92d20"; g.font = "600 12px system-ui"; g.fillText("x = " + fr(v), X(v) + 8, Y((gy + dy) / 2));
   }
   g.strokeStyle = "#16161d55"; g.setLineDash([4, 4]); g.lineWidth = 1;
   g.beginPath(); g.moveTo(X(cursorX), 0); g.lineTo(X(cursorX), H); g.stroke(); g.setLineDash([]);
   const [lg, rg] = [G(cursorX), D(cursorX)];
-  $("#pop .legend").innerHTML = `<span><i style="background:#6c4ad8"></i>${esc(e.gauche)} (gauche)</span><span><i style="background:#3355ff"></i>${esc(e.droite)} (droite)</span>` +
-    (s.solved ? `<span><i style="background:#19b36b"></i>solutions</span>` : `<span><i style="background:#ff5b4a"></i>tes valeurs</span>`) + `<span>↔ glisse</span>`;
+  $("#pop .legend").innerHTML = `<span><i style="background:${cssv("--p")}"></i>${esc(e.gauche)} (gauche)</span><span><i style="background:#c98a00"></i>${esc(e.droite)} (droite)</span>` +
+    (s.solved ? `<span><i style="background:#0e9f6e"></i>solutions</span>` : `<span><i style="background:#d92d20"></i>tes valeurs</span>`) + `<span>↔ glisse</span>`;
   const out = $("#pop .readout");
   out.classList.toggle("good", s.solved);
   out.innerHTML = `x = ${fr(cursorX)} → gauche <b style="color:#6c4ad8">${fr(lg)}</b>, droite <b style="color:#3355ff">${fr(rg)}</b>` +
@@ -642,16 +643,16 @@ function drawGraph() {
     }
     g.stroke(); g.setLineDash([]);
   };
-  if (fRef) curve(fRef, "#3355ff", 2, [3, 4]);
+  if (fRef) curve(fRef, "#c98a00", 2, [3, 4]);
   tries.forEach((f) => curve(f, "#9aa0b5", 2, [6, 5]));
-  if (fStudent) curve(fStudent, s.solved ? "#ff5b4a66" : "#ff5b4a", 3);
-  if (fGood) curve(fGood, "#19b36b", 3.5);
+  if (fStudent) curve(fStudent, s.solved ? "#ff5b4a66" : "#d92d20", 3);
+  if (fGood) curve(fGood, "#0e9f6e", 3.5);
 
   // Points clés (contraintes de l'énoncé)
   for (const p of pts) {
-    g.fillStyle = "#fff"; g.strokeStyle = "#3355ff"; g.lineWidth = 3;
+    g.fillStyle = "#fff"; g.strokeStyle = "#c98a00"; g.lineWidth = 3;
     g.beginPath(); g.arc(X(p.x), Y(p.y), 6, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = "#3355ff"; g.font = "600 12px system-ui";
+    g.fillStyle = "#c98a00"; g.font = "600 12px system-ui";
     g.fillText(p.label, Math.min(X(p.x) + 9, W - g.measureText(p.label).width - 4), Y(p.y) - 9);
   }
 
@@ -662,18 +663,18 @@ function drawGraph() {
   if (main) {
     const y = main(cursorX);
     if (Number.isFinite(y)) {
-      g.fillStyle = fGood ? "#19b36b" : "#ff5b4a";
+      g.fillStyle = fGood ? "#0e9f6e" : "#d92d20";
       g.beginPath(); g.arc(X(cursorX), Y(y), 5, 0, 7); g.fill();
     }
   }
 
   // Légende + lecture du curseur
   $("#pop .legend").innerHTML =
-    (fStudent ? `<span><i style="background:#ff5b4a"></i>ta formule</span>` : "") +
+    (fStudent ? `<span><i style="background:#d92d20"></i>ta formule</span>` : "") +
     (tries.length ? `<span><i style="background:#9aa0b5"></i>ton essai</span>` : "") +
-    (fGood ? `<span><i style="background:#19b36b"></i>la bonne</span>` : "") +
-    (fRef ? `<span><i style="background:#3355ff"></i>${esc(e.ref_label || "la fonction de l'énoncé")}</span>` : "") +
-    (pts.length ? `<span><i style="background:#3355ff"></i>ce que dit l'énoncé</span>` : "") +
+    (fGood ? `<span><i style="background:#0e9f6e"></i>la bonne</span>` : "") +
+    (fRef ? `<span><i style="background:#c98a00"></i>${esc(e.ref_label || "la fonction de l'énoncé")}</span>` : "") +
+    (pts.length ? `<span><i style="background:#c98a00"></i>ce que dit l'énoncé</span>` : "") +
     `<span>↔ glisse sur le graphique</span>`;
   const near = pts.find((p) => Math.abs(p.x - cursorX) < (b - a) / 60);
   const out = $("#pop .readout");
@@ -704,6 +705,9 @@ for (const id of ["#file", "#cam"]) $(id).addEventListener("change", (ev) => ev.
 $("#camBtn").addEventListener("click", () => $("#cam").click());
 $("#fileBtn").addEventListener("click", () => $("#file").click());
 $("#demo").addEventListener("click", runDemo);
+// lien « Voir un exemple corrigé » de l'accueil : #/scanner?demo=manuscrite-1
+function demoFromHash() { const m = location.hash.match(/^#\/scanner\?demo=([\w-]+)/); if (m) runDemo2(m[1]).then(() => setTimeout(analyser, 300)); }
+addEventListener("hashchange", demoFromHash); addEventListener("DOMContentLoaded", demoFromHash);
 document.querySelectorAll(".demo2").forEach((b) => b.addEventListener("click", () => runDemo2(b.dataset.demo)));
 $("#lire").addEventListener("click", lireCopie);
 $("#analyse").addEventListener("click", analyser);

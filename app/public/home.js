@@ -1,6 +1,7 @@
 // Accueil (maquette Figma) : « La balade d'Axio » (mouvement accéléré + courbe), favoris, statut / XP / progression, récemment consultés.
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#2340d0";
 const nf = (v, d = 2) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
 const A = 1, V0 = 0.75, TMAX = 4, LEN = 12;              // x(t) = V0·t + A·t²/2, en mètres
 const pos = (t) => V0 * t + (A * t * t) / 2, vit = (t) => V0 + A * t;
@@ -38,19 +39,19 @@ function draw() {
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const L = 34, R = W - 12, T = 14, B = H - 26, X = (s) => L + (s / TMAX) * (R - L), Y = (m) => B - (m / LEN) * (B - T);
-  g.font = "11px DM Sans, system-ui"; g.fillStyle = "#8e8aa3"; g.strokeStyle = "#ebe8f5"; g.lineWidth = 1;
+  g.font = "11px DM Sans, system-ui"; g.fillStyle = "#6b7280"; g.strokeStyle = "#e7eaef"; g.lineWidth = 1;
   for (let s = 0; s <= TMAX; s++) { g.beginPath(); g.moveTo(X(s), T); g.lineTo(X(s), B); g.stroke(); g.fillText(s, X(s) - 3, B + 14); }
   for (let m = 0; m <= LEN; m += 3) { g.beginPath(); g.moveTo(L, Y(m)); g.lineTo(R, Y(m)); g.stroke(); g.fillText(m, L - 20, Y(m) + 4); }
   g.fillText("x (s)", R - 26, B - 6); g.fillText("y (m)", L + 4, T + 4);
-  g.strokeStyle = "#7454d6"; g.lineWidth = 2.5; g.beginPath();
+  g.strokeStyle = cssv("--p"); g.lineWidth = 2.5; g.beginPath();
   for (let s = 0; s <= TMAX; s += 0.02) g[s ? "lineTo" : "moveTo"](X(s), Y(pos(s)));
   g.stroke();
   // tangente : sa pente est la vitesse à l'instant t
   const v = vit(t), p = pos(t), b = p - v * t;
-  g.strokeStyle = "#1aa37a"; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath();
+  g.strokeStyle = "#0e9f6e"; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath();
   const t0 = Math.max(0, t - 1), t1 = Math.min(TMAX, t + 1); g.moveTo(X(t0), Y(v * t0 + b)); g.lineTo(X(t1), Y(v * t1 + b)); g.stroke(); g.setLineDash([]);
-  g.fillStyle = "#7454d6"; g.beginPath(); g.arc(X(t), Y(p), 5, 0, 7); g.fill();
-  g.fillStyle = "#1aa37a"; g.font = "600 12px DM Sans, system-ui";
+  g.fillStyle = cssv("--p"); g.beginPath(); g.arc(X(t), Y(p), 5, 0, 7); g.fill();
+  g.fillStyle = "#0e9f6e"; g.font = "600 12px DM Sans, system-ui";
   const lbl = `y = ${nf(v)}x ${b < 0 ? "−" : "+"} ${nf(Math.abs(b))}`;
   g.fillText(lbl, Math.min(X(t) + 12, R - g.measureText(lbl).width), Math.min(B - 6, Y(p) + 20));
 }
