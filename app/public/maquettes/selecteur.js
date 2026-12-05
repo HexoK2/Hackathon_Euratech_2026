@@ -15,6 +15,8 @@
     b.onclick = function () { localStorage.setItem("axio_maquette", x.id); location.search = ""; };
     li.appendChild(b); ul.appendChild(li);
   });
+  var o = (L.filter(function (x) { return x.id === cur; })[0] || {}).original;
+  if (o) { var li2 = document.createElement("li"), a = document.createElement("a"); a.href = o; a.target = "_blank"; a.rel = "noopener"; a.className = "mq-orig"; a.textContent = "Voir l'original Juice"; li2.appendChild(a); ul.appendChild(li2); }
   btn.onclick = function () { var o = ul.hidden; ul.hidden = !o; btn.setAttribute("aria-expanded", o); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { ul.hidden = true; btn.setAttribute("aria-expanded", false); } });
   document.body.appendChild(box);

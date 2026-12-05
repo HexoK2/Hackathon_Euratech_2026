@@ -8,6 +8,9 @@ window.AXIO_MAQUETTES = [
   { id: "base", nom: "Violet (actuelle)" },
   { id: "logo", nom: "Logo officiel", css: "maquettes/logo.css" },
   { id: "tableau", nom: "Tableau (graphite)", theme: "b" },
+  { id: "juice-orchidee", nom: "Juice · Orchidée", css: "maquettes/juice-orchidee.css", original: "maquettes/juice/orchidee.html" },
+  { id: "juice-camel", nom: "Juice · Camel", css: "maquettes/juice-camel.css", original: "maquettes/juice/camel.html" },
+  { id: "juice-gazelle", nom: "Juice · Gazelle", css: "maquettes/juice-gazelle.css", original: "maquettes/juice/gazelle.html" },
 ];
 (function () {
   var q = location.search, L = window.AXIO_MAQUETTES, m = q.match(/[?&]maquette=([\w-]+)/);

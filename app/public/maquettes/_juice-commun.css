@@ -1,0 +1,29 @@
+/* Base commune aux 3 maquettes Juice (tokens du logo, logo officiel). Importée par chaque maquette juice-*.css. */
+:root{
+  --p:#4b2fc7; --pD:#3d24a8; --pL:#7b5ce0; --pS:#f1edff; --soft:#f8f5fb;
+  --ink:#17142b; --ink2:#2f1f8f; --mute:#5b5568; --bg:#fbfaff; --surface:#fff; --line:#e8e4f3; --line2:#d4cee8;
+  --red:#e5484d; --redS:#fdf2f2; --green:#14a36a; --greenS:#edfbf4; --hl:#fff1a8;
+  --sideInk:#5b5568; --sideOn:#17142b;
+  --fH:Manrope,"DM Sans",system-ui,sans-serif; --fB:"DM Sans",system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+body{font-size:16px;line-height:1.55}
+.bname{display:block;width:96px;height:40px;font-size:0;color:transparent;background:url(logo-axio.png) left center/contain no-repeat}
+.bname em{display:none}
+#grille{display:none}
+.fx{opacity:.14}
+.side nav a{min-height:44px;font-size:14px;transition:background .2s var(--ease),color .2s var(--ease)}
+.side nav a.on{background:var(--pS);color:var(--p);font-weight:700}
+.nav-soon .soon{background:var(--pS);color:var(--p);border:0;font-weight:600;border-radius:999px}
+.xp{background:var(--pS);color:var(--p);font-weight:700}
+.btn{min-height:44px;transition:background .2s var(--ease),transform .2s var(--ease),border-color .2s var(--ease)}
+.btn:hover{transform:translateY(-1px)}
+.copy-demo .bad{background:var(--hl);text-decoration:none;border-bottom:2.5px solid var(--red);padding:0 6px;border-radius:3px;color:var(--ink)}
+.copy-demo .mk{display:none}
+/* Plus : les fonctions à venir restent lisibles, verrouillées par le badge « Bientôt » */
+.px-locked{filter:none;opacity:1}
+.px-locked .card::before{content:"Bientôt";background:var(--pS);color:var(--p);border-radius:999px;font-weight:600;padding:4px 10px}
+.px-roadi{filter:none}
+.px-roadi .px-soon{text-transform:none;letter-spacing:0;background:var(--pS);color:var(--p);border-radius:999px;font-weight:600}
+.px-roadi .px-lock{filter:none;color:var(--p)}
+@media (prefers-reduced-motion:reduce){.btn:hover{transform:none}}

@@ -245,5 +245,6 @@ h1{letter-spacing:-.03em;font-weight:800}
 .mq-list{position:absolute;right:0;bottom:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:220px;box-shadow:0 12px 32px #17142b1f}
 .mq-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:9px;font:inherit;color:var(--ink);cursor:pointer;min-height:40px}
 .mq-list button:hover{background:var(--soft)}
+.mq-orig{display:flex;align-items:center;min-height:40px;padding:9px 12px;margin-top:4px;border-top:1px solid var(--line);color:var(--p);font-weight:600;text-decoration:none}
 .mq-list button.on{background:var(--pS);color:var(--p);font-weight:600}
 @media (max-width:900px){.mq{bottom:84px;right:10px}}
