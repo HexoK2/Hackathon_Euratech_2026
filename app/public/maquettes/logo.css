@@ -1,0 +1,9 @@
+/* Maquette « Logo officiel » : palette du logo (violet #4B2FC7, courbe #7B5CE0), logo image. */
+:root{
+  --p:#4b2fc7; --pD:#3a22a3; --pS:#f1edff; --soft:#f5f2ff;
+  --ink:#17142b; --ink2:#2f1f8f; --mute:#625d78; --bg:#fbfaff; --line:#ebe7f7; --line2:#dbd5ef;
+  --red:#e5484d;
+}
+.bname{display:block;width:104px;height:44px;font-size:0;color:transparent;background:url(logo-axio.png) left center/contain no-repeat}
+.bname em{display:none}
+.tiles .tile.dark{background:var(--p)}
