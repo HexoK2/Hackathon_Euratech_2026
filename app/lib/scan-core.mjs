@@ -2,7 +2,7 @@
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
 export const PROMPT_VERSION = "scan-v4";
-export const LIRE_VERSION = "lire-v2";
+export const LIRE_VERSION = "lire-v3";
 export const ANALYSE_VERSION = "analyse-v2";
 
 // Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
@@ -214,7 +214,15 @@ export function signature(data) {
    faute de lecture avant l'analyse. Même texte => même analyse (réglages déterministes + cache).
    ===================================================================== */
 
-export const LIRE_PROMPT = `Transcris fidèlement cette copie de mathématiques manuscrite (ou tapée), ligne par ligne.
+export const LIRE_PROMPT = `D'abord, dis ce que montre l'image (champ type_image) :
+- "copie_maths" : une copie, un exercice, un brouillon ou un énoncé de mathématiques (manuscrit, imprimé ou photo d'écran) avec des calculs, formules ou équations lisibles ;
+- "pas_maths" : autre chose (capture d'écran d'un site ou d'une appli, photo, texte sans mathématiques, dessin…) ;
+- "illisible" : il y a bien des mathématiques mais trop floues, sombres, coupées ou petites pour être lues ;
+- "vide" : page blanche ou presque, sans réponse écrite.
+confiance : ta certitude entre 0 et 1. raison : une phrase courte qui décrit ce que tu vois.
+Si type_image n'est pas "copie_maths", renvoie "lignes": [] et arrête-toi là.
+
+Sinon, transcris fidèlement la copie ligne par ligne.
 - Une entrée par ligne écrite par l'ÉLÈVE, dans l'ordre de lecture. Si la page a des blocs côte à côte (calcul à gauche, suite à droite), transcris un bloc entier puis le suivant.
 - Recopie exactement ce qui est écrit, y compris les erreurs : ne corrige RIEN, ne complète rien.
 - Ignore les annotations du professeur (en rouge, notes, traits dans la marge) et les passages rayés.
@@ -222,17 +230,19 @@ export const LIRE_PROMPT = `Transcris fidèlement cette copie de mathématiques 
 - Garde les numéros et titres (« Exercice 3 », « 1. », « a) ») au début de leur ligne.
 - bbox : la zone de la ligne sur la photo, [ymin, xmin, ymax, xmax] normalisé entre 0 et 1000.
 - titre : le titre de la copie s'il y en a un, sinon "".
-Si l'image n'est pas une copie de maths ou est illisible, renvoie "lignes": [].
 Réponds uniquement en JSON.`;
 
 export const LIRE_SCHEMA = {
   type: "OBJECT",
   properties: {
+    type_image: { type: "STRING", enum: ["copie_maths", "pas_maths", "illisible", "vide"] },
+    confiance: num,
+    raison: str,
     titre: str,
     lignes: { type: "ARRAY", items: { type: "OBJECT", properties: { texte: str, bbox: { type: "ARRAY", items: num } }, required: ["texte", "bbox"], propertyOrdering: ["texte", "bbox"] } },
   },
-  required: ["titre", "lignes"],
-  propertyOrdering: ["titre", "lignes"],
+  required: ["type_image", "confiance", "raison", "titre", "lignes"],
+  propertyOrdering: ["type_image", "confiance", "raison", "titre", "lignes"],
 };
 
 export const ANALYSE_PROMPT = `Tu es professeur de mathématiques en France (lycée et première année de licence). On te donne la transcription d'une copie d'élève (DS, DM, interrogation), ligne par ligne. Chaque ligne commence par son numéro entre crochets, ex. [3].
@@ -337,7 +347,15 @@ export function postLire(d) {
     }
     lignes.push({ texte, bbox });
   }
-  return { titre: cleanStr(d?.titre) || "", version: LIRE_VERSION, lignes: lignes.slice(0, 80) };
+  // Garde-fou : on ne passe à l'analyse que si c'est bien une copie de maths, avec assez de confiance
+  // et au moins une ligne qui contient vraiment des maths (chiffres, x, opérateurs, symboles).
+  let type = ["copie_maths", "pas_maths", "illisible", "vide"].includes(d?.type_image) ? d.type_image : "copie_maths";
+  const conf = Number.isFinite(+d?.confiance) ? clamp(+d.confiance, 0, 1) : 1;
+  const mathLines = lignes.filter((l) => /\d|[=+×÷/^²³√∫≤≥<>∑πΔ]|\b[xyz]\b|f\(|\b(sin|cos|ln|exp|lim)\b/i.test(l.texte)).length;
+  if (type === "copie_maths" && conf < 0.5) type = "pas_maths";
+  if (type === "copie_maths" && lignes.length && !mathLines) type = "pas_maths";
+  if (type === "copie_maths" && !lignes.length) type = "vide";
+  return { type_image: type, confiance: Math.round(conf * 100) / 100, raison: cleanStr(d?.raison) || "", titre: cleanStr(d?.titre) || "", version: LIRE_VERSION, lignes: type === "copie_maths" ? lignes.slice(0, 80) : [] };
 }
 
 // Texte canonique envoyé à l'analyse (et clé du cache) : mêmes lignes => même texte => même réponse.

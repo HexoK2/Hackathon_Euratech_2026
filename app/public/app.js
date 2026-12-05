@@ -120,14 +120,28 @@ async function lireCopie() {
     const image = dataURL.split(",")[1];
     $("#scanbar").classList.add("on");
     const t0 = timer(["L'IA lit ta copie", "Elle recopie chaque ligne", "Presque fini"]);
-    const key = "lire:v2:" + (await hashTxt(image));
+    const key = "lire:v3:" + (await hashTxt(image));
     let data = JSON.parse(localStorage.getItem(key) || "null");
     if (!data) { data = await api({ mode: "lire", image, mime: "image/jpeg" }); localStorage.setItem(key, JSON.stringify(data)); }
     times = { lire: data.cache ? null : Date.now() - t0 };
+    if (data.type_image && data.type_image !== "copie_maths") return refuse(data);
     showLines(data.lignes || []);
   } catch (e) {
     fail(e);
   } finally { clearInterval(tick); $("#scanbar").classList.remove("on"); }
+}
+
+// Image refusée avant l'analyse : pas des maths, illisible ou vide. On le dit clairement, sans inventer d'erreurs.
+const REFUS = {
+  pas_maths: ["Ce n'est pas une copie de maths.", "Réessaie avec une photo de ta copie, de ton DS ou de ton DM."],
+  illisible: ["Je vois des maths, mais je n'arrive pas à les lire.", "Reprends la photo bien à plat, nette et avec plus de lumière, ou encadre seulement l'exercice."],
+  vide: ["La copie a l'air vide.", "Je ne trouve aucune réponse écrite. Prends en photo une copie où tu as rédigé quelque chose."],
+};
+function refuse(data) {
+  const [t, h] = REFUS[data.type_image] || REFUS.pas_maths;
+  $("#numerique").hidden = true;
+  $("#status").innerHTML = `<b>${esc(t)}</b> ${esc(h)}${data.raison ? `<br><small class="why-refus">Ce que je vois : ${esc(data.raison)}</small>` : ""}`;
+  $("#sheet").classList.add("refused");
 }
 
 // 2) Copie numérique : une ligne par ligne écrite, modifiable.
@@ -270,7 +284,7 @@ function showCopy(src, msg) {
   $("#numerique").hidden = true;
   $("#lire").hidden = true;
   $("#lire").textContent = "Lire la copie →";
-  $("#sheet").classList.remove("cropping");
+  $("#sheet").classList.remove("cropping", "refused");
   $("#crop").hidden = true;
   $("#img").src = src;
   $("#boxes").innerHTML = "";

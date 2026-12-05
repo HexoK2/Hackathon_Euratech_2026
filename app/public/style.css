@@ -431,3 +431,5 @@ table.disc tr.rin td { animation: rin .35s ease; }
 .drop .btn .ic{width:16px;height:16px}
 [data-view="scanner"] #scan{max-width:896px;margin:0 auto}
 @media (max-width:900px){.side nav a{flex-direction:column;gap:3px;font-size:11px;padding:8px 2px;justify-content:center}.nav-soon .soon{display:none}.side nav a .ic{width:20px;height:20px}}
+.sheet.refused img{filter:grayscale(1);opacity:.55}
+.why-refus{color:var(--mute);font-size:13px}

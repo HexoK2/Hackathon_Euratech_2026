@@ -39,12 +39,14 @@ for (const f of files) {
     const ok = runs.filter((r) => r.data);
     const txt = ok.map((r) => r.data.lignes.map((l) => l.texte).join("\n"));
     const same = ok.length === RUNS && txt.every((t) => t === txt[0]);
+    R.push(`Classement : ${ok.map((r) => r.data.type_image + " (" + r.data.confiance + ")").join(", ")}${ok[0] && ok[0].data.raison ? " · « " + ok[0].data.raison + " »" : ""}`);
     R.push(`### Lecture avec ${m} : ${runs.map((r) => (r.error ? "échec (" + r.error + ")" : s(r.total))).join(", ")} · ${same ? "✅ texte identique" : "⚠️ texte différent"} · modèle réel ${[...new Set(ok.map((r) => r.data.modele))].join(", ")}`);
     if (ok[0]) R.push("```", ...ok[0].data.lignes.map((l, i) => `[${i}] ${l.texte}`), "```");
     if (!same && ok.length > 1) for (let k = 1; k < ok.length; k++) if (txt[k] !== txt[0]) { const a = txt[0].split("\n"), b = txt[k].split("\n"); R.push(`essai ${k + 1} diffère : ` + b.map((l, i) => (l !== a[i] ? `[${i}] « ${a[i] ?? "∅"} » → « ${l} »` : null)).filter(Boolean).slice(0, 6).join(" ; ")); }
     if (!best && ok[0]) best = { m, data: ok[0].data };
   }
   if (!best) { R.push("Pas de transcription.", ""); continue; }
+  if (best.data.type_image !== "copie_maths") { R.push(`➡️ Refusée avant l'analyse (${best.data.type_image}) : le scan s'arrête avec un message clair.`, ""); continue; }
   const lignes = best.data.lignes.map((l) => l.texte);
   const runs = [];
   for (let k = 0; k < RUNS; k++) { const t0 = Date.now(); const r = await analyserTexte({ key, lignes, model: MOD_A, thinking: TH_A }); runs.push({ ...r, total: Date.now() - t0 }); }
