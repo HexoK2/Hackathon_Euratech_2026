@@ -53,9 +53,9 @@ Sans clé, le bouton « copie de Léa » marche (mode démo, zéro appel API).
 
 ## Déployer (Cloudflare Pages)
 
-Projet Pages `axio` → https://axio-1tm.pages.dev
+Projet Pages `axio-school` → https://axio-school.pages.dev
 
 ```
 npx.cmd wrangler pages deploy --branch main
-npx.cmd wrangler pages secret put GEMINI_API_KEY --project-name axio
+npx.cmd wrangler pages secret put GEMINI_API_KEY --project-name axio-school
 ```
