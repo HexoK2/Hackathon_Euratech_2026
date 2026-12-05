@@ -267,3 +267,36 @@ table.disc tr.rin td { animation: rin .35s ease; }
 .owlc.on{border-color:var(--p)}
 .chip[disabled]{opacity:.55;cursor:not-allowed}
 @media (max-width:900px){.grid2,.filters .frow{grid-template-columns:1fr}.phead{flex-direction:column;align-items:flex-start}}
+
+/* Plus : vision Éducation de demain (aperçu) */
+.px-banner{display:flex;align-items:center;gap:16px;margin-top:18px;text-decoration:none;color:var(--ink);background:linear-gradient(135deg,#fff,var(--pS))}
+.px-banner span:nth-child(2){display:grid;flex:1}
+.px-banner small{color:var(--mute)}
+.px-go{font-weight:700;color:var(--p);white-space:nowrap}
+.px-tabs{margin:4px 0 6px}
+.px-two{align-items:start}
+.px-two h2{margin:10px 0 4px}
+.px-steps{list-style:none;padding:0;margin:14px 0 18px;display:grid;gap:8px}
+.px-steps a{display:grid;padding:12px 14px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+.px-steps a:hover{border-color:var(--p)}
+.px-steps small,.px-row small{color:var(--mute);display:block}
+.px-tutors{display:grid;gap:14px;margin-top:14px}
+.px-tutor{display:flex;gap:12px;align-items:flex-start}
+.px-av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--pS);color:var(--pD);display:grid;place-items:center;font-weight:800;font-family:Manrope}
+.px-tutor .chips{margin-top:6px}
+.px-slots .chip{padding:6px 12px;font-size:13px}
+.px-mini{display:grid;gap:4px}.px-mini .ico{position:static;margin-bottom:6px}.px-mini small{color:var(--mute)}
+.px-classes{display:grid;gap:8px;margin:14px 0}
+.px-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-radius:12px}
+.px-row code{font-weight:700;color:var(--pD);background:var(--pS);padding:4px 10px;border-radius:8px}
+.px-new{display:flex;gap:8px;flex-wrap:wrap}
+.px-new select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;min-height:44px;background:#fff}
+.px-errs{display:grid;gap:14px;margin-top:14px}
+.px-errh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:6px}
+.px-errh span{font-weight:700;color:var(--coral);white-space:nowrap}
+.px-erra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;font-size:14px}.px-erra .linkbtn{font-size:14px;padding:4px 0}
+.px-defi{border:1px solid var(--line);border-radius:16px;padding:16px}
+.px-defi .pill{color:var(--pD)}
+.px-top{margin:10px 0 0;padding-left:20px;font-size:14px}
+.px-banner .ico{position:static;flex:none}
+.px-new input{flex:1 1 180px}.px-row code{white-space:nowrap}
