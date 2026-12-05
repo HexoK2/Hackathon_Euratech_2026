@@ -242,7 +242,7 @@ function fiabilise(list) {
       if (G && D) {
         e.solutions = zerosOf((x) => G(x) - D(x)).zeros;
         const st = (e.solutions_eleve || []).slice().sort((a, b) => a - b);
-        if (st.length && st.length === e.solutions.length && st.every((v, i) => Math.abs(v - e.solutions[i]) < 1e-4)) return false;
+        if (st.length && st.length === e.solutions.length && st.every((v, i) => Math.abs(v - e.solutions[i]) < 1e-4 + 0.006 * Math.max(1, Math.abs(e.solutions[i])))) return false;   // tolère un arrondi à 2 décimales (√3 ≈ 1,73)
       }
     }
     if (e.visu === "signe" && compile(e.expr_signe) && (e.signes_eleve || []).length) {
