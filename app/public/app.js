@@ -415,7 +415,7 @@ function drawGraph() {
   tab.innerHTML = v === "signe" ? signsHTML(e, s) : v === "inequation" ? inequationHTML(e, s) : "";
   if (v === "signe") return drawSignCurve(cv, e, s);
   if (v === "inequation") return drawSignCurve(cv, { ...e, expr_signe: /^\s*0\s*$/.test(e.droite) ? e.gauche : `(${e.gauche}) - (${e.droite})` }, s);
-  const noPlot = v === "valeur" && !compile(e.expr_reference);
+  const noPlot = (v === "valeur" && !compile(e.expr_reference)) || (v === "fonction" && !compile(e.expr_eleve) && !compile(e.expr_correcte) && !compile(e.expr_reference) && !(e.points_cles || []).length);
   cv.hidden = noPlot; $("#pop .legend").hidden = noPlot; $("#pop .readout").hidden = noPlot;
   if (noPlot) return;
   if (v === "equation") return drawEquation(cv, e, s);

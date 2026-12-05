@@ -200,7 +200,18 @@ function checkIneq(e, txt) {
 }
 
 // Fiabilisation après lecture : on recalcule ce qui se calcule, et on écarte les « erreurs » qui n'en sont pas.
+// Si l'IA n'a pas rempli les membres, on les retrouve dans l'énoncé (« Résoudre l'équation x^2 - 4x = 1 »).
+function infereDepuisEnonce(e) {
+  const t = String(e.enonce || "").replace(/[≤⩽]/g, "<=").replace(/[≥⩾]/g, ">=").replace(/−/g, "-");
+  const m = t.match(/([^:;,.]*?x[^:;,]*?)\s*(<=|>=|<|>|=)\s*([^:;,]+?)\s*(?:[.;,]|sur |dans |$)/);
+  if (!m) return;
+  const g = m[1].replace(/^.*(équation|inéquation|resoudre|résoudre|r[ée]sous)\s*(l'|:)?\s*/i, "").trim(), d = m[3].trim();
+  if (!compile(g) || !compile(d)) return;
+  if (m[2] === "=") { if (e.visu !== "equation" || !compile(e.gauche) || !compile(e.droite)) Object.assign(e, { visu: "equation", gauche: g, droite: d }); }
+  else if (e.visu !== "inequation" || !compile(e.gauche) || !compile(e.droite) || !e.relation) Object.assign(e, { visu: "inequation", gauche: g, droite: d, relation: m[2] });
+}
 function fiabilise(list) {
+  list.forEach((e) => { if (/[ée]quation|r[ée]soudre|r[ée]sous/i.test(e.enonce || "") && !["signe"].includes(e.visu)) infereDepuisEnonce(e); });
   return list.filter((e) => {
     if (e.type === "non_fait") return true;
     const fs = compile(e.expr_eleve), fc = compile(e.expr_correcte);
