@@ -1,0 +1,190 @@
+// Lot 2 de leçons progressives (même format que lessons.js). Pages = pages imprimées du polycopié M11.
+const area1t = (x) => { const n = 400; let s = 0; const a = Math.min(1, x), b = Math.max(1, x); for (let k = 0; k < n; k++) { const t = a + ((b - a) * (k + 0.5)) / n; s += 1 / t; } return (x >= 1 ? 1 : -1) * s * (b - a) / n; };
+
+Object.assign(LESSONS, {
+  "3.1": {
+    titre: "Notion de fonction",
+    blocs: [
+      { niveau: "Facile", titre: "Image et antécédent", steps: [
+        { kind: "exemple", titre: "Une machine à nombres",
+          html: "Une fonction envoie chaque x sur <b>un seul</b> nombre f(x). Déplace le point sur la courbe de f(x) = x² : regarde l'image de x, puis remarque que x et −x donnent la même image.",
+          widget: { params: [], dom: () => [-3, 3], y: () => [-1, 9],
+            curves: () => [{ f: (x) => x * x, color: C.f, label: "f(x) = x²" }],
+            points: (p) => [],
+            info: (p, x) => `image de ${fr(x)} : f(${fr(x)}) = <b>${fr(x * x)}</b>. Et f(${fr(-x)}) = ${fr(x * x)} aussi : ${fr(x * x)} a deux antécédents.` } },
+        { kind: "cours", titre: "Le vocabulaire", source: [11],
+          html: `<div class="def"><b>Définition</b> <span class="src">p. 11</span><br>Une fonction est une application <span class="f">f : U → R, x ↦ f(x)</span> définie sur une partie U de R.</div>
+                 <div class="def"><span class="src">p. 11</span> f(x) est l'<b>image</b> de x ; x est un <b>antécédent</b> de f(x) ; U est le <b>domaine de définition</b> D<sub>f</sub> ; le <b>graphe</b> est <span class="f">Γf = {(x, f(x)) : x ∈ Df}</span>.</div>`,
+          reveal: { label: "Une image peut-elle avoir plusieurs antécédents ?", html: "Oui : pour f(x) = x², le nombre 4 a deux antécédents, 2 et −2. Mais chaque x a une seule image." },
+          quiz: { q: "Pour f(x) = x², combien d'antécédents a le nombre 4 ?", type: "nombre", rep: "2", hint: "Cherche les x tels que x² = 4." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "f(x) = 2x + 3. Quelle est l'image de 4 ?", type: "nombre", rep: "2*4+3", hint: "Remplace x par 4." } },
+        { kind: "exo", titre: "Lire un graphe", quiz: { q: "f est affine et son graphe passe par A(0 ; 3) et B(2 ; 7). Donne f(x).", type: "expr", pre: "f(x) =", rep: "2*x + 3", dom: [-2, 3],
+          hint: "f(x) = ax + b : f(0) = b = 3, et a = (7 − 3) / (2 − 0)." } },
+      ] },
+      { niveau: "Moyen", titre: "Parité, périodicité, monotonie", steps: [
+        { kind: "exemple", titre: "Le miroir de l'origine",
+          html: "Pour f(x) = x³ − x, déplace le curseur : f(−x) vaut toujours −f(x). Le graphe est symétrique par rapport à l'origine.",
+          widget: { params: [], dom: () => [-2, 2], y: () => [-3, 3],
+            curves: () => [{ f: (x) => x ** 3 - x, color: C.f, label: "x³ − x" }],
+            points: () => [],
+            info: (p, x) => `f(${fr(x)}) = ${fr(x ** 3 - x)} et f(${fr(-x)}) = <b>${fr((-x) ** 3 + x)}</b>` } },
+        { kind: "cours", titre: "Paire, impaire, périodique, croissante", source: [11],
+          html: `<div class="def"><span class="src">p. 11</span> f est <b>paire</b> si <span class="f">f(−x) = f(x)</span>, <b>impaire</b> si <span class="f">f(−x) = −f(x)</span>, <b>périodique de période T</b> si <span class="f">f(x + T) = f(x)</span>, pour tout x.</div>
+                 <div class="def"><span class="src">p. 11</span> f est <b>croissante</b> sur U si pour tout x < x' dans U, <span class="f">f(x) ≤ f(x')</span> (strictement : f(x) < f(x')).</div>`,
+          quiz: { q: "f(x) = x² est…", type: "choix", choix: ["paire", "impaire", "ni l'un ni l'autre"], rep: 0, hint: "Compare (−x)² et x²." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "f(x) = x³ est…", type: "choix", choix: ["paire", "impaire", "ni l'un ni l'autre"], rep: 1, hint: "(−x)³ = −x³." } },
+        { kind: "exo", titre: "Encore un", quiz: { q: "k est affine de coefficient directeur −1 et k(1) = 2. Donne k(x).", type: "expr", pre: "k(x) =", rep: "-x + 3", dom: [-1, 4],
+          hint: "k(x) = −x + b et k(1) = −1 + b = 2." } },
+      ] },
+      { niveau: "Difficile", titre: "Bijection, réciproque, convexité", steps: [
+        { kind: "exemple", titre: "Le miroir y = x",
+          html: "f(x) = x³ et sa réciproque, la racine cubique. Le point (x ; f(x)) et le point (f(x) ; x) sont symétriques par rapport à la droite y = x.",
+          widget: { params: [], dom: () => [-2, 2], y: () => [-2, 2],
+            curves: () => [{ f: (x) => x ** 3, color: C.f, label: "x³" }, { f: Math.cbrt, color: C.t, label: "réciproque ∛x" }, { f: (x) => x, color: C.g, label: "y = x", dash: [4, 4] }],
+            points: (p) => [],
+            info: (p, x) => `(${fr(x)} ; ${fr(x ** 3)}) sur f ⟷ (${fr(x ** 3)} ; ${fr(x)}) sur f⁻¹` } },
+        { kind: "cours", titre: "Bijection et convexité", source: [11, 12],
+          html: `<div class="def"><span class="src">p. 11</span> f : I → J est <b>bijective</b> si pour tout y ∈ J il existe un <b>unique</b> x ∈ I tel que y = f(x). La fonction y ↦ x est la <b>réciproque</b> f⁻¹.</div>
+                 <div class="def"><b>Remarque 3.2</b> <span class="src">p. 12</span> Les graphes de f et f⁻¹ sont symétriques par rapport à la droite <span class="f">y = x</span>.</div>
+                 <div class="def"><b>Proposition 3.1</b> <span class="src">p. 12</span> f est convexe sur I ⇔ <span class="f">f((1 − λ)x + λy) ≤ (1 − λ)f(x) + λf(y)</span> pour tous x, y ∈ I, λ ∈ [0, 1].</div>`,
+          quiz: { q: "Le graphe de f⁻¹ est le symétrique de celui de f par rapport à…", type: "choix", choix: ["l'axe des abscisses", "la droite y = x", "l'origine"], rep: 1, hint: "Remarque 3.2." } },
+        { kind: "exo", titre: "Défi réciproque", quiz: { q: "f(x) = 2x + 1 est une bijection de R sur R. Donne f⁻¹ (en fonction de x).", type: "expr", pre: "f⁻¹(x) =", rep: "(x - 1)/2", dom: [-3, 3],
+          hint: "Résous y = 2x + 1 en x, puis renomme y en x." } },
+        { kind: "exo", titre: "Défi convexité", quiz: { q: "f(x) = x², x = 0, y = 2, λ = 1/2. Calcule (1 − λ)f(x) + λf(y) (la corde), à comparer à f(1) = 1.", type: "nombre", rep: "0.5*0 + 0.5*4", hint: "(1/2)·f(0) + (1/2)·f(2)." } },
+      ] },
+    ],
+  },
+
+  "3.2": {
+    titre: "Monômes, exponentielle et logarithme",
+    blocs: [
+      { niveau: "Facile", titre: "Les puissances", steps: [
+        { kind: "exemple", titre: "La famille xⁿ",
+          html: "Fais varier n : pair, la courbe est symétrique ; impair, elle traverse l'origine ; négatif, elle explose près de 0.",
+          widget: { params: [{ id: "n", label: "n", min: -3, max: 5, step: 1, value: 2 }], dom: () => [-2, 2], y: () => [-4, 4],
+            curves: (p) => [{ f: (x) => x ** p.n, color: C.f, label: "xⁿ" }],
+            info: (p, x) => `${fr(x)}^${p.n} = <b>${fr(x ** p.n)}</b>` } },
+        { kind: "cours", titre: "Règles de calcul", source: [12, 13],
+          html: `<div class="def"><span class="src">p. 12</span> xⁿ = x × ··· × x (n termes) pour n > 0, x⁰ = 1, et <span class="f">xⁿ = 1 / x⁻ⁿ</span> pour n < 0 (x ≠ 0).</div>
+                 <div class="def"><b>Remarque 3.4</b> <span class="src">p. 13</span> <span class="f">xⁿ xᵐ = xⁿ⁺ᵐ</span> et <span class="f">(xⁿ)ᵐ = xⁿᵐ</span>.</div>`,
+          quiz: { q: "2³ × 2⁴ = 2^k. Que vaut k ?", type: "nombre", rep: "7", hint: "Les exposants s'additionnent." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "Simplifie x⁵ · x⁻² (x ≠ 0).", type: "expr", pre: "=", rep: "x^3", dom: [0.5, 2], hint: "5 + (−2)." } },
+      ] },
+      { niveau: "Moyen", titre: "ln, une aire", steps: [
+        { kind: "exemple", titre: "L'aire sous 1/t",
+          html: "Le polycopié définit ln x comme l'aire sous la courbe de 1/t entre 1 et x. Fais glisser x et lis l'aire.",
+          widget: { params: [{ id: "x", label: "x", min: 0.2, max: 6, step: 0.1, value: 3 }], dom: () => [0.1, 6.5], y: () => [-0.5, 4],
+            curves: (p) => [{ f: (t) => 1 / t, color: C.f, label: "1/t" }, { f: (t) => (t >= Math.min(1, p.x) && t <= Math.max(1, p.x) ? 1 / t : NaN), color: C.t, label: "aire = ln x", width: 2, fill: true }],
+            info: (p) => `aire entre 1 et ${fr(p.x)} ≈ <b>${fr(area1t(p.x))}</b>, et ln ${fr(p.x)} = ${fr(Math.log(p.x))}` } },
+        { kind: "cours", titre: "Propriétés de ln", source: [13],
+          html: `<div class="def"><span class="src">p. 13</span> Pour x ≥ 1, ln x est l'aire sous Γ<sub>1/t</sub> au-dessus de [1, x] ; pour x ∈ ]0, 1], c'est (−1) × l'aire au-dessus de [x, 1].</div>`,
+          reveals: [{ label: "ln 1", html: "0" }, { label: "ln(1/x)", html: "−ln x" }, { label: "ln(x₁x₂)", html: "ln x₁ + ln x₂" }, { label: "ln(xʳ)", html: "r ln x" }],
+          quiz: { q: "Que vaut ln 1 ?", type: "nombre", rep: "0", hint: "L'aire entre 1 et 1." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "ln 8 = k · ln 2. Que vaut k ?", type: "nombre", rep: "3", hint: "8 = 2³ et ln(xʳ) = r ln x (Remarque 3.5, p. 13)." } },
+      ] },
+      { niveau: "Difficile", titre: "L'exponentielle", steps: [
+        { kind: "exemple", titre: "eˣ reste au-dessus de 1 + x",
+          html: "Déplace le curseur : eˣ est toujours au-dessus de la droite 1 + x, sauf en 0 où elles se touchent.",
+          widget: { params: [], dom: () => [-3, 2], y: () => [-2, 7],
+            curves: () => [{ f: Math.exp, color: C.f, label: "eˣ" }, { f: (x) => 1 + x, color: C.t, label: "1 + x", dash: [6, 4] }],
+            info: (p, x) => `eˣ − (1 + x) = <b>${fr(Math.exp(x) - 1 - x)}</b> ≥ 0` } },
+        { kind: "cours", titre: "exp, réciproque de ln", source: [13, 14],
+          html: `<div class="def"><b>Théorème 3.1</b> <span class="src">p. 13</span> ln est une bijection croissante de ]0, +∞[ sur R, de réciproque <span class="f">x ↦ eˣ</span>.</div>
+                 <div class="def"><b>Remarque 3.6</b> <span class="src">p. 14</span> <span class="f">e⁰ = 1</span>, <span class="f">eˣ > max(0, 1 + x)</span>, <span class="f">e⁻ˣ = 1/eˣ</span>, <span class="f">e^(x₁+x₂) = e^x₁ e^x₂</span>.</div>`,
+          quiz: { q: "Que vaut e⁰ ?", type: "nombre", rep: "1", hint: "Remarque 3.6." } },
+        { kind: "exo", titre: "Défi", quiz: { q: "Simplifie e²ˣ · e⁻ˣ.", type: "expr", pre: "=", rep: "exp(x)", dom: [-1, 1], hint: "e^(x₁ + x₂) = e^x₁ e^x₂." } },
+        { kind: "exo", titre: "Défi 2", quiz: { q: "Résous ln x = 2. x = ?", type: "nombre", rep: "exp(2)", hint: "exp est la réciproque de ln : x = e²." } },
+      ] },
+    ],
+  },
+
+  "4.1": {
+    titre: "Limite en un point",
+    blocs: [
+      { niveau: "Facile", titre: "Se rapprocher de x₀", steps: [
+        { kind: "exemple", titre: "sin x / x n'est pas défini en 0… et pourtant",
+          html: "Approche le curseur de 0 : la valeur de sin(x)/x se rapproche de 1, même si on ne peut pas calculer en 0.",
+          widget: { params: [], dom: () => [-6, 6], y: () => [-0.5, 1.3],
+            curves: () => [{ f: (x) => Math.sin(x) / x, color: C.f, label: "sin(x)/x" }],
+            info: (p, x) => `x = ${fr(x)} → sin(x)/x = <b>${Math.abs(x) < 1e-9 ? "non défini" : fr(Math.sin(x) / x)}</b>` } },
+        { kind: "cours", titre: "Définition de la limite", source: [16],
+          html: `<div class="def"><span class="src">p. 16</span> f tend vers ℓ en x₀ si <span class="f">∀ε > 0, ∃η > 0, ∀x ∈ I \\ {x₀}, |x − x₀| < η ⇒ |f(x) − ℓ| < ε</span>.</div>
+                 <div class="def"><b>Remarque 4.2</b> <span class="src">p. 16</span> La limite est compatible avec +, −, × et ÷ (quand le membre de droite a un sens).</div>`,
+          reveal: { label: "En clair ?", html: "On peut rendre f(x) aussi proche de ℓ qu'on veut (ε), à condition de prendre x assez proche de x₀ (η)." },
+          quiz: { q: "lim (x → 2) de x² + 1 ?", type: "nombre", rep: "5", hint: "Fonction continue : remplace x par 2." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "lim (x → 1) de (3x − 1)/(x + 1) ?", type: "nombre", rep: "(3-1)/(1+1)", hint: "Limite d'un quotient = quotient des limites (Remarque 4.2)." } },
+      ] },
+      { niveau: "Moyen", titre: "Les limites classiques", steps: [
+        { kind: "exemple", titre: "Trois taux qui tendent vers 1",
+          html: "Réduis h : (eʰ − 1)/h et ln(1 + h)/h se rapprochent tous les deux de 1.",
+          widget: { params: [{ id: "h", label: "h", min: 0.01, max: 2, step: 0.01, value: 2 }], dom: () => [-0.1, 2.1], y: () => [0, 4],
+            curves: () => [{ f: (h) => (Math.exp(h) - 1) / h, color: C.f, label: "(eʰ − 1)/h" }, { f: (h) => Math.log(1 + h) / h, color: C.t, label: "ln(1 + h)/h" }],
+            points: (p) => [{ x: p.h, y: (Math.exp(p.h) - 1) / p.h }, { x: p.h, y: Math.log(1 + p.h) / p.h }],
+            info: (p) => `h = ${fr(p.h)} : (eʰ − 1)/h = <b>${fr((Math.exp(p.h) - 1) / p.h)}</b>, ln(1 + h)/h = <b>${fr(Math.log(1 + p.h) / p.h)}</b>` } },
+        { kind: "cours", titre: "Encadrements et limites classiques", source: [16],
+          html: `<div class="def"><b>Théorème 4.1 (encadrements)</b> <span class="src">p. 16</span> Si f₁(x) ≤ f(x) ≤ f₂(x) et f₁, f₂ → ℓ quand x → x₀, alors f(x) → ℓ.</div>
+                 <p><b>Remarque 4.3</b> <span class="src">p. 16</span>, clique pour révéler :</p>`,
+          reveals: [{ label: "lim sin x / x", html: "1" }, { label: "lim (eˣ − 1)/x", html: "1" }, { label: "lim ln(1 + x)/x", html: "1" }],
+          quiz: { q: "lim (x → 0) de sin(x)/x ?", type: "nombre", rep: "1", hint: "Remarque 4.3." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "lim (x → 0) de sin(3x)/x ?", type: "nombre", rep: "3", hint: "sin(3x)/x = 3 · sin(3x)/(3x), et sin(u)/u → 1." } },
+      ] },
+      { niveau: "Difficile", titre: "Équivalents", steps: [
+        { kind: "exemple", titre: "sin x et x se confondent près de 0",
+          html: "Le rapport sin(x)/x tend vers 1 : on dit que sin x est <b>équivalent</b> à x en 0.",
+          widget: { params: [], dom: () => [-1.5, 1.5], y: () => [-1.5, 1.5],
+            curves: () => [{ f: Math.sin, color: C.f, label: "sin x" }, { f: (x) => x, color: C.t, label: "x", dash: [6, 4] }],
+            info: (p, x) => `sin(${fr(x)}) / ${fr(x)} = <b>${fr(Math.sin(x) / x)}</b>` } },
+        { kind: "cours", titre: "f ∼ g", source: [17],
+          html: `<div class="def"><span class="src">p. 17</span> f est équivalente à g en x₀, noté <span class="f">f(x) ∼ g(x)</span>, si <span class="f">lim f(x)/g(x) = 1</span>.<br>Exemples : <span class="f">sin x ∼ x, eˣ − 1 ∼ x, ln(1 + x) ∼ x</span> en 0.</div>`,
+          quiz: { q: "En 0, ln(1 + x) est équivalent à…", type: "choix", choix: ["1", "x", "ln x"], rep: 1, hint: "Exemples p. 17." } },
+        { kind: "exo", titre: "Défi", quiz: { q: "lim (x → 0) de (e²ˣ − 1)/x ?", type: "nombre", rep: "2", hint: "e²ˣ − 1 ∼ 2x en 0." } },
+      ] },
+    ],
+  },
+
+  "6.1": {
+    titre: "Primitive d'une fonction",
+    blocs: [
+      { niveau: "Facile", titre: "Défaire une dérivée", steps: [
+        { kind: "exemple", titre: "Toute une famille de courbes",
+          html: "Les courbes x²/2 + C ont toutes la même pente x au même point. Change C : la courbe monte ou descend, la pente ne change pas.",
+          widget: { params: [{ id: "c", label: "C", min: -2, max: 2, step: 0.5, value: 0 }], dom: () => [-2.5, 2.5], y: () => [-2.5, 5],
+            curves: (p, x0) => [{ f: (x) => x * x / 2 + p.c, color: C.f, label: "x²/2 + C" }, { f: (x) => x0 * x0 / 2 + p.c + x0 * (x - x0), color: C.t, label: "tangente", dash: [6, 4] }],
+            cursorCurveP: true,
+            info: (p, x) => `pente en x = ${fr(x)} : <b>${fr(x)}</b>, quel que soit C` } },
+        { kind: "cours", titre: "Primitive", source: [26],
+          html: `<div class="def"><span class="src">p. 26</span> Une <b>primitive</b> de f sur I est une fonction F dérivable sur I telle que <span class="f">F'(x) = f(x)</span> pour tout x ∈ I.</div>
+                 <div class="def"><b>Remarque 6.1</b> <span class="src">p. 26</span> Si F est une primitive de f, alors <span class="f">∫ f(x) dx = F(x) + C, C ∈ R</span>.</div>`,
+          quiz: { q: "Si f a une primitive, combien en a-t-elle ?", type: "choix", choix: ["une seule", "deux", "une infinité"], rep: 2, hint: "F + C, pour tout C réel." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "Donne une primitive de f(x) = 2x.", type: "primitive", pre: "F(x) =", rep: "x^2", dom: [-2, 2], hint: "Quelle fonction a pour dérivée 2x ?" } },
+      ] },
+      { niveau: "Moyen", titre: "Primitives usuelles", steps: [
+        { kind: "exemple", titre: "eˣ, sa propre primitive",
+          html: "La pente de eˣ en chaque point est égale à eˣ : eˣ est une primitive d'elle-même.",
+          widget: { params: [], dom: () => [-2, 2], y: () => [-0.5, 7.5],
+            curves: (p, x0) => [{ f: Math.exp, color: C.f, label: "eˣ" }, { f: (x) => Math.exp(x0) * (1 + x - x0), color: C.t, label: "tangente", dash: [6, 4] }],
+            info: (p, x) => `pente = <b>${fr(Math.exp(x))}</b> = e^${fr(x)}` } },
+        { kind: "cours", titre: "Le tableau", source: [26],
+          html: `<p>Primitives usuelles <span class="src">p. 26</span>, clique pour révéler :</p>`,
+          reveals: [{ label: "eˣ", html: "eˣ + C" }, { label: "sin x", html: "−cos x + C" }, { label: "cos x", html: "sin x + C" }, { label: "1/(1 + x²)", html: "arctan x + C" }, { label: "xⁿ (n ∈ N)", html: "xⁿ⁺¹/(n + 1) + C" }, { label: "1/x", html: "ln |x| + C" }],
+          html2: `<div class="def"><b>Proposition 6.1</b> <span class="src">p. 26</span> <span class="f">∫(f + g) = ∫f + ∫g</span> et <span class="f">∫λf = λ∫f</span>.</div>`,
+          quiz: { q: "Une primitive de sin x est…", type: "choix", choix: ["cos x", "−cos x", "−sin x"], rep: 1, hint: "Tableau p. 26." } },
+        { kind: "exo", titre: "À toi", quiz: { q: "Donne une primitive de f(x) = 3x² + cos x.", type: "primitive", pre: "F(x) =", rep: "x^3 + sin(x)", dom: [-2, 2], hint: "Linéarité : primitive de 3x², puis de cos x." } },
+        { kind: "exo", titre: "Encore un", quiz: { q: "Donne une primitive de f(x) = 1/x sur ]0, +∞[.", type: "primitive", pre: "F(x) =", rep: "log(x)", dom: [0.5, 3], hint: "Tableau p. 26 : ln |x|." } },
+      ] },
+      { niveau: "Difficile", titre: "Condition initiale", steps: [
+        { kind: "exemple", titre: "Choisir la bonne constante",
+          html: "On cherche la primitive de eˣ qui passe par (0 ; 3). Règle C pour que la courbe passe par le point.",
+          widget: { params: [{ id: "c", label: "C", min: -1, max: 4, step: 0.5, value: 0 }], dom: () => [-2, 1.5], y: () => [-1, 9],
+            curves: (p) => [{ f: (x) => Math.exp(x) + p.c, color: C.f, label: "eˣ + C" }],
+            points: () => [{ x: 0, y: 3 }],
+            info: (p) => `F(0) = 1 + C = <b>${fr(1 + p.c)}</b> ${1 + p.c === 3 ? "✓ la courbe passe par (0 ; 3)" : "(il faut 3)"}` } },
+        { kind: "cours", titre: "Une seule primitive par condition", source: [26],
+          html: `<div class="def"><b>Remarque 6.1</b> <span class="src">p. 26</span> Toutes les primitives s'écrivent F + C. Imposer une valeur F(x₀) fixe C, donc une seule primitive.</div>`,
+          quiz: { q: "Primitive de eˣ valant 3 en 0 : que vaut C dans eˣ + C ?", type: "nombre", rep: "2", hint: "e⁰ + C = 3." } },
+        { kind: "exo", titre: "Défi", quiz: { q: "Donne la primitive F de f(x) = eˣ + x telle que F(0) = 0.", type: "expr", pre: "F(x) =", rep: "exp(x) + x^2/2 - 1", dom: [-1, 1], hint: "eˣ + x²/2 + C, puis F(0) = 1 + C = 0." } },
+        { kind: "exo", titre: "Défi 2", quiz: { q: "Donne une primitive de f(x) = 1/(1 + x²).", type: "primitive", pre: "F(x) =", rep: "atan(x)", dom: [-2, 2], hint: "Tableau p. 26 : arctan." } },
+      ] },
+    ],
+  },
+});

@@ -13,7 +13,8 @@ function normalize(s) {
     .replace(/²/g, "^2").replace(/³/g, "^3")
     .replace(/[−–]/g, "-").replace(/×|·/g, "*").replace(/÷/g, "/")
     .replace(/,/g, ".").replace(/\bln\b/g, "log")
-    .replace(/\b(sin|cos|tan|log|exp|sqrt)\s+([a-z0-9.]+)/g, "$1($2)")   // "sin x" -> "sin(x)"
+    .replace(/\barc(sin|cos|tan)\b/g, "a$1").replace(/\|([^|]+)\|/g, "(abs($1))")
+    .replace(/\b(sin|cos|tan|asin|acos|atan|log|exp|sqrt)\s+([a-z0-9.]+)/g, "$1($2)")   // "sin x" -> "sin(x)"
     .replace(/([0-9x)])\s*(sin|cos|tan|exp|log|sqrt)/g, "$1*$2")           // "2xcos" -> "2x*cos"
     .replace(/([0-9x)])\s*\(/g, "$1*(")                                   // "x(1+x)" -> "x*(1+x)"
     .trim();

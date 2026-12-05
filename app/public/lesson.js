@@ -143,6 +143,12 @@ function plotWidget(box, w) {
         pen ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); pen = true;
       }
       g.stroke(); g.setLineDash([]);
+      if (c.fill) { // aire entre la courbe et l'axe
+        g.fillStyle = c.color + "44"; g.beginPath(); let started = false, lastX = 0;
+        for (let k = 0; k <= 400; k++) { const x = a + ((b - a) * k) / 400, y = c.f(x); if (!Number.isFinite(y)) continue;
+          if (!started) { g.moveTo(X(x), Y(0)); started = true; } g.lineTo(X(x), Y(y)); lastX = x; }
+        if (started) { g.lineTo(X(lastX), Y(0)); g.closePath(); g.fill(); }
+      }
     }
     for (const pt of (w.points ? w.points(p) : [])) { g.fillStyle = C.p; g.beginPath(); g.arc(X(pt.x), Y(pt.y), 5, 0, 7); g.fill(); }
     // curseur
