@@ -30,20 +30,22 @@ function renderLesson(sec, blocN, fromScan) {
 function renderStep() {
   const bl = LESSONS[L.sec].blocs[L.bloc - 1], st = bl.steps[L.step];
   qs("#lprog").style.width = (L.step / bl.steps.length) * 100 + "%";
-  const kinds = { exemple: "Exemple", cours: "Cours", exo: "Exercice" };
-  L.solved = !st.quiz;
+  const kinds = { decouverte: "Découverte", exemple: "Exemple", cours: "Cours", exo: "Exercice" };
+  L.solved = !st.quiz; L.onSolve = null;
   const box = qs("#lstep");
   box.innerHTML = `<article class="card step ${st.kind}">
       <div class="tags"><span class="tag">${kinds[st.kind]}</span><span class="tag soft">Étape ${L.step + 1}/${bl.steps.length}</span>
         ${st.source ? `<span class="tag soft">Source : p. ${st.source.join(", ")}</span>` : ""}</div>
       <h2>${esc(st.titre)}</h2>
       ${st.html ? `<div class="sbody">${st.html}</div>` : ""}
+      ${st.kind === "decouverte" ? discoveryHtml(st) : ""}
       ${st.widget ? `<div class="widget"></div>` : ""}
       ${st.after ? `<p class="after">${st.after}</p>` : ""}
       ${st.reveal ? revealHtml([st.reveal]) : ""}
       ${st.reveals ? revealHtml(st.reveals) : ""}
       ${st.html2 ? `<div class="sbody">${st.html2}</div>` : ""}
-      ${st.quiz ? `<div class="lquiz"></div>` : ""}
+      ${st.quiz ? `<div class="lquiz" ${st.kind === "decouverte" ? "hidden" : ""}></div>` : ""}
+      ${st.analogie ? `<div class="analogie" hidden><b>💡 Pour bien comprendre</b><p>${st.analogie}</p></div>` : ""}
     </article>
     <div class="lnav">
       ${L.step > 0 ? `<button class="btn ghost" id="prev">← Retour</button>` : "<span></span>"}
@@ -53,10 +55,23 @@ function renderStep() {
   if (st.widget) plotWidget(qs(".widget", box), st.widget);
   box.querySelectorAll(".reveal").forEach((r) => (r.onclick = () => r.classList.add("open")));
   if (st.quiz) lessonQuiz(qs(".lquiz", box), st.quiz, st.kind === "exo" ? 10 : 5);
+  if (st.kind === "decouverte") wireDiscovery(box, st);
   qs("#next").disabled = !L.solved;
   qs("#next").onclick = nextStep;
   const prev = qs("#prev");
   if (prev) prev.onclick = () => { L.step--; renderStep(); };
+}
+function discoveryHtml(st) {
+  return `<table class="disc"><thead><tr><th>${esc(st.entete[0])}</th><th></th><th>${esc(st.entete[1])}</th></tr></thead><tbody>
+    ${st.exemples.map((e, i) => `<tr ${i ? "hidden" : ""}><td>${esc(e[0])}</td><td class="arr">⟶</td><td>${esc(e[1])}</td></tr>`).join("")}</tbody></table>
+    <button class="btn ghost" id="more">Exemple suivant ↓</button>`;
+}
+function wireDiscovery(box, st) {
+  const rows = [...box.querySelectorAll(".disc tr[hidden]")], more = qs("#more", box), quiz = qs(".lquiz", box);
+  const show = () => { const r = rows.shift(); if (r) { r.hidden = false; r.classList.add("rin"); } if (!rows.length) { more.hidden = true; quiz.hidden = false; } };
+  more.onclick = show;
+  if (!rows.length) show();
+  L.onSolve = () => { const a = qs(".analogie", box); if (a) { a.hidden = false; a.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
 }
 function revealHtml(list) {
   return `<div class="reveals">${list.map((r) => `<button class="reveal"><span>${esc(r.label)}</span><em>${r.html}</em></button>`).join("")}</div>`;
@@ -92,6 +107,7 @@ function lessonQuiz(box, q, xp) {
       box.classList.add("ok");
       box.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
       L.solved = true; qs("#next").disabled = false;
+      if (L.onSolve) L.onSolve();
       Store.addXP(xp, "bonne réponse");
     } else {
       tries++;
