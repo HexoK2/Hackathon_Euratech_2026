@@ -152,10 +152,14 @@ function plotWidget(box, w) {
     }
     for (const pt of (w.points ? w.points(p) : [])) { g.fillStyle = C.p; g.beginPath(); g.arc(X(pt.x), Y(pt.y), 5, 0, 7); g.fill(); }
     // curseur
-    g.strokeStyle = "#16161d44"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(cx), 0); g.lineTo(X(cx), H); g.stroke(); g.setLineDash([]);
-    const fc = w.cursorCurve || curves[0].f;
-    g.fillStyle = C.f; g.beginPath(); g.arc(X(cx), Y(fc(cx)), 6, 0, 7); g.fill();
-    qs(".legend", box).innerHTML = curves.map((c) => `<span><i style="background:${c.color}"></i>${esc(c.label)}</span>`).join("") + "<span>↔ glisse sur le graphique</span>";
+    const fc = w.cursorCurve || (curves[0] && curves[0].f);
+    const cursor = fc && !(w.info && w.info.length < 2 && w.curves.length < 2);
+    if (cursor) {
+      g.strokeStyle = "#16161d44"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(cx), 0); g.lineTo(X(cx), H); g.stroke(); g.setLineDash([]);
+      const yc = fc(cx);
+      if (Number.isFinite(yc)) { g.fillStyle = C.f; g.beginPath(); g.arc(X(cx), Y(yc), 6, 0, 7); g.fill(); }
+    }
+    qs(".legend", box).innerHTML = curves.filter((c) => c.label).map((c) => `<span><i style="background:${c.color}"></i>${esc(c.label)}</span>`).join("") + (cursor ? "<span>↔ glisse sur le graphique</span>" : "");
     qs(".readout", box).innerHTML = w.info ? w.info(p, cx) : "";
   }
   cv.onpointerdown = (ev) => { cv.setPointerCapture(ev.pointerId); move(ev); };
