@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap d'Erreur : scan de copie</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/mathjs@13/lib/browser/math.js"></script>
+</head>
+<body>
+<header class="top">
+  <b class="logo">Snap d'Erreur</b>
+  <span id="score" class="score" hidden></span>
+  <button id="again" class="btn ghost" hidden>Nouvelle copie</button>
+</header>
+
+<main>
+  <!-- 1. Scan -->
+  <section id="scan">
+    <h1>Scanne ta copie</h1>
+    <p class="lead">DS ou DM, fait ou pas fait. On repère tes erreurs, mais on ne te donne pas la réponse : c'est toi qui corriges.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" capture="environment" hidden>
+      <span class="big">📷 Prendre une photo ou choisir une image</span>
+      <span class="note">ou glisse l'image ici</span>
+    </label>
+    <button id="demo" class="btn">Essayer avec la copie de Léa (démo, sans IA)</button>
+    <p id="err" class="err" hidden></p>
+  </section>
+
+  <!-- 2. Copie annotée -->
+  <section id="copy" hidden>
+    <p id="status" class="lead"></p>
+    <div class="sheet" id="sheet">
+      <img id="img" alt="Ta copie">
+      <div id="boxes"></div>
+      <div id="scanbar" class="scanbar"></div>
+      <div id="pop" class="pop" hidden></div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

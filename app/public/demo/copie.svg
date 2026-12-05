@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1300" width="1000" height="1300" font-family="'Segoe Print','Comic Sans MS','Bradley Hand',cursive">
+  <rect width="1000" height="1300" fill="#fffdf6"/>
+  <g stroke="#cfe0f5" stroke-width="2">
+    <line x1="0" y1="180" x2="1000" y2="180"/><line x1="0" y1="230" x2="1000" y2="230"/><line x1="0" y1="280" x2="1000" y2="280"/>
+    <line x1="0" y1="330" x2="1000" y2="330"/><line x1="0" y1="380" x2="1000" y2="380"/><line x1="0" y1="430" x2="1000" y2="430"/>
+    <line x1="0" y1="480" x2="1000" y2="480"/><line x1="0" y1="530" x2="1000" y2="530"/><line x1="0" y1="580" x2="1000" y2="580"/>
+    <line x1="0" y1="630" x2="1000" y2="630"/><line x1="0" y1="680" x2="1000" y2="680"/><line x1="0" y1="730" x2="1000" y2="730"/>
+    <line x1="0" y1="780" x2="1000" y2="780"/><line x1="0" y1="830" x2="1000" y2="830"/><line x1="0" y1="880" x2="1000" y2="880"/>
+    <line x1="0" y1="930" x2="1000" y2="930"/><line x1="0" y1="980" x2="1000" y2="980"/><line x1="0" y1="1030" x2="1000" y2="1030"/>
+    <line x1="0" y1="1080" x2="1000" y2="1080"/><line x1="0" y1="1130" x2="1000" y2="1130"/><line x1="0" y1="1180" x2="1000" y2="1180"/>
+    <line x1="0" y1="1230" x2="1000" y2="1230"/>
+  </g>
+  <line x1="90" y1="0" x2="90" y2="1300" stroke="#f2a3a3" stroke-width="3"/>
+
+  <g fill="#3b3f55" font-size="30">
+    <text x="110" y="70">Léa M. — 1ère 3</text>
+    <text x="110" y="120" font-size="36" fill="#1d2a8a">DS n°3 : Fonctions</text>
+  </g>
+  <g fill="#d63e2f">
+    <ellipse cx="860" cy="85" rx="85" ry="55" fill="none" stroke="#d63e2f" stroke-width="4"/>
+    <text x="800" y="102" font-size="48">5/20</text>
+  </g>
+
+  <!-- Exercice 1 -->
+  <text x="110" y="220" font-size="30" fill="#1d2a8a" text-decoration="underline">Exercice 1</text>
+  <text x="110" y="270" font-size="24" fill="#3b3f55">f est affine, A(0 ; 3) et B(2 ; 7) sont sur sa droite. Déterminer f(x).</text>
+  <text x="130" y="370" font-size="38" fill="#1d2a8a" textLength="300" lengthAdjust="spacingAndGlyphs">f(x) = 3x + 2</text>
+  <text x="540" y="370" font-size="44" fill="#d63e2f">✗</text>
+
+  <!-- Exercice 2 -->
+  <text x="110" y="460" font-size="30" fill="#1d2a8a" text-decoration="underline">Exercice 2</text>
+  <text x="110" y="510" font-size="24" fill="#3b3f55">Développer g(x) = (x − 1)(x − 3).</text>
+  <text x="130" y="565" font-size="32" fill="#1d2a8a">g(x) = x² − 3x − x − 3</text>
+  <text x="130" y="615" font-size="38" fill="#1d2a8a" textLength="360" lengthAdjust="spacingAndGlyphs">g(x) = x² − 4x − 3</text>
+  <text x="600" y="615" font-size="44" fill="#d63e2f">✗</text>
+
+  <!-- Exercice 3 -->
+  <text x="110" y="710" font-size="30" fill="#1d2a8a" text-decoration="underline">Exercice 3</text>
+  <text x="110" y="760" font-size="24" fill="#3b3f55">h(x) = x³ − 2x. Calculer la dérivée h'(x).</text>
+  <text x="130" y="815" font-size="38" fill="#1d2a8a" textLength="340" lengthAdjust="spacingAndGlyphs">h'(x) = 3x² − 2x</text>
+  <text x="600" y="815" font-size="44" fill="#d63e2f">✗</text>
+
+  <!-- Exercice 4 (non fait) -->
+  <text x="110" y="910" font-size="30" fill="#1d2a8a" text-decoration="underline">Exercice 4</text>
+  <text x="110" y="960" font-size="24" fill="#3b3f55">k est affine, de coefficient directeur −1, et k(1) = 2. Déterminer k(x).</text>
+  <text x="130" y="1030" font-size="34" fill="#9aa0b5">. . . . . . . . . . . . . .</text>
+  <text x="640" y="1040" font-size="30" fill="#d63e2f">Non traité</text>
+</svg>
