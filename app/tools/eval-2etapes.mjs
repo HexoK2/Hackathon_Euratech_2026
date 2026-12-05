@@ -4,9 +4,19 @@
 //             ANALYSE_MODELE (gemini-3.6-flash), ANALYSE_THINKING (low)
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
+import { createRequire } from "node:module";
 import sharp from "sharp";
 import { lireImage, analyserTexte, signature } from "../lib/scan-core.mjs";
 
+// Même filtre que le navigateur (visu.js) : on compte les erreurs réellement affichées.
+const require = createRequire(import.meta.url);
+const ctx = { console }; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(require.resolve("mathjs/lib/browser/math.js"), "utf8"), ctx);
+const appjs = fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+vm.runInContext("const fr=(n)=>String(n);const esc=(t)=>String(t);" + appjs.slice(appjs.indexOf("function normalize"), appjs.indexOf("function passesPoints")) +
+  fs.readFileSync(new URL("../public/visu.js", import.meta.url), "utf8").replace(/if \(typeof module[^\n]*/, "") + ";this.fiabilise=fiabilise;", ctx);
+const affiche = (d) => ctx.fiabilise(JSON.parse(JSON.stringify(d.erreurs)));
 const DIR = process.argv[2] || "eval/copies";
 const RUNS = +(process.env.RUNS || 3);
 const key = process.env.GEMINI_API_KEY;
@@ -39,11 +49,12 @@ for (const f of files) {
   const runs = [];
   for (let k = 0; k < RUNS; k++) { const t0 = Date.now(); const r = await analyserTexte({ key, lignes, model: MOD_A, thinking: TH_A }); runs.push({ ...r, total: Date.now() - t0 }); }
   const ok = runs.filter((r) => r.data);
-  const sigs = ok.map((r) => JSON.stringify(signature(r.data)));
+  const sigs = ok.map((r) => JSON.stringify(signature({ erreurs: affiche(r.data) })));
   const same = ok.length === RUNS && sigs.every((x) => x === sigs[0]);
   R.push(`### Analyse (texte de ${best.m}) : ${runs.map((r) => (r.error ? "échec (" + r.error + ")" : s(r.total))).join(", ")} · ${same ? "✅ mêmes erreurs" : "⚠️ erreurs différentes"} · modèle réel ${[...new Set(ok.map((r) => r.data.modele))].join(", ")}`);
+  if (ok[0]) R.push(`${ok[0].data.erreurs.length} erreur(s) lue(s), ${affiche(ok[0].data).length} affichée(s) après vérification par le calcul`);
   if (ok[0]) for (const e of ok[0].data.erreurs) {
-    R.push(`- **${e.exercice}** [${e.type}, ${e.visu}, lignes ${e.lignes.join(",")}${e.etape_fausse >= 0 ? ", 1re fausse : " + e.lignes[e.etape_fausse] : ""}] élève \`${e.reponse_eleve}\``);
+    R.push(`- ${affiche({ erreurs: [e] }).length ? "" : "~~écartée~~ "}**${e.exercice}** [${e.type}, ${e.visu}, lignes ${e.lignes.join(",")}${e.etape_fausse >= 0 ? ", 1re fausse : " + e.lignes[e.etape_fausse] : ""}] élève \`${e.reponse_eleve}\``);
     R.push(`  - ${e.visu === "equation" ? `${e.gauche} = ${e.droite} · élève ${e.solutions_eleve.join(" ; ")}` : e.visu === "signe" ? `signe de ${e.expr_signe}` : e.visu === "valeur" ? `élève ${e.valeur_eleve} · correct ${e.valeur_correcte}` : e.visu === "inequation" ? `${e.gauche} ${e.relation} ${e.droite}` : `élève ${e.expr_eleve} · correct ${e.expr_correcte}`} — ${e.pourquoi_faux}`);
   }
   if (!same) ok.forEach((r, k) => R.push(`  - essai ${k + 1} : ${signature(r.data).join(" ‖ ")}`));

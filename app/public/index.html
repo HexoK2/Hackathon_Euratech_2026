@@ -85,7 +85,11 @@
           <button type="button" class="btn" id="camBtn">📷 Prendre une photo</button>
           <button type="button" class="btn ghost" id="fileBtn">Importer une image</button>
         </span>
-        <button type="button" class="linkbtn" id="demo">✦ Essayer avec la copie de démonstration</button>
+        <span class="demos">Essayer sans photo :
+          <button type="button" class="linkbtn" id="demo">✦ copie de démonstration</button>
+          <button type="button" class="linkbtn demo2" data-demo="manuscrite-1">✦ copie manuscrite 1</button>
+          <button type="button" class="linkbtn demo2" data-demo="manuscrite-2">✦ copie manuscrite 2</button>
+        </span>
       </label>
       <p id="err" class="err" hidden></p>
     </div>
@@ -93,13 +97,23 @@
       <div class="copyhead">
         <p id="status" class="lead"></p>
         <span id="score" class="pill ok" hidden></span>
+        <button id="lire" class="btn" hidden>Lire la copie →</button>
         <button id="again" class="btn ghost">Nouvelle copie</button>
       </div>
-      <div class="sheet" id="sheet">
-        <img id="img" alt="Ta copie">
-        <div id="boxes"></div>
-        <div id="scanbar" class="scanbar"></div>
-        <div id="pop" class="pop" hidden></div>
+      <div class="scanwrap">
+        <div class="sheet" id="sheet">
+          <img id="img" alt="Ta copie">
+          <div id="crop" class="crop" hidden></div>
+          <div id="boxes"></div>
+          <div id="scanbar" class="scanbar"></div>
+          <div id="pop" class="pop" hidden></div>
+        </div>
+        <aside id="numerique" class="numcopy card" hidden>
+          <div class="nchead"><b>Copie numérique</b><span id="times"></span></div>
+          <small>Vérifie la lecture : clique sur une ligne pour la corriger avant l'analyse.</small>
+          <ol id="lines"></ol>
+          <button type="button" class="btn" id="analyse">✦ Analyser</button>
+        </aside>
       </div>
     </div>
   </section>

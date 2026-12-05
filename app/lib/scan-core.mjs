@@ -2,8 +2,8 @@
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
 export const PROMPT_VERSION = "scan-v4";
-export const LIRE_VERSION = "lire-v1";
-export const ANALYSE_VERSION = "analyse-v1";
+export const LIRE_VERSION = "lire-v2";
+export const ANALYSE_VERSION = "analyse-v2";
 
 // Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
 export const SECTIONS = {
@@ -248,7 +248,7 @@ Règles de fiabilité (très important) :
 
 Pour chaque problème trouvé :
 - lignes : les numéros des lignes de la copie qui portent cette réponse (le calcul de l'élève pour cette question), dans l'ordre. Pour une question non faite, la ligne de l'énoncé ou du numéro de question.
-- ligne_fausse : le numéro de la PREMIÈRE ligne fausse parmi elles, ou -1.
+- ligne_fausse : le numéro de la PREMIÈRE ligne fausse parmi elles : la première ligne qui ne découle pas correctement de la précédente. Une ligne juste suivie d'une déduction fausse n'est PAS la ligne fausse : c'est la déduction qui l'est (ex. « x(x-4) = 1 » est juste, « soit x = 1 » est faux). -1 si aucune.
 ` + CORPS.replace(/- etapes_eleve :[^\n]*\n- etape_fausse :[^\n]*\n/, "");
 
 const ANALYSE_PROPS = { ...SCHEMA.properties.erreurs.items.properties };
@@ -308,10 +308,27 @@ export async function lireImage({ key, image, mime = "image/jpeg", model, thinki
   return { data: { ...postLire(r.json), modele: r.modele, ms: Date.now() - t0 } };
 }
 
+// Notation unique quelle que soit la façon dont le modèle écrit (LaTeX, ^2, espaces) : même photo => même texte.
+export function normMath(t) {
+  let s = String(t);
+  for (let k = 0; k < 3; k++) s = s.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)").replace(/\\sqrt\s*\{([^{}]*)\}/g, (_, a) => (/^[\w.]+$/.test(a.trim()) ? "√" + a.trim() : "√(" + a + ")"));
+  const tex = { approx: "≈", times: "×", cdot: "×", leq: "≤", le: "≤", geq: "≥", ge: "≥", neq: "≠", ne: "≠", pi: "π", Delta: "Δ", delta: "δ", Leftrightarrow: "⇔", iff: "⇔", Rightarrow: "⇒", infty: "∞", in: "∈", mathbb: "", text: "", left: "", right: "", quad: " ", alpha: "α", beta: "β", lambda: "λ" };
+  s = s.replace(/\\([A-Za-z]+)/g, (m, w) => (w in tex ? tex[w] : m)).replace(/\$/g, "").replace(/\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\^\(?2\)?(?![\d.])/g, "²").replace(/\^\(?3\)?(?![\d.])/g, "³").replace(/\*/g, "×").replace(/−|–/g, "-");
+  s = s.replace(/\s+/g, " ").trim();
+  s = s.replace(/\s*([+×\/^])\s*/g, "$1").replace(/\s*-\s*/g, (m, off, all) => {
+    // « ou -√3 » (après un mot) garde son espace ; « x - 4 » devient « x-4 »
+    const w = all.slice(0, off).match(/(\p{L}+)$/u);
+    return off === 0 ? "-" : w && w[1].length >= 2 && /\s/.test(m[0]) ? " -" : "-";
+  }).replace(/\/\(([\w.]+)\)/g, "/$1").replace(/^\(([\w.]+)\)\//, "$1/").replace(/\)\s+(?=[(\[])/g, ")");
+  s = s.replace(/\s*(=|≈|⇔|⇒|≤|≥|<|>|≠)\s*/g, " $1 ").replace(/\s+/g, " ").trim();
+  return s;
+}
+
 export function postLire(d) {
   const lignes = [];
   for (const l of Array.isArray(d?.lignes) ? d.lignes : []) {
-    const texte = cleanStr(l?.texte);
+    const texte = l?.texte ? normMath(l.texte) : "";
     if (!texte) continue;
     let bbox = Array.isArray(l.bbox) && l.bbox.length === 4 && l.bbox.every((v) => Number.isFinite(+v)) ? l.bbox.map((v) => clamp(Math.round(+v), 0, 1000)) : null;
     if (bbox) {

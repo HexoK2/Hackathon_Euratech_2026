@@ -65,37 +65,194 @@ function downscale(url, max = 1280) {
   });
 }
 
-async function scanFile(file) {
-  const url = URL.createObjectURL(file);
-  showCopy(url, "Lecture de ta copie…");
-  $("#scanbar").classList.add("on");
-  try {
-    const key = "scan:v4:" + (await sha256(await file.arrayBuffer()));
-    let data = JSON.parse(localStorage.getItem(key) || "null");   // cache : 1 appel par copie
-    if (!data) {
-      const t0 = Date.now(), steps = ["L'IA lit ta copie", "Elle repère les réponses", "Elle vérifie chaque calcul", "Elle prépare les graphiques"];
-      tick = setInterval(() => { const t = (Date.now() - t0) / 1000; $("#status").textContent = `${steps[Math.min(steps.length - 1, Math.floor(t / 4))]}… ${Math.round(t)} s`; }, 500);
-      const res = await fetch("/api/scan", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ image: await downscale(url), mime: "image/jpeg" }),
-      });
-      data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "Erreur " + res.status);
-      localStorage.setItem(key, JSON.stringify(data));
-    }
-    loadResult(data);
-  } catch (e) {
-    console.error(e);
-    reset();
-    $("#err").hidden = false;
-    $("#err").textContent = "Impossible de lire la copie (" + e.message + "). Tu peux essayer la démo.";
-  } finally {
-    clearInterval(tick);
-    $("#scanbar").classList.remove("on");
-  }
+/* ---------- Scan en 2 étapes : recadrage -> lecture (transcription) -> copie numérique éditable -> analyse ---------- */
+let tick = null, lignes = [], photoURL = null, cropBox = null, times = {};
+const sec = (ms) => (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " s";
+const hashTxt = (t) => sha256(new TextEncoder().encode(t));
+
+function timer(steps, each = 3) {
+  const t0 = Date.now();
+  clearInterval(tick);
+  const f = () => { const t = (Date.now() - t0) / 1000; $("#status").textContent = `${steps[Math.min(steps.length - 1, Math.floor(t / each))]}… ${Math.round(t)} s`; };
+  f(); tick = setInterval(f, 400);
+  return t0;
 }
-let tick = null;
+async function api(body) {
+  const res = await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: "Réponse illisible" }));
+  if (!res.ok || data.error) throw new Error(data.error || "Erreur " + res.status);
+  return data;
+}
+
+// 1) La photo s'affiche, l'élève peut encadrer l'exercice (facultatif), puis « Lire la copie ».
+async function scanFile(file) {
+  photoURL = URL.createObjectURL(file);
+  showCopy(photoURL, "Encadre l'exercice à corriger avec le doigt ou la souris (facultatif), puis lis la copie.");
+  cropBox = null;
+  $("#crop").hidden = true;
+  $("#lire").hidden = false;
+  $("#sheet").classList.add("cropping");
+}
+function cropImage(url, box, max = 1280) {
+  return new Promise((ok, ko) => {
+    const im = new Image();
+    im.onload = () => {
+      const [x0, y0, x1, y1] = box ? [box.x0 * im.width, box.y0 * im.height, box.x1 * im.width, box.y1 * im.height] : [0, 0, im.width, im.height];
+      const w = x1 - x0, h = y1 - y0, k = Math.min(1, max / Math.max(w, h));
+      const c = document.createElement("canvas");
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(im, x0, y0, w, h, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", 0.8));
+    };
+    im.onerror = ko;
+    im.src = url;
+  });
+}
+async function lireCopie() {
+  $("#lire").hidden = true;
+  $("#sheet").classList.remove("cropping");
+  $("#crop").hidden = true;
+  try {
+    const dataURL = await cropImage(photoURL, cropBox);
+    $("#img").src = dataURL;
+    const image = dataURL.split(",")[1];
+    $("#scanbar").classList.add("on");
+    const t0 = timer(["L'IA lit ta copie", "Elle recopie chaque ligne", "Presque fini"]);
+    const key = "lire:v2:" + (await hashTxt(image));
+    let data = JSON.parse(localStorage.getItem(key) || "null");
+    if (!data) { data = await api({ mode: "lire", image, mime: "image/jpeg" }); localStorage.setItem(key, JSON.stringify(data)); }
+    times = { lire: data.cache ? null : Date.now() - t0 };
+    showLines(data.lignes || []);
+  } catch (e) {
+    fail(e);
+  } finally { clearInterval(tick); $("#scanbar").classList.remove("on"); }
+}
+
+// 2) Copie numérique : une ligne par ligne écrite, modifiable.
+function showLines(ls) {
+  lignes = ls.map((l) => ({ texte: l.texte, bbox: l.bbox || null }));
+  errors = []; state = [];
+  $("#boxes").innerHTML = "";
+  if (!lignes.length) {
+    $("#status").textContent = "Je n'ai pas trouvé de maths sur cette photo. Essaie une photo plus nette, bien à plat.";
+    return;
+  }
+  $("#numerique").hidden = false;
+  $("#analyse").hidden = false;
+  $("#analyse").textContent = "✦ Analyser";
+  const ol = $("#lines");
+  ol.innerHTML = "";
+  lignes.forEach((l, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="n">${i + 1}</span><span class="t" contenteditable="true" spellcheck="false"></span><span class="mk"></span>`;
+    li.querySelector(".t").textContent = l.texte;
+    li.querySelector(".t").addEventListener("input", (ev) => { lignes[i].texte = ev.target.textContent; $("#analyse").hidden = false; $("#analyse").textContent = "✦ Réanalyser"; });
+    li.addEventListener("mouseenter", () => ghost(l.bbox));
+    li.addEventListener("mouseleave", () => ghost(null));
+    li.addEventListener("click", (ev) => { const k = errors.findIndex((e) => e.lignes.includes(i)); if (k >= 0 && !ev.target.isContentEditable) openPop(k); });
+    ol.appendChild(li);
+  });
+  showTimes();
+  $("#status").innerHTML = `<b>Copie lue${times.lire ? " en " + sec(times.lire) : ""}.</b> Vérifie la lecture à droite, puis lance l'analyse.`;
+}
+function ghost(b) {
+  let g = $("#ghost");
+  if (!b) { if (g) g.remove(); return; }
+  if (!g) { g = document.createElement("div"); g.id = "ghost"; g.className = "lghost"; $("#boxes").appendChild(g); }
+  const [y0, x0, y1, x1] = b;
+  g.style.cssText = `top:${y0 / 10}%;left:${x0 / 10}%;height:${(y1 - y0) / 10}%;width:${(x1 - x0) / 10}%`;
+}
+function showTimes() {
+  const parts = [];
+  if (times.lire != null) parts.push("lecture " + sec(times.lire));
+  if (times.analyse != null) parts.push("analyse " + sec(times.analyse));
+  $("#times").textContent = parts.join(" · ");
+  $("#times").className = parts.length ? "pill" : "";
+}
+
+// 3) Analyse du texte : les erreurs sont rattachées aux lignes, donc surlignées sur la photo ET sur la copie numérique.
+async function analyser() {
+  const txt = lignes.map((l) => l.texte.replace(/\s+/g, " ").trim());
+  $("#analyse").hidden = true;
+  closePop();
+  $("#boxes").innerHTML = "";
+  document.querySelectorAll("#lines li").forEach((li) => (li.className = ""));
+  try {
+    $("#scanbar").classList.add("on");
+    const t0 = timer(["L'IA refait chaque calcul", "Elle repère les erreurs", "Elle prépare les visualisations"], 4);
+    const key = "analyse:v2:" + (await hashTxt(txt.join("\n")));
+    let data = JSON.parse(localStorage.getItem(key) || "null");
+    if (!data) { data = await api({ mode: "analyser", lignes: txt }); localStorage.setItem(key, JSON.stringify(data)); }
+    times.analyse = data.cache ? (times.demoAnalyse ?? null) : Date.now() - t0;
+    showTimes();
+    loadAnalyse(data);
+  } catch (e) {
+    $("#analyse").hidden = false;
+    fail(e, true);
+  } finally { clearInterval(tick); $("#scanbar").classList.remove("on"); }
+}
+function loadAnalyse(data) {
+  const list = (data.erreurs || []).map((e) => {
+    const bs = e.lignes.map((i) => lignes[i] && lignes[i].bbox).filter(Boolean);
+    const bbox = bs.length ? [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))] : [0, 0, 60, 1000];
+    return { ...e, bbox };
+  });
+  loadResult({ erreurs: list });
+  const lis = document.querySelectorAll("#lines li");
+  errors.forEach((e, k) => e.lignes.forEach((i, j) => {
+    if (!lis[i]) return;
+    lis[i].classList.add("err");
+    if (j === e.etape_fausse || (e.etape_fausse < 0 && j === 0)) { lis[i].classList.add("wrong"); lis[i].querySelector(".mk").textContent = k + 1; }
+  }));
+  if (errors.length) $("#status").innerHTML = `<b>${errors.length} point${errors.length > 1 ? "s" : ""} à revoir</b>${times.lire != null || times.analyse != null ? " (" + [times.lire != null && "lu en " + sec(times.lire), times.analyse != null && "analysé en " + sec(times.analyse)].filter(Boolean).join(", ") + ")" : ""}. Clique sur une zone jaune ou une ligne rouge pour comprendre, puis corrige-toi.`;
+}
+function fail(e, keep) {
+  console.error(e);
+  if (keep) { $("#status").textContent = "L'analyse a échoué (" + e.message + "). Réessaie."; return; }
+  reset();
+  $("#err").hidden = false;
+  $("#err").textContent = "Impossible de lire la copie (" + e.message + "). Tu peux essayer une copie de démo.";
+}
+
+// Recadrage : on trace un rectangle sur la photo.
+(function crop() {
+  const sheet = $("#sheet");
+  let start = null;
+  const pt = (ev) => { const r = $("#img").getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)) }; };
+  const draw = () => { const c = $("#crop"); c.hidden = false; c.style.cssText = `left:${cropBox.x0 * 100}%;top:${cropBox.y0 * 100}%;width:${(cropBox.x1 - cropBox.x0) * 100}%;height:${(cropBox.y1 - cropBox.y0) * 100}%`; };
+  sheet.addEventListener("pointerdown", (ev) => { if (!sheet.classList.contains("cropping")) return; ev.preventDefault(); start = pt(ev); sheet.setPointerCapture(ev.pointerId); });
+  sheet.addEventListener("pointermove", (ev) => {
+    if (!start) return;
+    const p = pt(ev);
+    cropBox = { x0: Math.min(start.x, p.x), y0: Math.min(start.y, p.y), x1: Math.max(start.x, p.x), y1: Math.max(start.y, p.y) };
+    draw();
+    $("#lire").textContent = "Lire la zone encadrée →";
+  });
+  sheet.addEventListener("pointerup", () => {
+    if (start && cropBox && ((cropBox.x1 - cropBox.x0) < 0.05 || (cropBox.y1 - cropBox.y0) < 0.05)) { cropBox = null; $("#crop").hidden = true; $("#lire").textContent = "Lire la copie →"; }
+    start = null;
+  });
+})();
+
+// Copies de démo déjà lues et analysées (mêmes données qu'un vrai scan, servies instantanément).
+async function runDemo2(name) {
+  const d = await (await fetch(`demo/${name}.json`)).json();
+  photoURL = `demo/${name}.jpg`;
+  showCopy(photoURL, "Lecture de ta copie…");
+  $("#scanbar").classList.add("on");
+  await new Promise((r) => setTimeout(r, 700));
+  $("#scanbar").classList.remove("on");
+  times = { lire: d.lire.ms || null };
+  showLines(d.lire.lignes);
+  $("#status").innerHTML = `<b>Copie de démo lue</b> (scan réel mesuré : lecture ${sec(d.lire.ms)}, analyse ${sec(d.analyse.ms)}). Clique sur Analyser.`;
+  // l'analyse de démo est mise en cache local : même texte => résultat instantané
+  const txt = d.lire.lignes.map((l) => l.texte.replace(/\s+/g, " ").trim());
+  localStorage.setItem("analyse:v2:" + (await hashTxt(txt.join("\n"))), JSON.stringify({ ...d.analyse, cache: true }));
+  times.analyse = null;
+  times.demoAnalyse = d.analyse.ms;
+}
 
 async function runDemo() {
   showCopy("demo/copie.svg", "Lecture de ta copie…");
@@ -110,8 +267,15 @@ function showCopy(src, msg) {
   $("#scan").hidden = true;
   $("#copy").hidden = false;
   $("#err").hidden = true;
+  $("#numerique").hidden = true;
+  $("#lire").hidden = true;
+  $("#lire").textContent = "Lire la copie →";
+  $("#sheet").classList.remove("cropping");
+  $("#crop").hidden = true;
   $("#img").src = src;
   $("#boxes").innerHTML = "";
+  errors = []; state = [];
+  $("#score").hidden = true;
   closePop();
   $("#status").textContent = msg;
 }
@@ -526,6 +690,9 @@ for (const id of ["#file", "#cam"]) $(id).addEventListener("change", (ev) => ev.
 $("#camBtn").addEventListener("click", () => $("#cam").click());
 $("#fileBtn").addEventListener("click", () => $("#file").click());
 $("#demo").addEventListener("click", runDemo);
+document.querySelectorAll(".demo2").forEach((b) => b.addEventListener("click", () => runDemo2(b.dataset.demo)));
+$("#lire").addEventListener("click", lireCopie);
+$("#analyse").addEventListener("click", analyser);
 $("#again").addEventListener("click", reset);
 const drop = $("#drop");
 drop.addEventListener("dragover", (ev) => { ev.preventDefault(); drop.classList.add("over"); });

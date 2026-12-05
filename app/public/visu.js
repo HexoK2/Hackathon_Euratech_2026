@@ -210,12 +210,30 @@ function infereDepuisEnonce(e) {
   if (m[2] === "=") { if (e.visu !== "equation" || !compile(e.gauche) || !compile(e.droite)) Object.assign(e, { visu: "equation", gauche: g, droite: d }); }
   else if (e.visu !== "inequation" || !compile(e.gauche) || !compile(e.droite) || !e.relation) Object.assign(e, { visu: "inequation", gauche: g, droite: d, relation: m[2] });
 }
+// Une expression est factorisée si c'est un produit (ou une puissance) de facteurs non constants.
+function estFactorise(expr) {
+  try {
+    let n = math.parse(normalize(expr));
+    while (n.type === "ParenthesisNode") n = n.content;
+    if (n.type === "OperatorNode" && n.fn === "unaryMinus") n = n.args[0];
+    while (n.type === "ParenthesisNode") n = n.content;
+    if (n.type !== "OperatorNode") return false;
+    if (n.op === "^") return /x/.test(n.args[0].toString());
+    return n.op === "*" && n.args.filter((a) => /x/.test(a.toString())).length >= 1 && n.args.some((a) => /[+-]/.test(a.toString()));
+  } catch { return false; }
+}
+
 function fiabilise(list) {
   list.forEach((e) => { if (/[ée]quation|r[ée]soudre|r[ée]sous/i.test(e.enonce || "") && !["signe"].includes(e.visu)) infereDepuisEnonce(e); });
   return list.filter((e) => {
     if (e.type === "non_fait") return true;
     const fs = compile(e.expr_eleve), fc = compile(e.expr_correcte);
-    if (fs && fc && e.visu === "fonction" && !/d[ée]velopp|factoris|simplifi|forme|r[ée]dig|justifi/i.test(e.enonce + " " + e.pourquoi_faux) && sameFunction(fs, fc, e.domaine || [-3, 3])) return false;   // la réponse était juste
+    if (fs && fc && e.visu === "fonction" && sameFunction(fs, fc, e.domaine || [-3, 3])) {
+      const why = e.enonce + " " + e.pourquoi_faux;
+      if (!/d[ée]velopp|factoris|simplifi|forme|r[ée]dig|justifi/i.test(why)) return false;   // la réponse était juste
+      if (/factoris/i.test(why) && estFactorise(e.expr_eleve)) return false;                   // bonne factorisation, écrite autrement
+      if (/d[ée]velopp/i.test(why) && !/\(/.test(e.expr_eleve)) return false;                  // bien développé
+    }
     if (e.visu === "valeur" && e.valeur_eleve && e.valeur_correcte) {
       try { const a = math.evaluate(normalize(e.valeur_eleve)), b = math.evaluate(normalize(e.valeur_correcte)); if (typeof a === "number" && Math.abs(a - b) < 1e-9 * (1 + Math.abs(b))) return false; } catch { /* lecture impossible : on garde */ }
     }

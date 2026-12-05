@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save sharp@0.33
+      - run: npm i --no-save sharp@0.33 mathjs@13
       - name: Lire puis analyser chaque copie plusieurs fois
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
