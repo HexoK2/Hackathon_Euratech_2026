@@ -168,7 +168,11 @@ a{color:var(--p)}
   body{display:block}
   .side{position:fixed;bottom:0;top:auto;height:auto;width:100%;flex-direction:row;padding:6px;z-index:40;border-right:0;border-top:1px solid var(--line)}
   .brand,.lvl{display:none}
-  .side nav{grid-auto-flow:column;width:100%}
+  .side nav{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+  .search{min-width:0;flex:1}
+  .top{gap:8px}
+  #login{font-size:0;padding:6px 12px}
+  #login::after{content:"Connexion";font-size:13px}
   .side nav a{flex-direction:column;gap:2px;font-size:11px;padding:6px;justify-content:center}
   .view{padding:20px 16px 100px}
   .top{padding:10px 16px}

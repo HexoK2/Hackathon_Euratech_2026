@@ -53,4 +53,9 @@ Sans clé, le bouton « copie de Léa » marche (mode démo, zéro appel API).
 
 ## Déployer (Cloudflare Pages)
 
-`npm run deploy`, puis ajouter `GEMINI_API_KEY` dans les variables du projet Cloudflare.
+Projet Pages `snap-erreur` → https://snap-erreur.pages.dev
+
+```
+npx.cmd wrangler pages deploy --branch main
+npx.cmd wrangler pages secret put GEMINI_API_KEY --project-name snap-erreur
+```
