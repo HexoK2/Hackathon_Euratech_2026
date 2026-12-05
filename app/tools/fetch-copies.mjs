@@ -46,22 +46,24 @@ for (const ds of ["allenai/DrawEduMath", "ai4bharat/FERMAT"]) {
     if (got) break;
   } catch (e) { log("KO", ds, e.message); }
 }
-// 3) Wikimedia Commons : photos de maths manuscrites (copies, brouillons, tableaux)
-for (const cat of ["Handwritten_mathematics", "Mathematics_homework", "Mathematical_notes", "Handwritten_equations"]) {
+// 3) Wikimedia Commons : photos de maths manuscrites (recherche plein texte dans les fichiers)
+const seenC = new Set();
+for (const q of ["handwritten equation", "handwritten mathematics", "math homework", "quadratic equation handwritten", "derivative handwritten", "devoir mathématiques", "calcul manuscrit"]) {
   try {
-    const q = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=Category:${cat}&gcmtype=file&gcmlimit=30&prop=imageinfo&iiprop=url|mime&iiurlwidth=1600&format=json&origin=*`);
-    const pages = Object.values(q.query?.pages || {}).filter((p) => /image\/(jpeg|png)/.test(p.imageinfo?.[0]?.mime || "")).sort((a, b) => a.title.localeCompare(b.title));
-    log("commons", cat, pages.length, "images");
-    for (const p of pages.slice(0, +(process.env.N_COMMONS || 4))) {
+    const r = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1600&format=json&origin=*`);
+    const pages = Object.values(r.query?.pages || {}).filter((p) => /image\/(jpeg|png)/.test(p.imageinfo?.[0]?.mime || "") && !seenC.has(p.pageid)).sort((a, b) => a.index - b.index);
+    log("commons", JSON.stringify(q), pages.map((p) => p.title).join(" | ").slice(0, 400));
+    for (const p of pages.slice(0, +(process.env.N_COMMONS || 2))) {
+      seenC.add(p.pageid);
       const u = p.imageinfo[0].thumburl || p.imageinfo[0].url;
-      const r = await fetch(u, { headers: { "user-agent": "axio-eval/1.0 (banc de test)" } });
-      if (!r.ok) { log("KO", u, r.status); continue; }
-      const name = `commons-${cat.toLowerCase()}-${p.pageid}.jpg`;
-      await sharp(Buffer.from(await r.arrayBuffer())).jpeg({ quality: 90 }).toFile(path.join(OUT, name));
+      const resp = await fetch(u, { headers: { "user-agent": "axio-eval/1.0 (banc de test)" } });
+      if (!resp.ok) { log("KO", u, resp.status); continue; }
+      const name = `commons-${p.pageid}.jpg`;
+      await sharp(Buffer.from(await resp.arrayBuffer())).jpeg({ quality: 90 }).toFile(path.join(OUT, name));
       fs.writeFileSync(path.join(OUT, name + ".txt"), p.title + " " + p.imageinfo[0].url);
       log("ok", name, p.title);
     }
-  } catch (e) { log("KO commons", cat, e.message); }
+  } catch (e) { log("KO commons", q, e.message); }
 }
 // 4) URL supplémentaires (une par ligne) dans eval/urls.txt
 const extra = new URL("../eval/urls.txt", import.meta.url);

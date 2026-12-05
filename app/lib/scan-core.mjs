@@ -170,6 +170,8 @@ export function postProcess(data) {
     if (x1 - x0 < 8) x1 = Math.min(1000, x0 + 8);
     e.bbox = [y0, x0, y1, x1];
     for (const k of ["exercice", "enonce", "reponse_eleve", "pourquoi_faux", "indice", "pourquoi_juste", "gauche", "droite", "expr_eleve", "expr_correcte", "expr_signe", "expr_reference", "valeur_correcte", "valeur_eleve", "intervalle_eleve", "ref_label"]) if (k in e) e[k] = cleanStr(e[k]);
+    // expressions math.js : sans espaces, pour que « 1 - x^2 / 2 » et « 1 - x^2/2 » soient identiques
+    for (const k of ["gauche", "droite", "expr_eleve", "expr_correcte", "expr_signe", "expr_reference", "valeur_correcte", "valeur_eleve"]) if (typeof e[k] === "string") e[k] = e[k].replace(/\s+/g, "") || null;
     e.type = e.type === "non_fait" ? "non_fait" : "erreur";
     if (!COURS.includes(e.cours)) e.cours = null;
     e.bloc = clamp(Math.round(+e.bloc || 1), 1, 3);
