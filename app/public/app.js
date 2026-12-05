@@ -14,6 +14,8 @@ function normalize(s) {
     .replace(/[−–]/g, "-").replace(/×|·/g, "*").replace(/÷/g, "/")
     .replace(/,/g, ".").replace(/\bln\b/g, "log")
     .replace(/\b(sin|cos|tan|log|exp|sqrt)\s+([a-z0-9.]+)/g, "$1($2)")   // "sin x" -> "sin(x)"
+    .replace(/([0-9x)])\s*(sin|cos|tan|exp|log|sqrt)/g, "$1*$2")           // "2xcos" -> "2x*cos"
+    .replace(/([0-9x)])\s*\(/g, "$1*(")                                   // "x(1+x)" -> "x*(1+x)"
     .trim();
 }
 function compile(expr) {
@@ -188,7 +190,9 @@ function renderPop() {
     why.innerHTML = `<b>Bien joué, c'est juste.</b> ${esc(e.pourquoi_juste)}`;
     const f = typeof findSection === "function" && findSection(e.cours);
     act.innerHTML = f
-      ? `<a class="btn" href="#/cours/${f.chap.id}/${f.sec.id}?from=scan">Revoir le cours : ${f.sec.id} ${esc(f.sec.titre)} →</a>`
+      ? (typeof LESSONS !== "undefined" && LESSONS[f.sec.id]
+        ? `<a class="btn" href="#/lecon/${f.sec.id}/${e.bloc || 1}?from=scan">S'entraîner : ${f.sec.id}, bloc ${e.bloc || 1} →</a>`
+        : `<a class="btn" href="#/cours/${f.chap.id}/${f.sec.id}?from=scan">Revoir le cours : ${f.sec.id} ${esc(f.sec.titre)} →</a>`)
       : `<a class="btn" href="#/explorer">Revoir le cours →</a>`;
   } else {
     why.innerHTML = `<b>Pourquoi c'est faux :</b> ${esc(e.pourquoi_faux)}`;

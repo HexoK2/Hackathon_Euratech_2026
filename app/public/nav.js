@@ -8,9 +8,10 @@ function route() {
   const [view, a, b] = path.split("/");
   const v = qs(`[data-view="${view}"]`) ? view : "accueil";
   document.querySelectorAll(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
-  document.querySelectorAll("[data-nav]").forEach((n) => n.classList.toggle("on", n.dataset.nav === (v === "cours" ? "explorer" : v)));
+  document.querySelectorAll("[data-nav]").forEach((n) => n.classList.toggle("on", n.dataset.nav === (v === "cours" || v === "lecon" ? "explorer" : v)));
   if (v === "explorer") renderExplorer();
   if (v === "cours") renderCourse(a || "1", b, new URLSearchParams(query).get("from") === "scan");
+  if (v === "lecon") renderLesson(a, b, new URLSearchParams(query).get("from") === "scan");
   if (v === "favoris") renderFavs();
   if (v === "profil") renderProfile();
   scrollTo({ top: 0, behavior: "instant" });
@@ -69,8 +70,10 @@ function renderCourse(chapId, secId, fromScan) {
     <div class="secgrid">
       <div>
         <div class="sechead"><h2>${sec.id} ${esc(sec.titre)}</h2>${heart("sec:" + sec.id)}</div>
-        <p class="note">Extrait du polycopié M11, pages ${sectionPages(sec.id).join(", ")}. Contenu d'origine, sans ajout.</p>
-        <div id="pages" class="pages"><p class="note">Chargement des pages…</p></div>
+        ${LESSONS[sec.id] ? lessonPanel(sec.id) : ""}
+        <details class="pdfbox" ${LESSONS[sec.id] ? "" : "open"}><summary>Voir le cours complet (PDF, p. ${sectionPages(sec.id).join(", ")})</summary>
+        <p class="note">Extrait du polycopié M11. Contenu d'origine, sans ajout.</p>
+        <div id="pages" class="pages"><p class="note">Chargement des pages…</p></div></details>
         <button class="btn ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "J'ai lu cette section (+5 XP)"}</button>
       </div>
       <aside class="quizcol">
@@ -81,7 +84,9 @@ function renderCourse(chapId, secId, fromScan) {
     </div>`;
   qs("#doneBtn").onclick = () => { Store.markDone(sec.id); renderCourse(chapId, sec.id, fromScan); };
   quiz.forEach((q) => wireQuiz(q));
-  renderPages(sectionPages(sec.id));
+  const pdfBox = qs(".pdfbox");
+  if (pdfBox.open) renderPages(sectionPages(sec.id));
+  else pdfBox.addEventListener("toggle", () => pdfBox.open && !qs(".pg") && renderPages(sectionPages(sec.id)));
 }
 
 // Rendu des vraies pages du PDF avec pdf.js
@@ -110,6 +115,16 @@ async function renderPages(pages) {
     console.error(e);
     box.innerHTML = `<p class="note">Impossible d'afficher le PDF ici. <a href="${PDF_URL}#page=${pages[0] + PDF_OFFSET}" target="_blank">Ouvrir le polycopié à la page ${pages[0]}</a></p>`;
   }
+}
+
+function lessonPanel(sec) {
+  const les = LESSONS[sec], done = blocsDone(sec);
+  return `<div class="card lpanel"><p><b>Leçon interactive</b> · 3 blocs de difficulté croissante, une étape à la fois.</p>
+    <div class="blocs">${les.blocs.map((b, i) => {
+      const k = i + 1, open = k <= done + 1;
+      return `<a class="bloc ${k <= done ? "done" : ""} ${open ? "" : "locked"}" ${open ? `href="#/lecon/${sec}/${k}"` : ""}><small>Bloc ${k} · ${b.niveau}</small><b>${k <= done ? "✓ " : open ? "" : "🔒 "}${esc(b.titre)}</b></a>`;
+    }).join("")}</div>
+    <a class="btn" href="#/lecon/${sec}/${Math.min(done + 1, les.blocs.length)}">${done ? (done >= les.blocs.length ? "Revoir la leçon" : "Continuer la leçon →") : "Commencer la leçon →"}</a></div>`;
 }
 
 /* ---------- Défis ---------- */
@@ -180,7 +195,12 @@ function renderProfile() {
     ["⚡", "Défieur", "Réussir 5 défis", s.quiz.length >= 5],
     ["📘", "Chapitre bouclé", "Lire toutes les sections d'un chapitre", CHAPTERS.some((c) => chapProgress(c) === 1)],
   ];
+  const u = window.snapUser;
   qs("#profile").innerHTML = `
+    <div class="card account">${u
+      ? `<span>Connecté : <b>${esc(u.displayName || "")}</b> ${esc(u.email || "")} · progression synchronisée</span><button class="btn ghost small" onclick="snapSignOut()">Se déconnecter</button>`
+      : window.FIREBASE_CONFIG ? `<span>Connecte-toi pour retrouver ta progression sur tous tes appareils.</span><button class="btn small" onclick="document.getElementById('login').click()">Se connecter avec Google</button>`
+      : `<span>Mode local : ta progression est gardée sur cet appareil.</span>`}</div>
     <div class="card">
       <p><span class="tag">Niveau ${l.n}</span> <b>${l.name}</b> · ${s.xp} XP</p>
       <div class="bar big"><i style="width:${l.pct}%"></i></div>

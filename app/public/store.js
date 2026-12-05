@@ -2,7 +2,17 @@
 const LEVELS = ["Curieux", "Explorateur", "Chasseur d'erreurs", "Analyste", "Mathématicien"];
 const Store = {
   s: Object.assign({ xp: 0, favs: [], done: [], quiz: [], fixed: 0 }, JSON.parse(localStorage.getItem("snap:state") || "{}")),
-  save() { localStorage.setItem("snap:state", JSON.stringify(this.s)); renderXP(); },
+  onSave: null, // branché par auth.js pour synchroniser Firestore
+  save() { localStorage.setItem("snap:state", JSON.stringify(this.s)); renderXP(); if (this.onSave) this.onSave(this.s); },
+  // Fusion local + cloud : on ne perd jamais de progression.
+  merge(r) {
+    const s = this.s, u = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+    s.xp = Math.max(s.xp || 0, r.xp || 0); s.fixed = Math.max(s.fixed || 0, r.fixed || 0);
+    s.favs = u(s.favs, r.favs); s.done = u(s.done, r.done); s.quiz = u(s.quiz, r.quiz);
+    s.blocs = { ...(r.blocs || {}), ...(s.blocs || {}) };
+    for (const k in r.blocs || {}) s.blocs[k] = Math.max(s.blocs[k] || 0, r.blocs[k]);
+    s.unlocked = { ...(r.unlocked || {}), ...(s.unlocked || {}) };
+  },
   addXP(n, why) { this.s.xp += n; this.save(); toast(`+${n} XP · ${why}`); },
   isFav(id) { return this.s.favs.includes(id); },
   toggleFav(id) {

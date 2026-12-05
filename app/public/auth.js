@@ -1,0 +1,36 @@
+// Connexion Google (Firebase Auth) + synchronisation de la progression dans Firestore.
+// Sans config ou hors connexion : tout reste en localStorage.
+const V = "13.4.0";
+const cfg = window.FIREBASE_CONFIG;
+const loginBtn = document.getElementById("login"), avatar = document.getElementById("avatar");
+
+if (cfg) {
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+  const { getFirestore, doc, getDoc, setDoc } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const app = initializeApp(cfg), auth = getAuth(app), db = getFirestore(app);
+  let timer;
+
+  loginBtn.hidden = false;
+  loginBtn.onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => toast("Connexion impossible : " + e.code));
+  window.snapSignOut = () => signOut(auth);
+
+  onAuthStateChanged(auth, async (user) => {
+    window.snapUser = user;
+    loginBtn.hidden = !!user;
+    avatar.hidden = !user;
+    if (!user) { Store.onSave = null; avatar.textContent = "É"; return; }
+    avatar.innerHTML = user.photoURL ? `<img src="${user.photoURL}" alt="" referrerpolicy="no-referrer">` : (user.displayName || "É")[0];
+    const ref = doc(db, "users", user.uid);
+    try {
+      const snap = await getDoc(ref);
+      if (snap.exists()) Store.merge(snap.data().state || {});
+      Store.onSave = (s) => { clearTimeout(timer); timer = setTimeout(() => setDoc(ref, { state: s, updated: Date.now() }).catch(console.error), 800); };
+      Store.save();
+      toast("Connecté : " + (user.displayName || user.email) + ". Progression synchronisée.");
+      dispatchEvent(new HashChangeEvent("hashchange"));
+    } catch (e) { console.error(e); toast("Synchro indisponible, progression gardée sur cet appareil."); }
+  });
+} else {
+  avatar.title = "Mode local (Firebase non configuré)";
+}

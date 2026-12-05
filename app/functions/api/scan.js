@@ -34,6 +34,7 @@ Pour chaque problème trouvé :
 - pourquoi_juste : 1 à 2 phrases qui expliquent la bonne réponse (montrées seulement quand l'élève a trouvé).
 - expr_reference : (optionnel) une fonction de l'énoncé à tracer pour comparaison, ex. "cos(x)" pour un DL de cos x. Sinon null.
 - ref_label : nom court de cette fonction, ex. "cos x".
+- bloc : 1 (notion de base), 2 (calcul courant) ou 3 (cas difficile) selon le niveau de l'erreur.
 - cours : la section du cours qui traite la notion, parmi : ${Object.entries(SECTIONS).map(([k, v]) => k + " " + v).join(" ; ")}.
 
 Réponds en français, uniquement en JSON.`;
@@ -67,6 +68,7 @@ const SCHEMA = {
           indice: str,
           pourquoi_juste: str,
           cours: { type: "STRING", enum: COURS },
+          bloc: { type: "INTEGER" },
         },
         required: ["bbox", "type", "exercice", "enonce", "pourquoi_faux", "indice", "pourquoi_juste", "cours"],
       },

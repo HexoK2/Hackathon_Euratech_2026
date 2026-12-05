@@ -58,7 +58,8 @@
       "pourquoi_faux": "Un DL doit coller à la courbe de cos x près de 0. Ta parabole monte alors que cos x descend dès qu'on s'éloigne de 0 : regarde l'écart.",
       "indice": "Dans le DL de cos x, les termes alternent de signe : 1, puis x²/2!, puis x⁴/4!…",
       "pourquoi_juste": "cos x = 1 − x²/2! + x²ε(x) : les signes alternent. Ta parabole épouse maintenant cos x autour de 0.",
-      "cours": "7.1"
+      "cours": "7.1",
+      "bloc": 2
     },
     {
       "bbox": [
@@ -92,7 +93,8 @@
       "pourquoi_faux": "La pente de h en 0 vaut −2 (h(x) ≈ −2x tout près de 0), mais ta dérivée donne 0 en x = 0.",
       "indice": "La dérivée de x³ est 3x². Et la dérivée de −2x, c'est la dérivée de a·x : que vaut-elle ?",
       "pourquoi_juste": "(x³)' = 3x² et (−2x)' = −2 (la dérivée de ax est a). Donc h'(x) = 3x² − 2.",
-      "cours": "5.2"
+      "cours": "5.2",
+      "bloc": 2
     },
     {
       "bbox": [

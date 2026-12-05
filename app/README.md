@@ -14,6 +14,19 @@ on montre la bonne courbe, l'explication et le lien vers le cours.
 - Le scan renvoie vers la section précise (`cours` = id de section, ex. "5.2"), choisie par Gemini dans une liste fermée.
 - Attention : déployer en public rend le PDF du cours accessible à tous.
 
+## Leçons progressives (façon Brilliant)
+
+- `public/lessons.js` : leçons par section (pour l'instant **7.1** et **5.2**), 3 blocs (facile, moyen, difficile).
+  Chaque bloc : exemple interactif → cours (définitions citées avec leur page) → exercice vérifié par calcul.
+- `public/lesson.js` : moteur (une étape à la fois, bloc suivant débloqué à la réussite, indice après 2 échecs, XP).
+- Le scan ouvre `#/lecon/<section>/<bloc>` (champ `bloc` renvoyé par Gemini).
+
+## Connexion Google + Firestore
+
+- Colle le `firebaseConfig` dans `public/firebase-config.js` (config publique, la sécurité vient des règles).
+- Règles : `firestore.rules` (chaque utilisateur ne lit/écrit que `users/{uid}`).
+- Sans config : tout reste en localStorage.
+
 ## Lancer en local
 
 ```
