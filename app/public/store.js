@@ -12,6 +12,8 @@ const Store = {
     s.blocs = { ...(r.blocs || {}), ...(s.blocs || {}) };
     for (const k in r.blocs || {}) s.blocs[k] = Math.max(s.blocs[k] || 0, r.blocs[k]);
     s.unlocked = { ...(r.unlocked || {}), ...(s.unlocked || {}) };
+    s.lq = { ...(r.lq || {}), ...(s.lq || {}) };
+    s.owl = s.owl || r.owl; s.filiere = s.filiere || r.filiere;
   },
   addXP(n, why) { this.s.xp += n; this.save(); toast(`+${n} XP · ${why}`); },
   isFav(id) { return this.s.favs.includes(id); },
@@ -33,6 +35,7 @@ function renderXP() {
   document.getElementById("lvlNum").textContent = "Niveau " + l.n;
   document.getElementById("lvlName").textContent = l.name;
   document.getElementById("lvlXp").textContent = `${Store.s.xp} XP · ${100 - l.pct} avant le niveau ${l.n + 1}`;
+  if (typeof renderOwls === "function") renderOwls();
 }
 let toastT;
 function toast(msg) {

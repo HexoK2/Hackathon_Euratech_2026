@@ -327,7 +327,7 @@ Object.assign(LESSONS, {
           widget: { params: [{ id: "a", label: "x₀", min: -2, max: 2, step: 0.25, value: 1 }], dom: () => [-3, 3], y: () => [-2, 6],
             curves: (p) => [{ f: (x) => x * x, color: C.f, label: "x²" }, { f: (x) => 2 * p.a * (x - p.a) + p.a * p.a, color: C.t, label: "tangente", dash: [6, 4] }],
             points: (p) => [{ x: p.a, y: p.a * p.a }],
-            info: (p) => `y = ${fr(2 * p.a)}(x − ${fr(p.a)}) + ${fr(p.a * p.a)}` } },
+            info: (p) => `tangente : y = ${fr(2 * p.a)}x − ${fr(p.a * p.a)} (pente ${fr(2 * p.a)})` } },
         { kind: "cours", titre: "Définition 5.1, Remarque 5.1", source: [21],
           html: `<div class="def"><span class="src">p. 21</span> f est dérivable en x₀ si <span class="f">(f(x₀ + h) − f(x₀))/h</span> a une limite finie f'(x₀) quand h → 0.</div>
                  <div class="def"><span class="src">p. 21</span> Tangente : <span class="f">y = f'(x₀)(x − x₀) + f(x₀)</span>.</div>`,

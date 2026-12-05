@@ -7,319 +7,308 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=Inter:wght@400;500;600&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE  everyday learning, joyful but clear: one lesson card, one big working picture
-   IDEA   a lesson step like an interactive textbook page: card, figure, chunky "continue" button
-   PICTURE the notebook photo, then a live canvas world (sky, strata, rocket) where the formula plays out
-   COLOUR white ground, ink #16161d, royal blue #3355ff primary, coral #ff5b4a for errors, green #19b36b for success
-   TYPE   Lexend for headings/buttons, Inter body, Caveat for the student's handwriting
-   LAYOUT top bar (progress, streak, XP) / 760px lesson column / sticky bottom action */
-:root{color-scheme:light;--bg:#fff;--ink:#16161d;--mute:#5b5e6b;--line:#e7e8ee;--soft:#f5f6fa;--blue:#3355ff;--blueD:#1f3bd1;--coral:#ff5b4a;--coralD:#d63e2f;--green:#19b36b;--greenD:#0f8a50;--sun:#ffc531}
+/* VOICE  everyday learning, confident and playful, like a good interactive-science product site
+   IDEA   a marked test paper (5/20) that comes alive: highlighted mistakes turn into experiments
+   PICTURE the live demo: the student's paper beside a panel where each mistake plays out and can be fixed by dragging
+   COLOUR white ground, ink #16161d, royal blue #3355ff, coral #ff5b4a for mistakes, highlighter yellow #ffe45c, green #19b36b for found answers
+   TYPE   Lexend display, Inter text, Caveat for handwriting
+   LAYOUT nav / hero title left + paper illustration right / two modes / 4 steps / demo band (paper | panel) / rewards band / CTA; stacks under 860px */
+:root{color-scheme:light;--bg:#fff;--ink:#16161d;--mute:#585b68;--line:#e6e7ee;--soft:#f4f6ff;--blue:#3355ff;--blueD:#1f3bd1;--coral:#ff5b4a;--hl:#ffe45c;--green:#19b36b;--greenD:#0f8a50}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.btn,.chip,.hud b{font-family:Lexend,Inter,sans-serif}
-.top{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;gap:16px;padding:12px max(16px,4vw);border-bottom:1px solid var(--line)}
-.close{width:44px;height:44px;border:0;background:none;border-radius:12px;cursor:pointer;color:var(--mute);display:grid;place-items:center}
-.close:hover{background:var(--soft)}
-.prog{flex:1;display:flex;gap:6px}
-.prog i{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden;position:relative}
-.prog i::after{content:"";position:absolute;inset:0;width:var(--w,0%);background:var(--green);border-radius:99px;transition:width .5s}
-.stat{display:flex;align-items:center;gap:6px;font:700 15px Lexend,sans-serif;white-space:nowrap}
-.stat svg{flex:none}
-main{max-width:760px;margin:0 auto;padding:28px 16px 140px}
-.kicker{font:600 14px Lexend,sans-serif;color:var(--blue);margin:0 0 6px}
-h1{font-size:clamp(26px,4.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-.lead{color:var(--mute);margin:0 0 22px;max-width:62ch}
-.fig{position:relative;border:2px solid var(--line);border-radius:20px;overflow:hidden;background:var(--soft)}
-canvas{display:block;width:100%;aspect-ratio:5/3;min-height:300px;touch-action:none}
-.paper{position:relative;aspect-ratio:5/3;min-height:300px;background:#fffdf6 repeating-linear-gradient(transparent 0 33px,#cfe0f5 33px 34px);padding:26px 28px 20px 70px;transform:rotate(-1.2deg) scale(1.04);transform-origin:center}
-.paper::before{content:"";position:absolute;left:52px;top:0;bottom:0;width:2px;background:#f2a3a3}
-.paper p{margin:0 0 10px;font-size:15px;line-height:24px;max-width:46ch}
-.hand{font:700 clamp(24px,4vw,32px)/1.2 Caveat,cursive;color:#1d2a8a}
-.hand.small{font-size:clamp(20px,3vw,25px);color:#3b3f55}
-#ans{display:inline-block;padding:2px 8px;border-radius:8px;transition:box-shadow .4s,background .4s}
-#ans.found{box-shadow:0 0 0 3px var(--blue);background:#3355ff14}
-.shot{position:absolute;inset:0;pointer-events:none}
-.corner{position:absolute;width:34px;height:34px;border:4px solid #fff;filter:drop-shadow(0 1px 2px #0006)}
-.c1{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}.c2{top:14px;right:14px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}.c3{bottom:14px;left:14px;border-right:0;border-top:0;border-radius:0 0 0 10px}.c4{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 10px 0}
-.scan{position:absolute;left:0;right:0;height:70px;top:-70px;background:linear-gradient(transparent,#3355ff40);border-bottom:3px solid var(--blue);opacity:0}
-.scan.on{animation:scan 1.3s ease-in-out 1}
-@keyframes scan{0%{top:-70px;opacity:1}100%{top:100%;opacity:1}}
-.flash{position:absolute;inset:0;background:#fff;opacity:0}
-.flash.on{animation:fl .45s ease-out}
-@keyframes fl{0%{opacity:.95}100%{opacity:0}}
-#upimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
-.read{margin-top:16px;border:2px solid var(--line);border-radius:16px;padding:14px 16px;display:none;gap:6px}
-.read.on{display:grid;animation:pop .35s ease-out}
-@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
-.eq{font:600 clamp(18px,3vw,22px)/1.4 "Cambria Math","Latin Modern Math",Georgia,serif;white-space:nowrap;overflow-x:auto}
-.note{font-size:13px;color:var(--mute)}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--mute);width:max-content}
-.hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
-.hud span{background:#ffffffe8;border-radius:12px;padding:6px 10px;font-size:13px;color:var(--mute);box-shadow:0 1px 0 #0001}
-.hud b{color:var(--ink);font-size:16px;margin-left:4px;font-variant-numeric:tabular-nums}
-.verdict{margin-top:16px;border-radius:16px;padding:16px 18px;display:none}
-.verdict.on{display:block;animation:pop .35s ease-out}
-.verdict.bad{background:#fff0ee;border:2px solid #ffc9c2}
-.verdict.good{background:#eafaf2;border:2px solid #a9e8c8}
-.verdict h2{font-size:20px;margin:0 0 6px;line-height:1.2}
-.verdict p{margin:0;max-width:62ch}
-.ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin-top:16px}
-.ctrls label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
-.ctrls output{font:700 14px Lexend,sans-serif;color:var(--ink)}
-input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
-.cmp{display:grid;gap:12px;margin-top:6px}
-.row{border:2px solid var(--line);border-radius:16px;padding:14px 16px}
-.row.wrong{background:#fff7f6}.row.wrong .eq{text-decoration:line-through;text-decoration-color:var(--coral);text-decoration-thickness:2px;color:#8a3a33}
-.row.right{border-color:var(--green);background:#f1fcf6}
-.sg{color:var(--green);background:#19b36b22;border-radius:6px;padding:0 4px}
-.sb{color:var(--coral);background:#ff5b4a22;border-radius:6px;padding:0 4px}
-.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
-.why div{background:var(--soft);border-radius:16px;padding:14px 16px;font-size:15px}
-.why b{font-family:Lexend,sans-serif;display:block;margin-bottom:4px}
-.badge{display:flex;align-items:center;gap:16px;margin-top:18px;padding:16px;border-radius:20px;background:#fff8e0;border:2px solid #ffe08a}
-.badge h2{font-size:18px;margin:0}.badge p{margin:0;color:var(--mute);font-size:14px}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:14px max(16px,4vw) calc(14px + env(safe-area-inset-bottom,0px));z-index:5}
-.bar .in{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center}
-.btn{appearance:none;border:0;border-radius:16px;min-height:52px;padding:0 26px;font-size:17px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blueD);transition:transform .08s,box-shadow .08s;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+h1,h2,h3,.btn,.logo{font-family:Lexend,Inter,sans-serif;letter-spacing:-.02em}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(20px,4vw)}
+nav{display:flex;align-items:center;gap:24px;padding:16px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
+nav .links{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;align-items:center}
+nav .links a{color:var(--ink);text-decoration:none;font-weight:500}
+.btn{appearance:none;border:0;border-radius:16px;min-height:52px;padding:0 24px;font-size:17px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blueD);display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blueD)}
-.btn:focus-visible,.close:focus-visible,.ghost:focus-visible{outline:3px solid #ffb703;outline-offset:3px}
+.btn.sm{min-height:44px;font-size:15px;padding:0 18px;border-radius:14px}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
 .btn.go{background:var(--green);box-shadow:0 4px 0 var(--greenD)}
-.btn.main{flex:1}
-.btn[disabled]{background:#d9dbe3;box-shadow:0 4px 0 #c3c6d1;color:#7c8090;cursor:default}
-.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
-.ghost:active{box-shadow:0 1px 0 var(--line)}
-.toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);background:var(--ink);color:#fff;font:700 16px Lexend,sans-serif;padding:10px 18px;border-radius:99px;opacity:0;transition:.3s;z-index:9;pointer-events:none}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-.step{display:none}.step.on{display:block;animation:pop .35s ease-out}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(max-width:600px){.why,.ctrls{grid-template-columns:minmax(0,1fr)}.paper{padding:18px 14px 14px 40px}.paper::before{left:28px}.stat .lbl{display:none}.btn{padding:0 16px;font-size:16px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.btn:focus-visible,button:focus-visible{outline:3px solid #ffb703;outline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:center;padding:48px 0 72px}
+.hero h1{font-size:clamp(38px,5.6vw,64px);line-height:1.03;margin:0 0 18px;text-wrap:balance}
+.hero p{font-size:19px;color:var(--mute);margin:0 0 28px;max-width:34em}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.hero svg{width:100%;height:auto;display:block}
+.band{padding:72px 0}
+.soft{background:var(--soft)}
+h2{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 12px;text-wrap:balance}
+.sub{color:var(--mute);font-size:18px;margin:0 0 36px;max-width:40em}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.mode{border:2px solid var(--line);border-radius:28px;padding:28px;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;background:#fff}
+.mode.err{border-color:#ffc9c2;background:#fff8f7}
+.mode h3{font-size:26px;margin:0}
+.mode p{margin:0;color:var(--mute)}
+.mode ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.mode li{display:flex;gap:10px;align-items:flex-start}
+.mode li svg{flex:none;margin-top:3px}
+.tag{font:600 13px Lexend,sans-serif;padding:5px 12px;border-radius:99px;background:#3355ff1a;color:var(--blueD);width:max-content}
+.err .tag{background:#ff5b4a1f;color:#b8321f}
+.mode .ill{height:150px;border-radius:18px;overflow:hidden;margin-bottom:6px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;counter-reset:s}
+.steps div{border-top:3px solid var(--ink);padding-top:14px}
+.steps b{font:700 18px/1.25 Lexend,sans-serif;display:block;margin-bottom:6px}
+.steps span{color:var(--mute);font-size:15px}
+.steps i{font:800 15px Lexend,sans-serif;font-style:normal;color:var(--coral);display:block;margin-bottom:6px}
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:760px;margin:0 auto}
+.paper{position:relative;background:#fffdf6 repeating-linear-gradient(transparent 0 31px,#cfe0f5 31px 32px);border-radius:6px;padding:22px 22px 26px 64px;box-shadow:0 2px 0 #0000000d,0 18px 40px -24px #1f3bd140;border:1px solid #ece6d4}
+.paper::before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:#f2a3a3}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.ph small{display:block;color:var(--mute);font-size:13px}
+.ph strong{font:700 16px Lexend,sans-serif}
+.note20{font:700 34px/1 Caveat,cursive;color:var(--coral);border:3px solid var(--coral);border-radius:50%;padding:10px 12px 6px;transform:rotate(-8deg);white-space:nowrap}
+.ex{margin:14px 0 0}
+.ex p{margin:0 0 4px;font-size:14px;line-height:20px;color:#3b3f55}
+.hand{font:700 25px/1.25 Caveat,cursive;color:#1d2a8a}
+.mk{all:unset;cursor:pointer;border-radius:6px;padding:0 4px;text-decoration:underline wavy var(--coral);text-underline-offset:5px;text-decoration-thickness:2px;transition:background .25s}
+.mk:hover{background:#ffe45c66}
+.mk:focus-visible{outline:3px solid #ffb703}
+.mk.on{background:var(--hl);text-decoration-color:transparent;box-shadow:0 0 0 3px #ffe45c}
+.mk.ok{background:#19b36b2b;text-decoration:none}
+.marg{position:absolute;left:14px;font:700 26px Caveat,cursive;color:var(--coral)}
+.okc{color:var(--green)}
+.hint{font-size:13px;color:var(--mute);margin-top:14px;display:flex;gap:8px;align-items:center}
+.panel{position:relative;background:#fff;border:2px solid var(--line);border-radius:20px;margin:12px 0 6px;box-shadow:0 16px 36px -18px #1f3bd166;animation:pop .25s ease-out}
+.panel::before{content:"";position:absolute;top:-9px;left:40px;width:16px;height:16px;background:#fff;border-left:2px solid var(--line);border-top:2px solid var(--line);transform:rotate(45deg)}
+.stage{overflow:hidden}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ptop{padding:18px 20px 12px}
+.ptop h3{margin:0 0 4px;font-size:21px;line-height:1.2}
+.ptop p{margin:0;color:var(--mute);font-size:15px}
+.stage{position:relative;background:#eef3ff;border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
+canvas,.stage svg{display:block;width:100%;aspect-ratio:16/10;touch-action:none}
+.empty{display:grid;place-items:center;text-align:center;padding:40px 24px;aspect-ratio:16/10;color:var(--mute)}
+.empty svg{width:110px;height:auto;aspect-ratio:auto;margin:0 auto 10px}
+.pfoot{padding:14px 20px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:76px}
+.pfoot .msg{flex:1 1 220px;font-size:15px}
+.eq{font:600 20px/1.35 "Cambria Math","Latin Modern Math",Georgia,serif}
+.found{background:#eafaf2;border-radius:14px;padding:10px 14px;border:2px solid #a9e8c8}
+.hud{position:absolute;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hud span{background:#ffffffeb;border-radius:10px;padding:4px 9px;font-size:13px;color:var(--mute)}
+.hud b{color:var(--ink);font:700 14px Lexend,sans-serif;margin-left:4px}
+.rew{background:var(--ink);color:#fff}
+.rew .sub{color:#c9cbd6}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.rgrid div{background:#25252f;border-radius:20px;padding:20px}
+.rgrid b{font:700 18px Lexend,sans-serif;display:block;margin:10px 0 4px}
+.rgrid span{color:#c9cbd6;font-size:15px}
+.end{text-align:center;padding:84px 0}
+.end .cta{justify-content:center}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-size:14px}
+@media(max-width:860px){.hero,.demo,.modes{grid-template-columns:minmax(0,1fr)}.hero{padding-top:24px;gap:28px}.steps,.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}nav .links a.hide{display:none}}
+@media(max-width:520px){.steps,.rgrid{grid-template-columns:minmax(0,1fr)}.paper{padding-left:44px}.paper::before{left:30px}.marg{left:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header class="top">
-  <button class="close" aria-label="Quitter la leçon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="prog" aria-label="Progression"><i></i><i></i><i></i><i></i></div>
-  <div class="stat" title="Série"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff8a1f"/><path d="M12 13c1 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z" fill="#ffd166"/></svg><span id="streak">6</span><span class="lbl">&nbsp;jours</span></div>
-  <div class="stat" title="Points d'expérience"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#3355ff"/></svg><span id="xp">1240</span><span class="lbl">&nbsp;XP</span></div>
+<header class="wrap">
+<nav>
+  <a class="logo" href="#"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#3355ff"/><path d="M8 24c5-14 13-16 18-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/><circle cx="26" cy="12" r="4" fill="#ffe45c"/></svg>Snap d'Erreur</a>
+  <div class="links"><a class="hide" href="#modes">Les deux modes</a><a class="hide" href="#demo">Démo</a><a class="btn sm" href="#demo">Essayer</a></div>
+</nav>
 </header>
 
 <main>
-  <!-- STEP 1 : SNAP -->
-  <section class="step on" id="s0">
-    <p class="kicker">Snap d'Erreur · Cinématique</p>
-    <h1>Photographie ta réponse</h1>
-    <p class="lead">On ne te dit pas juste « faux ». On va faire voler ta formule pour de vrai, et tu verras toi-même ce qui cloche.</p>
-    <div class="fig" id="cam">
-      <div class="paper" id="paper">
-        <p><b>Ex. 3</b> Une fusée à eau est lancée depuis le sol avec une vitesse v₀ = 20 m/s, sous un angle α = 55°. On prend g = 9,81 m/s² et l'axe y vers le haut. Exprime y(t).</p>
-        <div class="hand small">On a : a<sub>y</sub> = g … donc</div>
-        <div class="hand"><span id="ans">y(t) = ½·g·t² − v₀·sin α·t</span></div>
+<section class="wrap hero">
+  <div>
+    <h1>Ta copie à 5/20 est ton meilleur cours.</h1>
+    <p>On ne te donne pas la correction. On surligne tes erreurs, on te montre ce qu'elles font pour de vrai, et c'est toi qui trouves la bonne réponse en bougeant le graphique.</p>
+    <div class="cta"><a class="btn" href="#demo">Corriger une copie</a><a class="btn alt" href="#modes">Les deux modes</a></div>
+  </div>
+  <svg viewBox="0 0 560 420" role="img" aria-label="Une copie notée 5 sur 20, une formule surlignée d'où part une trajectoire de fusée vers un drapeau">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd0ff"/><stop offset="1" stop-color="#e9f5ff"/></linearGradient></defs>
+    <rect x="0" y="0" width="560" height="420" rx="32" fill="url(#sk)"/>
+    <circle cx="480" cy="74" r="30" fill="#ffd34d"/>
+    <path d="M0 330 Q140 300 280 322 T560 312 V420 H0Z" fill="#6bcf7a"/>
+    <path d="M0 352 H560 V420 H0Z" fill="#c98b52"/><path d="M0 388 H560 V420 H0Z" fill="#a8673a"/>
+    <g transform="rotate(-6 170 200)">
+      <rect x="44" y="70" width="250" height="250" rx="6" fill="#0000001a" transform="translate(6 8)"/>
+      <rect x="44" y="70" width="250" height="250" rx="6" fill="#fffdf6"/>
+      <g stroke="#cfe0f5" stroke-width="1.5"><path d="M44 120H294M44 150H294M44 180H294M44 210H294M44 240H294M44 270H294M44 300H294"/></g>
+      <path d="M78 70V320" stroke="#f2a3a3" stroke-width="2"/>
+      <rect x="92" y="186" width="180" height="30" rx="6" fill="#ffe45c"/>
+      <text x="98" y="208" font-family="Caveat,cursive" font-weight="700" font-size="24" fill="#1d2a8a">x = −2 ou x = −3</text>
+      <text x="98" y="146" font-family="Caveat,cursive" font-weight="700" font-size="22" fill="#3b3f55">x² − 5x + 6 = 0</text>
+      <text x="98" y="264" font-family="Caveat,cursive" font-weight="700" font-size="22" fill="#3b3f55">min en x = −2</text>
+      <path d="M96 270 q8 6 16 0 t16 0 t16 0 t16 0" fill="none" stroke="#ff5b4a" stroke-width="2.5"/>
+      <ellipse cx="248" cy="104" rx="36" ry="24" fill="none" stroke="#ff5b4a" stroke-width="4"/>
+      <text x="224" y="114" font-family="Caveat,cursive" font-weight="700" font-size="30" fill="#ff5b4a">5/20</text>
+    </g>
+    <rect x="318" y="60" width="220" height="250" rx="18" fill="#fff"/>
+    <path d="M330 230H526M350 72V298" stroke="#c9cfe4" stroke-width="2"/>
+    <path d="M356 96 Q 428 380 500 96" fill="none" stroke="#3355ff" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="350" cy="230" r="7" fill="#ff5b4a"/><circle cx="364" cy="230" r="7" fill="#ff5b4a"/>
+    <circle cx="406" cy="230" r="9" fill="#19b36b" stroke="#fff" stroke-width="3"/><circle cx="450" cy="230" r="9" fill="#19b36b" stroke="#fff" stroke-width="3"/>
+    <circle cx="428" cy="238" r="13" fill="#3355ff" stroke="#fff" stroke-width="4"/>
+    <path d="M294 200 C 304 200, 306 230, 330 230" fill="none" stroke="#16161d" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<section class="band soft" id="modes">
+  <div class="wrap">
+    <h2>Deux façons d'apprendre</h2>
+    <p class="sub">Découvre une notion avec des leçons interactives, ou repars de tes propres erreurs. Les deux nourrissent la même progression.</p>
+    <div class="modes">
+      <article class="mode">
+        <svg class="ill" viewBox="0 0 400 150" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="400" height="150" fill="#e4eaff"/><g fill="#3355ff"><rect x="40" y="96" width="44" height="34" rx="8"/><rect x="104" y="76" width="44" height="54" rx="8" opacity=".85"/><rect x="168" y="56" width="44" height="74" rx="8" opacity=".7"/><rect x="232" y="36" width="44" height="94" rx="8" opacity=".55"/></g><circle cx="330" cy="58" r="30" fill="#ffe45c"/><path d="M316 58l10 10 18-20" fill="none" stroke="#16161d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="tag">Apprendre</span>
+        <h3>Des leçons que tu manipules</h3>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="#3355ff" stroke-width="3" stroke-linecap="round"/></svg>Chaque notion se découvre en bougeant, en lançant, en testant.</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="#3355ff" stroke-width="3" stroke-linecap="round"/></svg>Des parcours courts, adaptés à ton programme.</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="#3355ff" stroke-width="3" stroke-linecap="round"/></svg>XP, séries et badges pour revenir chaque jour.</li>
+        </ul>
+        <a class="btn alt sm" href="lecon.html" style="justify-self:start;margin-top:12px">Ouvrir une leçon</a>
+      </article>
+      <article class="mode err">
+        <svg class="ill" viewBox="0 0 400 150" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="400" height="150" fill="#ffe7e3"/><rect x="40" y="22" width="180" height="128" rx="6" fill="#fffdf6"/><rect x="58" y="62" width="120" height="20" rx="5" fill="#ffe45c"/><path d="M58 104h96" stroke="#ff5b4a" stroke-width="3" stroke-dasharray="4 4"/><text x="160" y="50" font-family="Caveat,cursive" font-weight="700" font-size="24" fill="#ff5b4a">5/20</text><path d="M190 72 C 260 0, 320 10, 350 110" fill="none" stroke="#16161d" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="350" cy="110" r="10" fill="#19b36b"/></svg>
+        <span class="tag">Apprendre par l'erreur</span>
+        <h3>Ta copie ratée devient un terrain de jeu</h3>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="#d63e2f" stroke-width="3" stroke-linecap="round"/></svg>Photographie ta copie, on repère les erreurs sans les corriger.</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="#d63e2f" stroke-width="3" stroke-linecap="round"/></svg>Surligne-en une : tu vois ce que ta formule fait vraiment.</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="#d63e2f" stroke-width="3" stroke-linecap="round"/></svg>Bouge le graphique jusqu'à la bonne réponse : c'est toi qui la trouves.</li>
+        </ul>
+        <a class="btn sm" href="#demo" style="justify-self:start;margin-top:12px">Essayer avec une copie</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Une erreur, quatre gestes</h2>
+    <p class="sub">La bonne réponse n'est jamais donnée. Elle se trouve.</p>
+    <div class="steps">
+      <div><i>1</i><b>Dépose ta copie</b><span>Une photo suffit. L'IA lit tes formules, rien de plus.</span></div>
+      <div><i>2</i><b>On souligne, sans corriger</b><span>Les passages faux sont marqués. À toi de chercher pourquoi.</span></div>
+      <div><i>3</i><b>Surligne et regarde</b><span>Ta réponse est placée sur la vraie courbe : tu vois tout de suite qu'elle tombe à côté.</span></div>
+      <div><i>4</i><b>Bouge jusqu'au juste</b><span>Tu glisses le curseur sur la courbe. Quand tu tombes juste, la méthode apparaît.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band soft" id="demo">
+  <div class="wrap">
+    <h2>Essaie sur la copie de Léa</h2>
+    <p class="sub">Contrôle de maths, 5/20. Clique sur un passage souligné : la visualisation s'ouvre juste en dessous.</p>
+    <div class="demo">
+      <div>
+        <div class="paper">
+          <div class="ph"><div><small>Léa M. · 1re · Contrôle n°3</small><strong>Second degré</strong></div><div class="note20" aria-label="Note : 5 sur 20">5/20</div></div>
+          <div class="ex" style="position:relative"><span class="marg" aria-hidden="true">?</span>
+            <p><b>Ex. 1</b> Résoudre x² − 5x + 6 = 0.</p>
+            <div class="hand"><button class="mk" data-e="1" aria-label="Surligner la réponse de l'exercice 1">x = −2 ou x = −3</button></div>
+          </div>
+          <div class="ex" style="position:relative"><span class="marg" aria-hidden="true">?</span>
+            <p><b>Ex. 2</b> Trouver le minimum de g(x) = x² − 4x + 1.</p>
+            <div class="hand"><button class="mk" data-e="2" aria-label="Surligner la réponse de l'exercice 2">min en x = −2, g = 13</button></div>
+          </div>
+          <div class="ex" style="position:relative"><span class="marg okc" aria-hidden="true">✓</span>
+            <p><b>Ex. 3</b> Calculer Δ pour 2x² + 3x − 2.</p>
+            <div class="hand"><span class="mk ok" style="cursor:default">Δ = 9 + 16 = 25</span></div>
+          </div>
+        </div>
+        <p class="hint"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z" fill="#ffe45c" stroke="#16161d" stroke-width="1.8" stroke-linejoin="round"/></svg>Les vagues rouges signalent une erreur. Aucune correction n'est écrite.</p>
       </div>
-      <img id="upimg" alt="Photo importée">
-      <div class="shot"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><div class="scan" id="scan"></div><div class="flash" id="flash"></div></div>
-    </div>
-    <div class="read" id="read">
-      <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>Formule lue sur ta copie</span>
-      <div class="eq">y(t) = ½·g·t² − v₀·sin α·t</div>
-      <span class="note">L'IA ne fait que lire la formule. Ce qui suit est une simulation physique calculée, pas une image générée.</span>
-    </div>
-    <p class="note" style="margin-top:12px"><label for="file" style="text-decoration:underline;cursor:pointer">Importer une vraie photo</label> <input id="file" type="file" accept="image/*" class="sr"> · démo : la formule lue reste celle de l'exemple.</p>
-  </section>
 
-  <!-- STEP 2 : CONSEQUENCE -->
-  <section class="step" id="s1">
-    <p class="kicker">Conséquence</p>
-    <h1>Voici ce que fait vraiment ta formule</h1>
-    <p class="lead">Même fusée, même v₀, même angle. Seule ta formule pilote la trajectoire.</p>
-    <div class="fig"><canvas id="cv1" aria-label="Simulation de la trajectoire avec la formule de l'élève"></canvas>
-      <div class="hud"><span>t<b id="t1">0,00 s</b></span><span>y<b id="y1">0,0 m</b></span></div></div>
-    <div class="verdict bad" id="v1">
-      <h2>Ta fusée s'est enterrée à 13,7 m sous terre.</h2>
-      <p>Avec l'axe y vers le haut, « − v₀·sin α·t » envoie la fusée vers le bas dès le départ, et « + ½·g·t² » fait comme si la gravité tirait vers le ciel. Ta formule serait juste… pour un axe orienté vers le bas.</p>
+      <div class="panel" id="panel" aria-live="polite" hidden>
+        <div class="ptop"><h3 id="pt">Surligne une erreur</h3><p id="pp">Elle va s'animer ici.</p></div>
+        <div class="stage">
+          <div class="empty" id="empty"><div><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="10" y="10" width="80" height="70" rx="6" fill="#fffdf6" stroke="#cfd5ea" stroke-width="2"/><rect x="22" y="36" width="56" height="12" rx="3" fill="#ffe45c"/><path d="M80 66l22-22 8 8-22 22-10 2z" fill="#3355ff"/></svg>Choisis un passage souligné sur la copie.</div></div>
+          <svg id="gr" hidden aria-label="Courbe de la fonction : déplace le curseur bleu sur la courbe"></svg>
+          <div class="hud" id="hud"></div>
+        </div>
+        <div class="pfoot"><div class="msg" id="msg"></div><button class="btn sm" id="pbtn" hidden></button></div>
+      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- STEP 3 : SLINGSHOT -->
-  <section class="step" id="s2">
-    <p class="kicker">Slingshot</p>
-    <h1>À toi : envoie la fusée sur la plateforme</h1>
-    <p class="lead">Tire la fusée vers l'arrière avec le doigt (ou la souris), puis lâche. La trajectoire en pointillés suit la vraie physique.</p>
-    <div class="fig"><canvas id="cv2" aria-label="Lance-pierre : tirez la fusée pour viser la plateforme"></canvas>
-      <div class="hud"><span>v₀<b id="hv">0 m/s</b></span><span>α<b id="ha">0°</b></span><span>essai<b id="hn">1</b></span></div></div>
-    <div class="ctrls">
-      <div><label for="rv">Vitesse v₀ <output id="ov">15 m/s</output></label><input type="range" id="rv" min="5" max="30" step="0.5" value="15"></div>
-      <div><label for="ra">Angle α <output id="oa">40°</output></label><input type="range" id="ra" min="10" max="85" step="1" value="40"></div>
+<section class="band rew">
+  <div class="wrap">
+    <h2>Chaque erreur trouvée rapporte</h2>
+    <p class="sub">Une erreur comprise vaut plus qu'une bonne réponse recopiée. La progression le reflète.</p>
+    <div class="rgrid">
+      <div><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#7d93ff"/></svg><b>XP par découverte</b><span>Plus tu trouves seul, plus tu gagnes.</span></div>
+      <div><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff8a1f"/></svg><b>Séries</b><span>Une erreur par jour suffit à garder ta flamme.</span></div>
+      <div><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc531"/><path d="M8 13l3-6 2 4 1.5-2 2 4" fill="none" stroke="#7a4d00" stroke-width="2" stroke-linecap="round"/></svg><b>Badges</b><span>Chasseur de signe, Maître des unités…</span></div>
+      <div><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3" fill="#19b36b"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><b>Carnet d'erreurs</b><span>Tes erreurs reviennent en révision, juste avant le prochain contrôle.</span></div>
     </div>
-    <div class="verdict bad" id="v2"><h2 id="v2h">Raté de peu</h2><p id="v2p"></p></div>
-  </section>
+  </div>
+</section>
 
-  <!-- STEP 4 : CORRECTION -->
-  <section class="step" id="s3">
-    <p class="kicker">Correction</p>
-    <h1>Tu viens de trouver la bonne formule</h1>
-    <p class="lead">Ton tir réussi, écrit en équation :</p>
-    <div class="cmp">
-      <div class="row wrong"><span class="chip">Ta copie</span><div class="eq">y(t) = <span class="sb">+</span>½·g·t² <span class="sb">−</span> v₀·sin α·t</div></div>
-      <div class="row right"><span class="chip" style="background:#19b36b22;color:#0f6b3f">Ce qui fait voler la fusée</span><div class="eq">y(t) = <span class="sg">+</span>v₀·sin α·t <span class="sg">−</span> ½·g·t²</div><div class="eq" id="plug" style="white-space:normal;font-size:17px;color:var(--mute);margin-top:4px"></div></div>
-    </div>
-    <div class="why">
-      <div><b>Le départ monte</b>La vitesse initiale pointe vers le haut, donc v₀·sin α·t est positif.</div>
-      <div><b>La gravité tire vers le bas</b>Axe y vers le haut : a<sub>y</sub> = −g, d'où le « − ½·g·t² ».</div>
-    </div>
-    <div class="badge"><svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#ffc531"/><circle cx="26" cy="26" r="17" fill="#fff3c4"/><path d="M20 30l4-12 4 8 3-4 3 8" fill="none" stroke="#b7791f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h2>Badge « Chasseur de signe »</h2><p id="bxp">+70 XP · erreur ajoutée à ton carnet de révision</p></div></div>
-  </section>
+<section class="wrap end">
+  <h2>Ta prochaine mauvaise note pourrait être la plus utile.</h2>
+  <p class="sub" style="margin:0 auto 28px">Prends ta copie en photo et commence.</p>
+  <div class="cta"><a class="btn" href="#demo">Corriger une copie</a><a class="btn alt" href="#modes">Les deux modes</a></div>
+</section>
 </main>
-
-<div class="bar"><div class="in"><button class="btn ghost" id="back" style="display:none">Rejouer</button><button class="btn main" id="act">Prendre la photo</button></div></div>
-<div class="toast" id="toast"></div>
+<footer><div class="wrap">Maquette · Hackathon Euratech 2026 « Éducation de demain » · copie et données d'exemple</div></footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const G=9.81,V0=20,AL=55*Math.PI/180,TX=38,TW=3.2;
-const fr=(n,d=1)=>n.toFixed(d).replace('.',',');
-let step=0,xp=1240,tries=0,snapped=false,ran1=false;
-const act=$('act'),back=$('back');
+const fr=(n,d=1)=>(Math.round(n*10**d)/10**d).toString().replace('.',',').replace('-','−');
+const gr=$('gr'),hud=$('hud'),msg=$('msg'),pbtn=$('pbtn');
+let stopFn=null;
+const solved={};
+const EX={
+  1:{f:x=>x*x-5*x+6,x0:-4,x1:6,y0:-3,y1:16,name:'f',start:0,wrong:[-2,-3],targets:[2,3],
+     title:'Ex. 1 · Tes solutions sur la courbe',lead:'Résoudre f(x) = 0, c\'est trouver où la courbe coupe l\'axe. Tes réponses sont en rouge.',
+     ask:'Glisse le curseur bleu sur la courbe jusqu\'aux points où f(x) = 0.',
+     done:'<div class="eq">x² − 5x + 6 = (x − 2)(x − 3)</div>Les solutions sont x = 2 et x = 3. Ton erreur : le signe dans (x − 2)(x − 3).',xp:'+50 XP · badge « Chasseur de signe »'},
+  2:{f:x=>x*x-4*x+1,x0:-4,x1:7,y0:-5,y1:34,name:'g',start:5,wrong:[-2],targets:[2],min:true,
+     title:'Ex. 2 · Ton minimum sur la courbe',lead:'En x = −2, g vaut 13 : c\'est loin d\'être le point le plus bas.',
+     ask:'Glisse le curseur jusqu\'au point le plus bas de la courbe.',
+     done:'<div class="eq">x = −b / 2a = 4 / 2 = 2,  g(2) = −3</div>Le sommet est en x = 2. Ton erreur : le signe de −b.',xp:'+40 XP · ajouté à ton carnet d\'erreurs'}
+};
+function setPanel(t,p){$('pt').textContent=t;$('pp').textContent=p}
+function button(label,fn,cls){pbtn.hidden=!label;pbtn.textContent=label||'';pbtn.className='btn sm'+(cls?' '+cls:'');pbtn.onclick=fn}
+document.querySelectorAll('button.mk').forEach(b=>b.addEventListener('click',()=>{
+  const P=$('panel');if(b.classList.contains('on')&&!P.hidden){P.hidden=true;b.classList.remove('on');stopFn&&stopFn();return}
+  document.querySelectorAll('button.mk').forEach(x=>x.classList.toggle('on',x===b));b.closest('.ex').after(P);P.hidden=false;open(+b.dataset.e)}));
 
-function setProg(){document.querySelectorAll('.prog i').forEach((e,i)=>e.style.setProperty('--w',i<step?'100%':i===step?'35%':'0%'))}
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
-function gain(n){const e=$('xp'),a=xp,b=xp+n;xp=b;toast('+'+n+' XP');const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/700);e.textContent=Math.round(a+(b-a)*k);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-function go(n){step=n;document.querySelectorAll('.step').forEach((s,i)=>s.classList.toggle('on',i===n));setProg();window.scrollTo({top:0,behavior:'smooth'});ui();if(n===1)sim1.reset();if(n===2)sim2.reset()}
-function ui(){
-  back.style.display=step===3?'':'none';act.disabled=false;act.className='btn main';
-  if(step===0)act.textContent=snapped?'Lancer ma formule':'Prendre la photo';
-  if(step===1)act.textContent=ran1?'Corrige-la au lance-pierre':'Lancer la fusée';
-  if(step===2){act.textContent='Tirer';}
-  if(step===3){act.textContent='Leçon suivante';act.className='btn main go'}
+function open(k){
+  stopFn&&stopFn();const E=EX[k];$('empty').hidden=true;gr.removeAttribute('hidden');
+  let x=E.start,drag=false,found=solved[k]?[...E.targets]:[];
+  const m={l:40,r:16,t:16,b:30};
+  function draw(){const W=gr.clientWidth,H=gr.clientHeight;if(!W)return;
+    const X=v=>m.l+(v-E.x0)/(E.x1-E.x0)*(W-m.l-m.r),Y=v=>m.t+(E.y1-v)/(E.y1-E.y0)*(H-m.t-m.b);
+    let g='<rect width="'+W+'" height="'+H+'" fill="#f8faff"/>';
+    for(let v=Math.ceil(E.x0);v<=E.x1;v++)g+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#e7eaf4"/>'+(v%2===0?'<text x="'+X(v)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#585b68">'+fr(v,0)+'</text>':'');
+    for(let v=0;v<=E.y1;v+=10)g+='<text x="'+(m.l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="#585b68">'+v+'</text>';
+    g+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#16161d" stroke-width="1.5"/><line x1="'+X(0)+'" x2="'+X(0)+'" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#16161d" stroke-width="1.5"/>';
+    let d='';for(let i=0;i<=200;i++){const v=E.x0+(E.x1-E.x0)*i/200,y=E.f(v);if(y>E.y1+3)continue;d+=(d?'L':'M')+X(v).toFixed(1)+' '+Y(y).toFixed(1)}
+    g+='<path d="'+d+'" fill="none" stroke="#3355ff" stroke-width="3.5" stroke-linecap="round"/>';
+    E.wrong.forEach((w,i)=>{const y=E.min?E.f(w):0;g+='<circle cx="'+X(w)+'" cy="'+Y(y)+'" r="7" fill="#ff5b4a"/>'+(i?'':'<text x="'+(X(w)+10)+'" y="'+(Y(y)-10)+'" font-size="13" fill="#b8321f" style="paint-order:stroke;stroke:#f8faff;stroke-width:4px">'+(E.wrong.length>1?'tes réponses':'ta réponse')+'</text>')});
+    found.forEach(w=>{g+='<circle cx="'+X(w)+'" cy="'+Y(E.f(w))+'" r="9" fill="#19b36b" stroke="#fff" stroke-width="3"/>'});
+    const cx=X(x),cy=Y(E.f(x));
+    g+='<line x1="'+cx+'" x2="'+cx+'" y1="'+cy+'" y2="'+Y(0)+'" stroke="#3355ff" stroke-dasharray="4 4"/>';
+    g+='<circle cx="'+cx+'" cy="'+cy+'" r="13" fill="#3355ff" stroke="#fff" stroke-width="4" style="cursor:ew-resize"/>';
+    gr.setAttribute('viewBox','0 0 '+W+' '+H);gr.innerHTML=g;
+    hud.innerHTML='<span>x<b>'+fr(x,2)+'</b></span><span>'+E.name+'(x)<b>'+fr(E.f(x),2)+'</b></span>';
+  }
+  const toX=e=>{const r=gr.getBoundingClientRect();return E.x0+(e.clientX-r.left-m.l)/(r.width-m.l-m.r)*(E.x1-E.x0)};
+  function setX(v){x=Math.max(E.x0,Math.min(E.x1,v));E.targets.forEach(t=>{if(Math.abs(x-t)<.12){x=t;if(!found.includes(t)){found.push(t);check()}}});draw()}
+  function check(){if(found.length===E.targets.length){solved[k]=true;mark(k);win()}else msg.textContent='Une de trouvée ! Il en reste '+(E.targets.length-found.length)+'.'}
+  function win(){msg.innerHTML='<div class="found">'+E.done+'</div>';setPanel('Trouvé !',E.xp);const o=k===1?2:1;button(solved[o]?'':'Erreur suivante',solved[o]?null:()=>document.querySelector('button.mk[data-e="'+o+'"]').click(),'go')}
+  const down=e=>{drag=true;gr.setPointerCapture(e.pointerId);setX(toX(e))};
+  const mv=e=>{if(drag)setX(toX(e))};
+  const up=()=>{drag=false};
+  const key=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setX(x+(e.key==='ArrowLeft'?-.1:.1))}};
+  gr.tabIndex=0;gr.addEventListener('pointerdown',down);gr.addEventListener('pointermove',mv);gr.addEventListener('pointerup',up);gr.addEventListener('keydown',key);
+  const ro=new ResizeObserver(draw);ro.observe(gr);
+  setPanel(E.title,E.lead);msg.textContent=E.ask;button('',null);if(solved[k])win();
+  stopFn=()=>{ro.disconnect();gr.removeEventListener('pointerdown',down);gr.removeEventListener('pointermove',mv);gr.removeEventListener('pointerup',up);gr.removeEventListener('keydown',key)};
 }
-
-/* ---------- SNAP ---------- */
-function snap(){
-  act.disabled=true;$('flash').classList.add('on');
-  setTimeout(()=>{$('scan').classList.add('on')},300);
-  setTimeout(()=>{$('ans').classList.add('found');$('read').classList.add('on');snapped=true;gain(10);ui()},1700);
-}
-$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=$('upimg');im.src=r.result;im.style.display='block';$('paper').style.visibility='hidden';snapped=false;$('read').classList.remove('on');$('scan').classList.remove('on');$('flash').classList.remove('on');ui()};r.readAsDataURL(f)});
-
-/* ---------- WORLD RENDERER ---------- */
-function World(cv){
-  const ctx=cv.getContext('2d');let W=0,H=0,dpr=1;
-  const w={cv,ctx,x0:-4,x1:46,yb:-4,camY:-4,s:10,parts:[],tunnel:[]};
-  const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;w.draw&&w.draw()});ro.observe(cv);
-  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-  const pebbles=Array.from({length:90},()=>[rnd()*54-6,-rnd()*40,0.15+rnd()*0.35]);
-  const clouds=[[6,18,1],[24,22,.8],[36,15,1.2]];
-  w.px=x=>(x-w.x0)*w.s;w.py=y=>H-(y-w.camY)*w.s;
-  w.base=()=>{
-    w.s=W/(w.x1-w.x0);ctx.setTransform(dpr,0,0,dpr,0,0);
-    const g0=w.py(0),sky=ctx.createLinearGradient(0,0,0,Math.max(1,g0));sky.addColorStop(0,'#9fd0ff');sky.addColorStop(1,'#e8f5ff');
-    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(W-60,w.py(24),26,0,7);ctx.fill();
-    ctx.fillStyle='#ffffffd9';clouds.forEach(([x,y,k])=>{const X=w.px(x),Y=w.py(y),r=w.s*1.4*k;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.arc(X+r,Y+r*.2,r*.8,0,7);ctx.arc(X-r,Y+r*.25,r*.7,0,7);ctx.fill()});
-    // hills
-    ctx.fillStyle='#bfe6c4';ctx.beginPath();ctx.moveTo(0,g0);for(let x=0;x<=W;x+=10)ctx.lineTo(x,g0-18-14*Math.sin(x/90));ctx.lineTo(W,g0);ctx.fill();
-    // strata
-    const L=[[0,'#6bcf7a'],[-0.7,'#c98b52'],[-6,'#b2733f'],[-14,'#93582f'],[-24,'#6e4024'],[-34,'#4f2e1b']];
-    L.forEach(([y,c],i)=>{const top=w.py(y),bot=H+5;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,top);for(let x=0;x<=W;x+=12)ctx.lineTo(x,top+(i>1?3*Math.sin(x/40+i):0));ctx.lineTo(W,bot);ctx.lineTo(0,bot);ctx.fill()});
-    ctx.fillStyle='#00000026';pebbles.forEach(([x,y,r])=>{if(y<-1){ctx.beginPath();ctx.ellipse(w.px(x),w.py(y),r*w.s,r*w.s*.6,0,0,7);ctx.fill()}});
-    // tunnel
-    if(w.tunnel.length>1){ctx.strokeStyle='#2a170c';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=w.s*1.1;ctx.beginPath();w.tunnel.forEach(([x,y],i)=>i?ctx.lineTo(w.px(x),w.py(y)):ctx.moveTo(w.px(x),w.py(y)));ctx.stroke()}
-    // launch pad
-    ctx.fillStyle='#4a4f63';ctx.fillRect(w.px(-1.2),w.py(0)-4,w.s*2.4,6);
-    // target
-    const tx=w.px(TX-TW/2),tw=w.s*TW,ty=w.py(0);
-    ctx.fillStyle='#3355ff';ctx.fillRect(tx,ty-10,tw,10);ctx.fillStyle='#1f3bd1';ctx.fillRect(tx,ty-3,tw,3);
-    ctx.strokeStyle='#16161d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx+tw/2,ty-10);ctx.lineTo(tx+tw/2,ty-10-w.s*3.2);ctx.stroke();
-    ctx.fillStyle='#ff5b4a';ctx.beginPath();ctx.moveTo(tx+tw/2,ty-10-w.s*3.2);ctx.lineTo(tx+tw/2+w.s*1.6,ty-10-w.s*2.7);ctx.lineTo(tx+tw/2,ty-10-w.s*2.2);ctx.fill();
-  };
-  w.rocket=(x,y,ang)=>{
-    const L=Math.max(18,w.s*1.9);ctx.save();ctx.translate(w.px(x),w.py(y));ctx.rotate(-ang);
-    ctx.fillStyle='#3355ff';ctx.beginPath();ctx.moveTo(-L*.5,-L*.28);ctx.lineTo(-L*.2,-L*.12);ctx.lineTo(-L*.2,L*.12);ctx.lineTo(-L*.5,L*.28);ctx.fill();
-    ctx.fillStyle='#fff';ctx.strokeStyle='#16161d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-L*.5,-L*.14);ctx.lineTo(L*.2,-L*.14);ctx.quadraticCurveTo(L*.5,0,L*.2,L*.14);ctx.lineTo(-L*.5,L*.14);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle='#ff5b4a';ctx.beginPath();ctx.moveTo(L*.18,-L*.14);ctx.quadraticCurveTo(L*.5,0,L*.18,L*.14);ctx.fill();
-    ctx.fillStyle='#8fd3ff';ctx.beginPath();ctx.arc(-L*.05,0,L*.07,0,7);ctx.fill();
-    ctx.restore();
-  };
-  w.burst=(x,y,n,cols)=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*9;w.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+4,l:1,c:cols[i%cols.length],r:.15+Math.random()*.3})}};
-  w.stepParts=dt=>{w.parts.forEach(p=>{p.vy-=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.8});w.parts=w.parts.filter(p=>p.l>0);w.parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.c;ctx.fillRect(w.px(p.x),w.py(p.y),p.r*w.s,p.r*w.s);});ctx.globalAlpha=1};
-  return w;
-}
-
-/* ---------- STEP 2 : student's formula ---------- */
-const sim1=(()=>{
-  const w=World($('cv1'));let t=0,run=false,done=false,last=0,shake=0;
-  const vy=V0*Math.sin(AL),vx=V0*Math.cos(AL),tEnd=vy/G; // minimum of y = ½gt² − vy t
-  const ys=t=>.5*G*t*t-vy*t;
-  w.draw=()=>{const x=vx*t,y=ys(t);w.base();
-    if(!done){const c=w.ctx;c.setLineDash([4,8]);c.strokeStyle='#ffffffcc';c.lineWidth=2;c.font='600 13px Inter';c.fillStyle='#16161d';c.fillText('objectif',w.px(TX)-24,w.py(0)-w.s*3.6-10);c.setLineDash([])}
-    const a=Math.atan2(G*t-vy,vx);
-    w.ctx.save();if(shake>0)w.ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);w.rocket(x,y,a);w.ctx.restore();
-    w.stepParts(1/60);
-    $('t1').textContent=fr(t,2)+' s';$('y1').textContent=fr(y)+' m';
-  };
-  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
-    if(run){t=Math.min(tEnd,t+dt*.8);const x=vx*t,y=ys(t);
-      if(y<0){if(!w.tunnel.length)w.burst(x,0,30,['#6bcf7a','#c98b52','#7a4a2a']);w.tunnel.push([x,y]);if(Math.random()<.5)w.burst(x,y,2,['#93582f','#c98b52'])}
-      w.camY+=((Math.min(-4,y-8))-w.camY)*.08;
-      if(t>=tEnd){run=false;done=true;shake=10;w.burst(x,y,60,['#ff5b4a','#ffc531','#fff','#6e4024']);setTimeout(()=>{$('v1').classList.add('on');ran1=true;gain(10);ui()},700)}}
-    if(shake>0)shake*=.9;if(shake<.3)shake=0;
-    w.draw();if(run||w.parts.length||shake)requestAnimationFrame(frame);}
-  return{reset(){t=0;run=false;done=false;w.tunnel=[];w.parts=[];w.camY=-4;$('v1').classList.remove('on');requestAnimationFrame(()=>w.draw&&w.draw())},
-    launch(){if(run)return;t=0;w.tunnel=[];run=true;act.disabled=true;last=performance.now();requestAnimationFrame(frame)}};
-})();
-
-/* ---------- STEP 3 : slingshot ---------- */
-const sim2=(()=>{
-  const w=World($('cv2'));w.x0=-12;w.camY=-8;const rv=$('rv'),ra=$('ra');
-  let v=+rv.value,al=+ra.value*Math.PI/180,drag=null,fly=null,last=0,hit=false;
-  const path=(v,a)=>{const pts=[],T=2*v*Math.sin(a)/G;for(let i=0;i<=60;i++){const t=T*i/60;pts.push([v*Math.cos(a)*t,v*Math.sin(a)*t-.5*G*t*t])}return pts};
-  function sync(){$('hv').textContent=fr(v)+' m/s';$('ha').textContent=Math.round(al*180/Math.PI)+'°';$('ov').textContent=fr(v)+' m/s';$('oa').textContent=Math.round(al*180/Math.PI)+'°';rv.value=v;ra.value=Math.round(al*180/Math.PI);$('hn').textContent=tries+1}
-  w.draw=()=>{w.base();const c=w.ctx;
-    if(!fly){
-      if(drag){c.strokeStyle='#16161d';c.lineWidth=3;c.beginPath();c.moveTo(w.px(0),w.py(0.4));c.lineTo(drag.cx,drag.cy);c.stroke();c.fillStyle='#16161d';c.beginPath();c.arc(drag.cx,drag.cy,6,0,7);c.fill()}
-      c.fillStyle='#16161d';path(v,al).forEach(([x,y],i)=>{if(i%2===0&&i>0){c.globalAlpha=.85-i/90;c.beginPath();c.arc(w.px(x),w.py(y),3,0,7);c.fill()}});c.globalAlpha=1;
-      w.rocket(0,0.4,al);
-    }else{const t=fly.t,x=v*Math.cos(al)*t,y=Math.max(0,v*Math.sin(al)*t-.5*G*t*t);
-      c.strokeStyle='#3355ff88';c.lineWidth=3;c.setLineDash([2,6]);c.beginPath();for(let k=0;k<=t;k+=.05){const X=v*Math.cos(al)*k,Y=v*Math.sin(al)*k-.5*G*k*k;k?c.lineTo(w.px(X),w.py(Y)):c.moveTo(w.px(X),w.py(Y))}c.stroke();c.setLineDash([]);
-      w.rocket(x,y+.4,Math.atan2(v*Math.sin(al)-G*t,v*Math.cos(al)))}
-    if(!drag&&!fly&&tries===0){c.font='600 14px Inter';c.fillStyle='#16161d';c.fillText('← tire vers l\'arrière',w.px(1.5),w.py(-1.6))}
-    w.stepParts(1/60);sync();
-  };
-  const pt=e=>{const r=w.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-  w.cv.addEventListener('pointerdown',e=>{if(fly||step!==2)return;w.cv.setPointerCapture(e.pointerId);const[cx,cy]=pt(e);drag={cx,cy};move(e)});
-  w.cv.addEventListener('pointermove',e=>{if(drag)move(e)});
-  function move(e){const[cx,cy]=pt(e);drag={cx,cy};const dx=w.px(0)-cx,dy=cy-w.py(0.4);const d=Math.hypot(dx,dy);if(d<8){w.draw();return}
-    v=Math.max(5,Math.min(30,d/w.s*2.2));al=Math.max(10,Math.min(85,Math.atan2(dy,dx)*180/Math.PI))*Math.PI/180;w.draw()}
-  w.cv.addEventListener('pointerup',()=>{if(!drag)return;drag=null;shoot()});
-  w.cv.addEventListener('pointercancel',()=>{drag=null;w.draw()});
-  rv.addEventListener('input',()=>{v=+rv.value;w.draw()});ra.addEventListener('input',()=>{al=+ra.value*Math.PI/180;w.draw()});
-  function shoot(){if(fly)return;$('v2').classList.remove('on');act.disabled=true;fly={t:0};const T=2*v*Math.sin(al)/G;last=performance.now();
-    const f=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;fly.t=Math.min(T,fly.t+dt*1.1);w.draw();
-      if(fly.t<T)return requestAnimationFrame(f);
-      const X=v*Math.cos(al)*T;tries++;hit=Math.abs(X-TX)<=TW/2;
-      if(hit){w.burst(X,0.5,90,['#3355ff','#ff5b4a','#ffc531','#19b36b']);const k=()=>{w.draw();if(w.parts.length)requestAnimationFrame(k)};requestAnimationFrame(k);
-        $('v2').className='verdict good on';$('v2h').textContent='En plein dans la cible !';$('v2p').textContent='Atterrissage à '+fr(X)+' m. Regarde maintenant la formule qui décrit ton tir.';
-        const pts=tries===1?60:40;gain(pts);$('bxp').textContent='+'+(pts+20)+' XP pour cette leçon · erreur ajoutée à ton carnet de révision';
-        $('plug').textContent='avec ton tir : y(t) = '+fr(v)+' × sin('+Math.round(al*180/Math.PI)+'°) × t − 4,9 × t²';
-        act.disabled=false;act.textContent='Voir la correction';act.className='btn main go';
-      }else{w.burst(X,0.3,24,['#c98b52','#6bcf7a']);const k=()=>{w.draw();if(w.parts.length)requestAnimationFrame(k)};requestAnimationFrame(k);
-        $('v2').className='verdict bad on';$('v2h').textContent=X<TX?'Trop court':'Trop loin';
-        $('v2p').textContent='Atterrissage à '+fr(X)+' m, la plateforme est à '+TX+' m. '+(tries>=2?'Indice : la portée vaut v₀²·sin(2α)/g. À 45°, il faut environ 19,3 m/s.':'Ajuste la force ou l\'angle et retente.');
-        fly=null;act.disabled=false;ui()}
-    };requestAnimationFrame(f)}
-  return{reset(){fly=null;drag=null;hit=false;tries=0;w.parts=[];$('v2').className='verdict bad';requestAnimationFrame(()=>w.draw&&w.draw())},shoot,get hit(){return hit}};
-})();
-
-act.addEventListener('click',()=>{
-  if(step===0){snapped?go(1):snap()}
-  else if(step===1){ran1?go(2):sim1.launch()}
-  else if(step===2){sim2.hit?(gain(20),go(3)):sim2.shoot()}
-  else if(step===3){toast('Fin de la démo')}
-});
-back.addEventListener('click',()=>{snapped=false;ran1=false;$('read').classList.remove('on');$('ans').classList.remove('found');$('scan').classList.remove('on');$('flash').classList.remove('on');go(0)});
-setProg();ui();
+function mark(e){const b=document.querySelector('button.mk[data-e="'+e+'"]');b.classList.add('ok');const mg=b.closest('.ex').querySelector('.marg');mg.textContent='✓';mg.classList.add('okc')}
 }
 </script>
 </body>

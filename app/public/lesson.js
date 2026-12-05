@@ -30,7 +30,7 @@ function renderLesson(sec, blocN, fromScan) {
 function renderStep() {
   const bl = LESSONS[L.sec].blocs[L.bloc - 1], st = bl.steps[L.step];
   qs("#lprog").style.width = (L.step / bl.steps.length) * 100 + "%";
-  const kinds = { decouverte: "Découverte", exemple: "Exemple", cours: "Cours", exo: "Exercice" };
+  const kinds = { decouverte: "Découverte", exemple: "Exemple", cours: "Cours", drill: "Entraînement", exo: "Exercice" };
   L.solved = !st.quiz; L.onSolve = null;
   const box = qs("#lstep");
   box.innerHTML = `<article class="card step ${st.kind}">
@@ -44,7 +44,7 @@ function renderStep() {
       ${st.reveal ? revealHtml([st.reveal]) : ""}
       ${st.reveals ? revealHtml(st.reveals) : ""}
       ${st.html2 ? `<div class="sbody">${st.html2}</div>` : ""}
-      ${st.quiz ? `<div class="lquiz" ${st.kind === "decouverte" ? "hidden" : ""}></div>` : ""}
+      ${st.quiz || st.questions ? `<div class="lquiz" ${st.kind === "decouverte" ? "hidden" : ""}></div>` : ""}
       ${st.analogie ? `<div class="analogie" hidden><b>💡 Pour bien comprendre</b><p>${st.analogie}</p></div>` : ""}
     </article>
     <div class="lnav">
@@ -54,7 +54,8 @@ function renderStep() {
     </div>`;
   if (st.widget) plotWidget(qs(".widget", box), st.widget);
   box.querySelectorAll(".reveal").forEach((r) => (r.onclick = () => r.classList.add("open")));
-  if (st.quiz) lessonQuiz(qs(".lquiz", box), st.quiz, st.kind === "exo" ? 10 : 5);
+  if (st.questions) { L.solved = false; drillQuiz(qs(".lquiz", box), st); }
+  if (st.quiz) lessonQuiz(qs(".lquiz", box), st.quiz, st.kind === "exo" ? 10 : 5, `${L.sec}|${L.bloc}|${st.titre}|${st.quiz.q}`, st.kind === "exo" ? formulaPieces(bl) : null);
   if (st.kind === "decouverte") wireDiscovery(box, st);
   qs("#next").disabled = !L.solved;
   qs("#next").onclick = nextStep;
@@ -72,6 +73,7 @@ function wireDiscovery(box, st) {
   more.onclick = show;
   if (!rows.length) show();
   L.onSolve = () => { const a = qs(".analogie", box); if (a) { a.hidden = false; a.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+  if (L.solved) { while (rows.length) show(); qs(".analogie", box) && (qs(".analogie", box).hidden = false); }
 }
 function revealHtml(list) {
   return `<div class="reveals">${list.map((r) => `<button class="reveal"><span>${esc(r.label)}</span><em>${r.html}</em></button>`).join("")}</div>`;
@@ -94,21 +96,74 @@ function nextStep() {
   document.querySelectorAll(".bloc")[L.bloc - 1].classList.add("done");
 }
 
-function lessonQuiz(box, q, xp) {
+// Morceaux de formule du cours du bloc, révélés un à un sur l'exercice final.
+function formulaPieces(bl) {
+  const d = document.createElement("div");
+  d.innerHTML = bl.steps.filter((s) => s.kind === "cours").map((s) => s.html || "").join("");
+  const f = [...d.querySelectorAll(".f")].map((e) => e.textContent.trim()).filter(Boolean);
+  for (const st of bl.steps) if (st.kind === "cours") for (const r of st.reveals || (st.reveal ? [st.reveal] : [])) {
+    const t = document.createElement("div"); t.innerHTML = r.html; f.push(`${r.label.replace(/\s*\?$/, "")} : ${t.textContent.trim()}`);
+  }
+  return f.length ? f.slice(0, 4) : [...d.querySelectorAll(".def")].map((e) => e.textContent.trim()).slice(0, 2);
+}
+const AIDE = {
+  nombre: "Écris un nombre : 3, -1/2, 0,25… Tu peux aussi écrire pi, √3 ou sqrt(3).",
+  expr: "Écris une expression en x, par exemple 2x + 1, x^2 (puissance), exp(x), ln(x), sin(x), √x.",
+  primitive: "Écris une primitive en x (pas besoin du + C), par exemple x^3/3 ou ln(x).",
+  choix: "Clique sur la bonne réponse.",
+};
+function xpDone(key) { return !!(Store.s.lq || {})[key]; }
+function xpOnce(key, xp, why) {
+  Store.s.lq = Store.s.lq || {};
+  if (Store.s.lq[key]) return false;
+  Store.s.lq[key] = 1; Store.addXP(xp, why); return true;
+}
+
+// Série de questions d'application, une à la fois.
+function drillQuiz(box, st) {
+  let i = 0;
+  if (st.questions.every((q) => xpDone(`${L.sec}|${L.bloc}|drill|${q.q}`))) L.solved = true;
+  const run = () => {
+    if (i >= st.questions.length) {
+      box.innerHTML = `<p class="drilldone">🏁 <b>Série terminée !</b> Tu as la formule en tête, place à l'exercice.</p>`;
+      L.solved = true; qs("#next").disabled = false; return;
+    }
+    box.innerHTML = `<div class="dots">${st.questions.map((_, k) => `<i class="${k < i ? "ok" : k === i ? "on" : ""}"></i>`).join("")}<span>Question ${i + 1}/${st.questions.length}</span></div><div class="dq"></div>`;
+    const q = st.questions[i];
+    lessonQuiz(qs(".dq", box), q, 2, `${L.sec}|${L.bloc}|drill|${q.q}`, null, () => { i++; setTimeout(run, 700); });
+  };
+  run();
+}
+
+function lessonQuiz(box, q, xp, key, pieces, onOk) {
+  const already = key && xpDone(key);
+  let gain = xp, shown = 0;
   const body = q.type === "choix"
     ? `<div class="choices">${q.choix.map((c, k) => `<button class="chip" data-k="${k}">${esc(c)}</button>`).join("")}</div>`
     : `<form class="fix">${q.pre ? `<span>${esc(q.pre)}</span>` : ""}<input placeholder="ta réponse" autocomplete="off" inputmode="text"><button class="btn">Vérifier</button></form>`;
-  box.innerHTML = `<p class="qq"><b>${esc(q.q)}</b> <span class="tag soft">+${xp} XP</span></p>${body}<p class="msg"></p>`;
+  const tag = () => (already ? "déjà gagné" : `+${gain} XP`);
+  box.innerHTML = `<p class="qq"><b>${esc(q.q)}</b> <span class="tag soft xpt">${tag()}</span></p>
+    <p class="aide">${esc(q.aide || AIDE[q.type] || "")}</p>${body}<p class="msg"></p>
+    ${pieces && pieces.length ? `<div class="help"><button class="btn ghost small" type="button">💡 Je bloque : montre-moi la formule (−3 XP)</button><ol></ol></div>` : ""}`;
   const msg = qs(".msg", box);
+  if (already && !onOk) { L.solved = true; msg.innerHTML = "✓ Déjà réussi : tu peux continuer ou t'entraîner encore."; }
+  const help = qs(".help button", box);
+  if (help) help.onclick = () => {
+    qs(".help ol", box).insertAdjacentHTML("beforeend", `<li>${esc(pieces[shown])}</li>`);
+    shown++; gain = Math.max(1, gain - 3); qs(".xpt", box).textContent = tag();
+    if (shown >= pieces.length) help.hidden = true;
+    else help.textContent = "💡 Encore un morceau (−3 XP)";
+  };
   let tries = 0;
   const answer = (val, el) => {
     if (checkQuiz(q, val)) {
       msg.innerHTML = "✅ <b>Juste !</b>";
       box.classList.add("ok");
-      box.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
+      box.querySelectorAll("button, input").forEach((b) => { b.disabled = true; b.classList.remove("bad"); });
+      if (key) xpOnce(key, gain, "bonne réponse");
+      if (onOk) return onOk();
       L.solved = true; qs("#next").disabled = false;
       if (L.onSolve) L.onSolve();
-      Store.addXP(xp, "bonne réponse");
     } else {
       tries++;
       msg.innerHTML = tries >= 2 && q.hint ? `Pas encore. 💡 <b>Indice :</b> ${esc(q.hint)}` : "Pas encore, réessaie.";
@@ -147,8 +202,20 @@ function plotWidget(box, w) {
     g.strokeStyle = "#d9d6e8"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.stroke();
     if (a < 0 && b > 0) { g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), H); g.stroke(); }
-    g.fillStyle = "#8a8fa3"; g.font = "11px system-ui";
-    g.fillText(fr(a), 4, Y(0) - 4); g.fillText(fr(b), W - 30, Y(0) - 4);
+    // quadrillage semi-transparent + graduations
+    const nice = (r) => { const t = r / 8, m = 10 ** Math.floor(Math.log10(t)), u = t / m; return (u < 1.5 ? 1 : u < 3.5 ? 2 : u < 7.5 ? 5 : 10) * m; };
+    const sx = nice(b - a), sy = nice(hi - lo), lab = (v) => fr(Math.round(v * 1e6) / 1e6);
+    const ay = Math.min(H - 4, Math.max(12, Y(0) + 13)), ax = Math.min(W - 24, Math.max(4, X(0) + 4));
+    g.font = "12px system-ui"; g.lineWidth = 1;
+    for (let v = Math.ceil(a / sx) * sx; v <= b + 1e-9; v += sx) {
+      g.strokeStyle = "rgba(108,74,216,0.14)"; g.beginPath(); g.moveTo(X(v), 0); g.lineTo(X(v), H); g.stroke();
+      if (Math.abs(v) > 1e-9) { g.fillStyle = "#6f7488"; g.fillText(lab(v), X(v) + 3, ay); }
+    }
+    for (let v = Math.ceil(lo / sy) * sy; v <= hi + 1e-9; v += sy) {
+      g.strokeStyle = "rgba(108,74,216,0.14)"; g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(W, Y(v)); g.stroke();
+      if (Math.abs(v) > 1e-9) { g.fillStyle = "#6f7488"; g.fillText(lab(v), ax, Y(v) - 3); }
+    }
+    if (a <= 0 && b >= 0 && lo <= 0 && hi >= 0) { g.fillStyle = "#8a8fa3"; g.fillText("0", X(0) + 3, Y(0) + 13); }
     const curves = w.curves(p, cx);
     for (const c of curves) {
       g.strokeStyle = c.color; g.lineWidth = c.width || 2.5; g.setLineDash(c.dash || []); g.beginPath();

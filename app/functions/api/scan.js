@@ -25,10 +25,18 @@ Pour chaque problème trouvé :
 - exercice : ex. "Exercice 2".
 - enonce : la question, recopiée brièvement.
 - reponse_eleve : ce que l'élève a écrit (vide si non fait).
+- visu : le type de visualisation qui colle à l'exercice :
+  "fonction" si la réponse attendue est une fonction de x (dérivée, primitive, DL, expression de f…) ;
+  "equation" si on demande de résoudre une équation ou une inéquation en x ;
+  "valeur" si la réponse attendue est un nombre (limite, intégrale, image, calcul…) ;
+  "aucun" sinon.
+- Si visu = "equation" : gauche et droite = les deux membres de l'équation (syntaxe math.js en x, ex. "x^2 - 4*x" et "1"),
+  solutions = toutes les solutions réelles exactes en décimal (ex. [-0.2360679, 4.2360679]), solutions_eleve = les valeurs trouvées par l'élève (ex. [1, 5]).
+- Si visu = "valeur" : valeur_correcte = le bon nombre en syntaxe math.js (ex. "1/2", "pi/4"), valeur_eleve = celui de l'élève.
 - expr_eleve : la fonction de l'élève, en syntaxe math.js avec la variable x ("*" explicite, "^" pour les puissances, exp(), log() pour ln, sqrt()). null si non fait ou si ce n'est pas une fonction de x.
 - expr_correcte : la bonne fonction, même syntaxe. null si la réponse n'est pas une fonction de x.
 - points_cles : 1 à 3 points (x, y) tirés de l'énoncé ou de la bonne réponse, qui montrent que la réponse de l'élève est fausse. label court (ex. "A(0;3)", "racine", "pente en 0").
-- domaine : [xmin, xmax] où tracer les courbes pour bien voir l'erreur.
+- domaine : [xmin, xmax] où tracer les courbes pour bien voir l'erreur (pour une équation : englobe les solutions et celles de l'élève).
 - pourquoi_faux : 1 à 2 phrases, tutoiement, qui expliquent pourquoi c'est faux SANS donner la bonne réponse.
 - indice : 1 phrase pour aider l'élève à se corriger, sans donner la réponse.
 - pourquoi_juste : 1 à 2 phrases qui expliquent la bonne réponse (montrées seulement quand l'élève a trouvé).
@@ -55,6 +63,13 @@ const SCHEMA = {
           exercice: str,
           enonce: str,
           reponse_eleve: str,
+          visu: { type: "STRING", enum: ["fonction", "equation", "valeur", "aucun"] },
+          gauche: { type: "STRING", nullable: true },
+          droite: { type: "STRING", nullable: true },
+          solutions: { type: "ARRAY", items: num },
+          solutions_eleve: { type: "ARRAY", items: num },
+          valeur_correcte: { type: "STRING", nullable: true },
+          valeur_eleve: { type: "STRING", nullable: true },
           expr_eleve: { type: "STRING", nullable: true },
           expr_correcte: { type: "STRING", nullable: true },
           points_cles: {
@@ -70,21 +85,25 @@ const SCHEMA = {
           cours: { type: "STRING", enum: COURS },
           bloc: { type: "INTEGER" },
         },
-        required: ["bbox", "type", "exercice", "enonce", "pourquoi_faux", "indice", "pourquoi_juste", "cours"],
+        required: ["bbox", "type", "visu", "exercice", "enonce", "pourquoi_faux", "indice", "pourquoi_juste", "cours"],
       },
     },
   },
   required: ["erreurs"],
 };
 
-async function callGemini(model, key, image, mime) {
+async function callGemini(model, key, image, mime, thinking) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   return fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ inline_data: { mime_type: mime, data: image } }, { text: PROMPT }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.2 },
+      generationConfig: {
+        responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.2,
+        // Raisonnement réduit : beaucoup plus rapide pour la démo.
+        ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}),
+      },
     }),
   });
 }
@@ -102,8 +121,10 @@ export async function onRequestPost({ request, env }) {
   // Modèle configurable ; repli sur l'alias "latest" si le modèle épinglé n'existe pas.
   const models = [env.GEMINI_MODEL || "gemini-3.6-flash", "gemini-flash-latest"];
   let res;
+  const thinking = env.GEMINI_THINKING === "off" ? null : env.GEMINI_THINKING || "low";
   for (const m of models) {
-    res = await callGemini(m, env.GEMINI_API_KEY, image, mime);
+    res = await callGemini(m, env.GEMINI_API_KEY, image, mime, thinking);
+    if (res.status === 400 && thinking) res = await callGemini(m, env.GEMINI_API_KEY, image, mime, null); // modèle sans thinkingLevel
     if (res.status !== 404) break;
   }
   if (!res.ok) return json({ error: `Gemini ${res.status}`, detail: (await res.text()).slice(0, 500) }, 502);

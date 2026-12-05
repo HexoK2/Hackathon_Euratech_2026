@@ -50,7 +50,7 @@ async function sha256(buf) {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 // Réduit l'image avant envoi (moins de tokens, plus rapide).
-function downscale(url, max = 1600) {
+function downscale(url, max = 1280) {
   return new Promise((ok, ko) => {
     const im = new Image();
     im.onload = () => {
@@ -58,7 +58,7 @@ function downscale(url, max = 1600) {
       const c = document.createElement("canvas");
       c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      ok(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+      ok(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
     };
     im.onerror = ko;
     im.src = url;
@@ -73,6 +73,8 @@ async function scanFile(file) {
     const key = "scan:" + (await sha256(await file.arrayBuffer()));
     let data = JSON.parse(localStorage.getItem(key) || "null");   // cache : 1 appel par copie
     if (!data) {
+      const t0 = Date.now(), steps = ["L'IA lit ta copie", "Elle repère les réponses", "Elle vérifie chaque calcul", "Elle prépare les graphiques"];
+      tick = setInterval(() => { const t = (Date.now() - t0) / 1000; $("#status").textContent = `${steps[Math.min(steps.length - 1, Math.floor(t / 4))]}… ${Math.round(t)} s`; }, 500);
       const res = await fetch("/api/scan", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -89,9 +91,11 @@ async function scanFile(file) {
     $("#err").hidden = false;
     $("#err").textContent = "Impossible de lire la copie (" + e.message + "). Tu peux essayer la démo.";
   } finally {
+    clearInterval(tick);
     $("#scanbar").classList.remove("on");
   }
 }
+let tick = null;
 
 async function runDemo() {
   showCopy("demo/copie.svg", "Lecture de ta copie…");
@@ -200,7 +204,8 @@ function renderPop() {
     why.innerHTML = `<b>Pourquoi c'est faux :</b> ${esc(e.pourquoi_faux)}`;
     act.innerHTML = `
       <p class="hint"><button class="btn ghost" style="min-height:32px;padding:4px 10px;font-size:13px">Un indice ?</button></p>
-      <form class="fix"><span>${esc(fnName(e))}</span><input placeholder="ta correction, ex. 2x + 1" autocomplete="off"><button class="btn">Vérifier</button></form>
+      <form class="fix"><span>${esc(visu(e) === "equation" ? "x =" : visu(e) === "valeur" ? "=" : fnName(e))}</span><input placeholder="${visu(e) === "equation" ? "tes solutions, ex. 2 + √5 ; 2 − √5" : visu(e) === "valeur" ? "ta valeur, ex. 1/2" : "ta correction, ex. 2x + 1"}" autocomplete="off"><button class="btn">Vérifier</button></form>
+      <p class="aide">${visu(e) === "equation" ? "Sépare les solutions par « ; ». Tu peux écrire √, ±, pi. Aucune solution : écris « aucune »." : visu(e) === "valeur" ? "Un nombre : 3, -1/2, pi/4, √2…" : "Une expression en x : 2x + 1, x^2, exp(x), ln(x)…"}</p>
       <p class="msg"></p>`;
     const hint = act.querySelector(".hint");
     hint.querySelector("button").onclick = () => (hint.textContent = "💡 " + e.indice);
@@ -211,6 +216,8 @@ function renderPop() {
 
 function check(input, msg) {
   const e = errors[openIdx], s = state[openIdx];
+  if (visu(e) === "equation") return checkEquation(input, msg);
+  if (visu(e) === "valeur") return checkValue(input, msg);
   const f = compile(input.value);
   if (!f) { msg.textContent = "Je n'arrive pas à lire ta formule. Exemple : 2x + 3, x^2 - 1"; bad(input); return; }
   if (/d[ée]velopp/i.test(e.enonce || "") && /\(\s*x/.test(input.value.replace(/^[^=]*=/, ""))) {
@@ -219,12 +226,8 @@ function check(input, msg) {
   const good = compile(e.expr_correcte);
   const dom = domain(e);
   const ok = good ? sameFunction(f, good, dom) : passesPoints(f, e.points_cles || []);
-  if (ok) {
-    s.solved = true;
-    Store.s.fixed++; Store.addXP(20, "erreur corrigée par toi");
-    updateScore();
-    renderPop();
-  } else {
+  if (ok) solved(s);
+  else {
     s.tries.push(input.value);
     const miss = (e.points_cles || []).find((p) => Math.abs(f(p.x) - p.y) > 1e-6 * (1 + Math.abs(p.y)));
     if (miss) cursorX = miss.x;   // curseur sur le point que l'essai rate
@@ -232,6 +235,51 @@ function check(input, msg) {
     bad(input);
     drawGraph();
   }
+}
+function solved(s) { s.solved = true; Store.s.fixed++; Store.addXP(20, "erreur corrigée par toi"); updateScore(); renderPop(); }
+function visu(e) {
+  if (e.visu === "equation" && compile(e.gauche) && compile(e.droite)) return "equation";
+  if (e.visu === "valeur" && e.valeur_correcte != null) return "valeur";
+  return "fonction";
+}
+const evalNum = (t) => { const v = math.evaluate(normalize(t)); return typeof v === "number" ? v : NaN; };
+// "2 ± √5", "1 ; 3", "S = {1 ; 3}", "x = 1 ou x = 3" -> [nombres]
+function parseSolutions(txt) {
+  const t = String(txt).replace(/S\s*=/i, "").replace(/[{}]/g, "").trim();
+  if (/^(aucune|pas de solution|∅|\{\s*\})/i.test(t)) return [];
+  const out = [];
+  for (let part of t.split(/;|\bou\b|\bet\b|\|/)) {
+    part = part.replace(/^\s*x\s*[=₁₂12]*\s*=?/, "").trim();
+    if (!part) continue;
+    if (part.includes("±")) { out.push(evalNum(part.replace("±", "+")), evalNum(part.replace("±", "-"))); continue; }
+    out.push(evalNum(part));
+  }
+  return out;
+}
+function checkEquation(input, msg) {
+  const e = errors[openIdx], s = state[openIdx], G = compile(e.gauche), D = compile(e.droite);
+  let vals;
+  try { vals = parseSolutions(input.value); } catch { vals = [NaN]; }
+  if (vals.some((v) => !Number.isFinite(v))) { msg.textContent = "Je n'arrive pas à lire une de tes valeurs. Exemple : 2 + √5 ; 2 − √5"; bad(input); return; }
+  const sols = (e.solutions || []).map(Number).filter(Number.isFinite);
+  const isSol = (v) => Math.abs(G(v) - D(v)) <= 1e-6 * (1 + Math.abs(G(v)) + Math.abs(D(v)));
+  const wrong = vals.find((v) => !isSol(v));
+  const uniq = vals.filter((v, k) => vals.findIndex((w) => Math.abs(w - v) < 1e-6) === k);
+  s.tries.push(input.value); s.vals = vals;
+  if (wrong === undefined && uniq.length === sols.length && sols.every((r) => uniq.some((v) => Math.abs(v - r) < 1e-4))) return solved(s);
+  if (wrong !== undefined) { cursorX = wrong; msg.textContent = `En x = ${fr(wrong)}, les deux membres ne sont pas égaux : regarde l'écart rouge sur le graphique.`; }
+  else msg.textContent = uniq.length < sols.length ? "Tes valeurs sont justes, mais il en manque : regarde tous les endroits où les deux courbes se croisent." : "Il y a une valeur en trop.";
+  bad(input); drawGraph();
+}
+function checkValue(input, msg) {
+  const e = errors[openIdx], s = state[openIdx];
+  let v, good;
+  try { v = evalNum(input.value); good = evalNum(e.valeur_correcte); } catch { v = NaN; }
+  if (!Number.isFinite(v)) { msg.textContent = "Je n'arrive pas à lire ta valeur. Exemple : 1/2, pi/4, √2"; bad(input); return; }
+  if (Math.abs(v - good) <= 1e-6 * (1 + Math.abs(good))) return solved(s);
+  s.tries.push(input.value);
+  msg.textContent = "Pas encore. Reprends le calcul étape par étape.";
+  bad(input); drawGraph();
 }
 function bad(input) { input.classList.remove("bad"); void input.offsetWidth; input.classList.add("bad"); }
 
@@ -259,13 +307,87 @@ document.addEventListener("pointerdown", (ev) => {
 let cursorX = null;
 function domain(e) {
   const d = (e.domaine || []).map(Number);
-  return d.length === 2 && d[0] < d[1] ? d : [-5, 5];
+  let [a, b] = d.length === 2 && d[0] < d[1] ? d : [-5, 5];
+  // la fenêtre englobe toujours les points utiles (points clés, solutions)
+  const xs = [...(e.points_cles || []).map((p) => +p.x), ...(e.solutions || []).map(Number), ...(e.solutions_eleve || []).map(Number)].filter(Number.isFinite);
+  if (xs.length) {
+    const m = Math.min(...xs), M = Math.max(...xs), pad = Math.max(1, (M - m) * 0.35);
+    a = Math.min(a, m - pad); b = Math.max(b, M + pad);
+    if (b - a > 8 * Math.max(2, M - m + 2 * pad)) { a = m - pad; b = M + pad; }
+  }
+  return [a, b];
+}
+
+/* ---------- Équation : on trace les deux membres, les solutions sont les croisements ---------- */
+function drawEquation(cv, e, s) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const G = compile(e.gauche), D = compile(e.droite);
+  const sols = (e.solutions || []).map(Number).filter(Number.isFinite);
+  const studentVals = (s.vals || (e.solutions_eleve || []).map(Number)).filter(Number.isFinite);
+  const [a, b] = domain({ ...e, solutions_eleve: studentVals });
+  if (cursorX === null || cursorX < a || cursorX > b) cursorX = studentVals[0] ?? (a + b) / 2;
+  const ys = [];
+  for (let k = 0; k <= 80; k++) { const x = a + ((b - a) * k) / 80; for (const f of [G, D]) { const y = f(x); if (Number.isFinite(y)) ys.push(y); } }
+  ys.sort((p, q) => p - q);
+  let lo = ys[Math.floor(ys.length * 0.03)], hi = ys[Math.ceil(ys.length * 0.97) - 1];
+  if (!(hi - lo >= 1)) { hi = (hi || 0) + 1; lo = (lo || 0) - 1; }
+  const pad = (hi - lo) * 0.15; lo -= pad; hi += pad;
+  const X = (x) => ((x - a) / (b - a)) * W, Y = (y) => H - ((y - lo) / (hi - lo)) * H;
+  g.clearRect(0, 0, W, H);
+  g.font = "11px system-ui"; g.fillStyle = "#8a8fa3"; g.lineWidth = 1;
+  const step = (r) => { const p = 10 ** Math.floor(Math.log10(r / 5)); return [1, 2, 5, 10].map((m) => m * p).find((v) => r / v <= 8); };
+  const sx = step(b - a), sy = step(hi - lo);
+  g.strokeStyle = "#e3e5ee";
+  for (let x = Math.ceil(a / sx) * sx; x <= b; x += sx) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); g.fillText(fr(x), X(x) + 2, H - 4); }
+  for (let y = Math.ceil(lo / sy) * sy; y <= hi; y += sy) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); g.fillText(fr(y), 4, Y(y) - 3); }
+  g.strokeStyle = "#9aa0b5"; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.stroke();
+  if (a < 0 && b > 0) { g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), H); g.stroke(); }
+  const curve = (f, color, width, dash = []) => {
+    g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash); g.beginPath(); let pen = false;
+    for (let k = 0; k <= 300; k++) { const x = a + ((b - a) * k) / 300, y = f(x); if (!Number.isFinite(y) || y < lo - (hi - lo) * 3 || y > hi + (hi - lo) * 3) { pen = false; continue; } pen ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); pen = true; }
+    g.stroke(); g.setLineDash([]);
+  };
+  curve(D, "#3355ff", 2.5, [7, 5]);
+  curve(G, "#6c4ad8", 3);
+  const dot = (x, y, c, r = 6) => { g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fill(); };
+  if (s.solved) for (const r of sols) { dot(r, G(r), "#19b36b", 7); g.fillStyle = "#19b36b"; g.font = "600 12px system-ui"; g.fillText("x = " + fr(r), X(r) + 8, Y(G(r)) - 8); }
+  else for (const v of studentVals) { // valeurs de l'élève : l'écart entre les deux membres en rouge
+    const gy = G(v), dy = D(v); if (!Number.isFinite(gy) || !Number.isFinite(dy)) continue;
+    g.strokeStyle = "#ff5b4a"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(v), Y(gy)); g.lineTo(X(v), Y(dy)); g.stroke();
+    dot(v, gy, "#ff5b4a"); dot(v, dy, "#ff5b4a", 4);
+    g.fillStyle = "#ff5b4a"; g.font = "600 12px system-ui"; g.fillText("x = " + fr(v), X(v) + 8, Y((gy + dy) / 2));
+  }
+  g.strokeStyle = "#16161d55"; g.setLineDash([4, 4]); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(X(cursorX), 0); g.lineTo(X(cursorX), H); g.stroke(); g.setLineDash([]);
+  const [lg, rg] = [G(cursorX), D(cursorX)];
+  $("#pop .legend").innerHTML = `<span><i style="background:#6c4ad8"></i>${esc(e.gauche)} (gauche)</span><span><i style="background:#3355ff"></i>${esc(e.droite)} (droite)</span>` +
+    (s.solved ? `<span><i style="background:#19b36b"></i>solutions</span>` : `<span><i style="background:#ff5b4a"></i>tes valeurs</span>`) + `<span>↔ glisse</span>`;
+  const out = $("#pop .readout");
+  out.classList.toggle("good", s.solved);
+  out.innerHTML = `x = ${fr(cursorX)} → gauche <b style="color:#6c4ad8">${fr(lg)}</b>, droite <b style="color:#3355ff">${fr(rg)}</b>` +
+    (Math.abs(lg - rg) < 1e-6 * (1 + Math.abs(lg)) ? " ✓ égaux : c'est une solution" : ` (écart ${fr(lg - rg)})`) +
+    (s.solved ? "" : "<br><small>Les solutions sont les x où les deux courbes se croisent.</small>");
+  cv.onpointerdown = (ev) => { cv.setPointerCapture(ev.pointerId); move(ev); };
+  cv.onpointermove = (ev) => ev.buttons && move(ev);
+  function move(ev) {
+    const r = cv.getBoundingClientRect(); let x = a + ((ev.clientX - r.left) / r.width) * (b - a);
+    const snap = [...studentVals, ...(s.solved ? sols : [])].find((p) => Math.abs(p - x) < (b - a) / 40);
+    cursorX = snap ?? Math.max(a, Math.min(b, x)); drawEquation(cv, e, s);
+  }
 }
 
 function drawGraph() {
   const i = openIdx, e = errors[i], s = state[i];
   const cv = $("#pop canvas");
   if (!cv) return;
+  const v = visu(e);
+  const noPlot = v === "valeur" && !compile(e.expr_reference);
+  cv.hidden = noPlot; $("#pop .legend").hidden = noPlot; $("#pop .readout").hidden = noPlot;
+  if (noPlot) return;
+  if (v === "equation") return drawEquation(cv, e, s);
   const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d");

@@ -19,7 +19,7 @@
     <a href="#/favoris" data-nav="favoris"><span>♡</span>Favoris</a>
     <a href="#/profil" data-nav="profil"><span>◯</span>Profil</a>
   </nav>
-  <a class="lvl" href="#/profil"><small id="lvlNum">Niveau 1</small><b id="lvlName">Curieux</b><small id="lvlXp">0 XP</small></a>
+  <a class="lvl" href="#/profil"><span id="lvlOwl"></span><span class="lvltxt"><small id="lvlNum">Niveau 1</small><b id="lvlName">Curieux</b><small id="lvlXp">0 XP</small></span></a>
 </aside>
 
 <div class="main">
@@ -49,6 +49,8 @@
     <h1>Explorer les cours</h1>
     <p class="lead">M11 : Mathématiques élémentaires · L1 PEIP, semestre 1. Contenu tiré uniquement du polycopié.</p>
     <div class="card filters">
+      <div><small>FILIÈRE</small><div class="chips" id="fFil"></div></div>
+      <div class="frow"><div><small>CATÉGORIE</small><div class="chips" id="fCat"></div></div><div><small>DIFFICULTÉ</small><div class="chips" id="fDiff"></div></div></div>
       <div><small>AFFICHER</small><div class="chips" id="fShow"></div></div>
     </div>
     <p class="count" id="count"></p>
@@ -117,11 +119,13 @@
 <div class="toast" id="toast"></div>
 <script src="courses.js"></script>
 <script src="store.js"></script>
+<script src="mascot.js"></script>
 <script src="lessons.js"></script>
 <script src="lessons2.js"></script>
 <script src="lessons3.js"></script>
 <script src="lessons4.js"></script>
 <script src="decouvertes.js"></script>
+<script src="drills.js"></script>
 <script src="lesson.js"></script>
 <script src="nav.js"></script>
 <script src="app.js"></script>

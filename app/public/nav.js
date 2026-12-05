@@ -1,7 +1,20 @@
 // Navigation (#/vue/...), répertoire des cours, page de cours (vraies pages du PDF), défis, favoris, profil.
 const qs = (s, r = document) => r.querySelector(s);
 const ALL_SECTIONS = CHAPTERS.flatMap((c) => c.sections.map((s) => ({ ...s, chap: c })));
-let filter = "tous";
+let filter = "tous", fCat = "Tous", fDiff = "Tous", fFil = null;
+// Classement des chapitres du polycopié M11 (catégorie, difficulté, filières conseillées).
+const ALL_F = typeof FILIERES !== "undefined" ? FILIERES : [];
+const noEco = ALL_F.filter((f) => !/Économie|ECG/.test(f));
+const CHAP_META = {
+  1: { cat: "Analyse", diff: "Débutant", fil: ALL_F },
+  2: { cat: "Algèbre", diff: "Intermédiaire", fil: noEco.filter((f) => !/BUT/.test(f)) },
+  3: { cat: "Analyse", diff: "Débutant", fil: ALL_F },
+  4: { cat: "Analyse", diff: "Intermédiaire", fil: ALL_F },
+  5: { cat: "Analyse", diff: "Intermédiaire", fil: ALL_F },
+  6: { cat: "Analyse", diff: "Intermédiaire", fil: ALL_F.filter((f) => !/BUT/.test(f)) },
+  7: { cat: "Analyse", diff: "Avancé", fil: ALL_F.filter((f) => /MPSI|PCSI|ECG|Généraliste|Licence Math/.test(f)) },
+  8: { cat: "Équations différentielles", diff: "Avancé", fil: ALL_F.filter((f) => /MPSI|PCSI|Généraliste|Licence Math/.test(f)) },
+};
 
 function route() {
   const [path, query] = (location.hash || "#/accueil").slice(2).split("?");
@@ -27,7 +40,7 @@ function chapterCard(c, matches) {
   const p = Math.round(chapProgress(c) * 100);
   const nQuiz = QUIZ.filter((q) => q.sec.split(".")[0] === c.id).length;
   return `<article class="card course">
-    <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${c.heures} h cours-TD</span>${heart("ch:" + c.id)}</div>
+    <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
     <h3>${esc(c.titre)}</h3>
     <p class="desc">${(matches || c.sections).map((s) => `<a href="#/cours/${c.id}/${s.id}">${s.id} ${esc(s.titre)}</a>`).join("")}</p>
     <small class="meta">▤ ${c.sections.length} sections · ${nQuiz} défis · p. ${c.sections[0].page}</small>
@@ -40,17 +53,25 @@ function renderExplorer() {
   const q = qs("#q").value.trim().toLowerCase();
   const opts = { tous: "Tous", favoris: "Favoris", encours: "En cours", termines: "Terminés" };
   qs("#fShow").innerHTML = Object.entries(opts).map(([k, v]) => `<button class="chip ${filter === k ? "on" : ""}" data-filter="${k}">${v}</button>`).join("");
+  if (fFil === null) fFil = Store.s.filiere || "Tous";
+  const chips = (id, list, cur, attr) => (qs(id).innerHTML = list.map((v) => `<button class="chip ${cur === v ? "on" : ""}" ${attr}="${esc(v)}">${esc(v)}</button>`).join(""));
+  chips("#fFil", ["Tous", ...ALL_F], fFil, "data-ffil");
+  chips("#fCat", ["Tous", "Analyse", "Algèbre", "Équations différentielles"], fCat, "data-fcat");
+  chips("#fDiff", ["Tous", "Débutant", "Intermédiaire", "Avancé"], fDiff, "data-fdiff");
   const list = CHAPTERS.map((c) => {
     const hit = !q || c.titre.toLowerCase().includes(q);
     const secs = q ? c.sections.filter((s) => s.titre.toLowerCase().includes(q)) : null;
     if (!hit && !secs.length) return null;
-    const p = chapProgress(c);
+    const p = chapProgress(c), m = CHAP_META[c.id];
+    if (fFil !== "Tous" && !m.fil.includes(fFil)) return null;
+    if (fCat !== "Tous" && m.cat !== fCat) return null;
+    if (fDiff !== "Tous" && m.diff !== fDiff) return null;
     if (filter === "favoris" && !Store.isFav("ch:" + c.id) && !c.sections.some((s) => Store.isFav("sec:" + s.id))) return null;
     if (filter === "encours" && !(p > 0 && p < 1)) return null;
     if (filter === "termines" && p < 1) return null;
     return chapterCard(c, hit ? null : secs);
   }).filter(Boolean);
-  qs("#count").textContent = list.length + " cours";
+  qs("#count").textContent = list.length + " chapitre" + (list.length > 1 ? "s" : "") + (fFil !== "Tous" ? ` conseillé${list.length > 1 ? "s" : ""} pour ${fFil}` : "");
   qs("#chapters").innerHTML = list.join("") || `<p class="lead">Aucun cours ne correspond.</p>`;
 }
 qs("#q").addEventListener("input", () => { if (!location.hash.startsWith("#/explorer")) location.hash = "#/explorer"; else renderExplorer(); });
@@ -63,7 +84,7 @@ function renderCourse(chapId, secId, fromScan) {
   qs("#course").innerHTML = `
     ${fromScan ? `<div class="banner">🎯 Tu viens de corriger une erreur : voici la partie du cours qui en parle.</div>` : ""}
     <div class="card chead">
-      <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${c.heures} h cours-TD</span>${heart("ch:" + c.id)}</div>
+      <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
       <h1>${esc(c.titre)}</h1>
       <div class="chips">${c.sections.map((s) => `<a class="chip ${s.id === sec.id ? "on" : ""}" href="#/cours/${c.id}/${s.id}">${Store.isDone(s.id) ? "✓ " : ""}${s.id} ${esc(s.titre)}</a>`).join("")}</div>
     </div>
@@ -202,10 +223,29 @@ function renderProfile() {
       ? `<span>Connecté : <b>${esc(u.displayName || "")}</b> ${esc(u.email || "")} · progression synchronisée</span><button class="btn ghost small" onclick="snapSignOut()">Se déconnecter</button>`
       : window.FIREBASE_CONFIG ? `<span>Connecte-toi pour retrouver ta progression sur tous tes appareils.</span><button class="btn small" onclick="document.getElementById('login').click()">Se connecter avec Google</button>`
       : `<span>Mode local : ta progression est gardée sur cet appareil.</span>`}</div>
-    <div class="card">
-      <p><span class="tag">Niveau ${l.n}</span> <b>${l.name}</b> · ${s.xp} XP</p>
-      <div class="bar big"><i style="width:${l.pct}%"></i></div>
-      <small class="note">${100 - l.pct} XP avant le niveau ${l.n + 1}</small>
+    <div class="card phead">
+      <div class="owlbig">${myOwl(120)}</div>
+      <div>
+        <h2>${esc((u && u.displayName) || "Invité")}</h2>
+        <p class="note">${esc(s.filiere || "Filière non choisie")} · Niveau ${l.n} — ${l.name}</p>
+        <div class="bar big"><i style="width:${l.pct}%"></i></div>
+        <small class="note">Encore ${100 - l.pct} XP pour faire grandir Axio${OWL_ACC.find((a) => a.lvl === l.n + 1) ? " et débloquer : " + OWL_ACC.find((a) => a.lvl === l.n + 1).label.toLowerCase() : ""}.</small>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Personnaliser Axio</h3>
+        <p class="note">Ta chouette évolue avec toi : chaque niveau débloque un accessoire.</p>
+        <small class="lbl">COULEUR</small>
+        <div class="owlpick">${OWL_COLORS.map((c) => `<button class="owlc ${((s.owl || {}).color || "violet") === c.id ? "on" : ""}" data-owlc="${c.id}" title="${c.id}">${owlSVG(c.id, "aucun", 44)}</button>`).join("")}</div>
+        <small class="lbl">ACCESSOIRE</small>
+        <div class="chips">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="chip ${((s.owl || {}).acc || "aucun") === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${ok ? "" : "🔒 "}${a.label}${ok || a.lvl === 1 ? "" : " · niv " + a.lvl}</button>`; }).join("")}</div>
+      </div>
+      <div class="card">
+        <h3>Ma filière</h3>
+        <p class="note">Elle sert à te conseiller les bons chapitres dans Explorer.</p>
+        <div class="chips">${FILIERES.map((f) => `<button class="chip ${s.filiere === f ? "on" : ""}" data-fil="${esc(f)}">${esc(f)}</button>`).join("")}</div>
+      </div>
     </div>
     <div class="grid3 stats">
       <div class="card"><b>${s.fixed}</b><small>erreurs corrigées par toi</small></div>
@@ -222,6 +262,17 @@ function renderProfile() {
 document.addEventListener("click", (ev) => {
   const fav = ev.target.closest("[data-fav]");
   if (fav) { ev.preventDefault(); Store.toggleFav(fav.dataset.fav); const on = Store.isFav(fav.dataset.fav); document.querySelectorAll(`[data-fav="${fav.dataset.fav}"]`).forEach((h) => { h.classList.toggle("on", on); h.textContent = on ? "♥" : "♡"; }); if (location.hash.startsWith("#/favoris")) renderFavs(); if (location.hash.startsWith("#/explorer")) renderExplorer(); return; }
+  const ff = ev.target.closest("[data-ffil],[data-fcat],[data-fdiff]");
+  if (ff) { if (ff.dataset.ffil) fFil = ff.dataset.ffil; if (ff.dataset.fcat) fCat = ff.dataset.fcat; if (ff.dataset.fdiff) fDiff = ff.dataset.fdiff; renderExplorer(); return; }
+  const oc = ev.target.closest("[data-owlc],[data-owla],[data-fil]");
+  if (oc) {
+    if (oc.disabled) return;
+    Store.s.owl = Store.s.owl || {};
+    if (oc.dataset.owlc) Store.s.owl.color = oc.dataset.owlc;
+    if (oc.dataset.owla) Store.s.owl.acc = oc.dataset.owla;
+    if (oc.dataset.fil) { Store.s.filiere = oc.dataset.fil; fFil = null; }
+    Store.save(); renderProfile(); return;
+  }
   const f = ev.target.closest("[data-filter]");
   if (f) { filter = f.dataset.filter; renderExplorer(); return; }
   const g = ev.target.closest("[data-goto]");
