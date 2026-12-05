@@ -361,7 +361,7 @@ table.disc tr.rin td { animation: rin .35s ease; }
 .px-prev{color:var(--mute);font-size:13px;margin:18px 0 8px}
 .px-locked{position:relative;filter:grayscale(1);opacity:.5;pointer-events:none;user-select:none}
 .px-locked .card{position:relative}
-.px-locked .card::before{content:"🔒 Bientôt";position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;background:#e4e1ee;color:#55526a;border-radius:99px;padding:3px 9px;z-index:2}
+.px-locked .card::before{content:"Bientôt";position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;background:#e4e1ee;color:#55526a;border-radius:99px;padding:3px 9px;z-index:2}
 
 /* ===== Maquette Figma (Lovable) : barre latérale, accueil ===== */
 :root{--p:#7454d6;--pD:#5232b0;--pS:#efeafc;--bg:#fbfafd;--line:#e8e5f0;--mute:#8a869c;--ink:#262138}

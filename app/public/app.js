@@ -378,9 +378,9 @@ function renderPop() {
     const f = typeof findSection === "function" && findSection(e.cours);
     act.innerHTML = f
       ? (typeof LESSONS !== "undefined" && LESSONS[f.sec.id]
-        ? `<a class="btn" href="#/lecon/${f.sec.id}/${e.bloc || 1}?from=scan">S'entraîner : ${f.sec.id}, bloc ${e.bloc || 1} →</a>`
-        : `<a class="btn" href="#/cours/${f.chap.id}/${f.sec.id}?from=scan">Revoir le cours : ${f.sec.id} ${esc(f.sec.titre)} →</a>`)
-      : `<a class="btn" href="#/explorer">Revoir le cours →</a>`;
+        ? `<a class="btn" href="#/lecon/${f.sec.id}/${e.bloc || 1}?from=scan">S'entraîner : ${f.sec.id}, bloc ${e.bloc || 1}</a>`
+        : `<a class="btn" href="#/cours/${f.chap.id}/${f.sec.id}?from=scan">Revoir le cours : ${f.sec.id} ${esc(f.sec.titre)}</a>`)
+      : `<a class="btn" href="#/explorer">Revoir le cours</a>`;
   } else {
     why.innerHTML = `<b>Pourquoi c'est faux :</b> ${esc(e.pourquoi_faux)}`;
     act.innerHTML = `
@@ -389,7 +389,7 @@ function renderPop() {
       <p class="aide">${(FORM[visu(e)] || FORM.fonction).aide}</p>
       <p class="msg"></p>`;
     const hint = act.querySelector(".hint");
-    hint.querySelector("button").onclick = () => (hint.textContent = "💡 " + e.indice);
+    hint.querySelector("button").onclick = () => (hint.textContent = "Indice : " + e.indice);
     act.querySelector("form").onsubmit = (ev) => { ev.preventDefault(); check(act.querySelector("input"), act.querySelector(".msg")); };
   }
   drawGraph();
@@ -573,7 +573,7 @@ function drawEquation(cv, e, s) {
     (s.solved ? `<span><i style="background:#0e9f6e"></i>solutions</span>` : `<span><i style="background:#d92d20"></i>tes valeurs</span>`) + `<span>↔ glisse</span>`;
   const out = $("#pop .readout");
   out.classList.toggle("good", s.solved);
-  out.innerHTML = `x = ${fr(cursorX)} → gauche <b style="color:#6c4ad8">${fr(lg)}</b>, droite <b style="color:#3355ff">${fr(rg)}</b>` +
+  out.innerHTML = `x = ${fr(cursorX)} → gauche <b style="color:${cssv("--p")}">${fr(lg)}</b>, droite <b style="color:#c98a00">${fr(rg)}</b>` +
     (Math.abs(lg - rg) < 1e-6 * (1 + Math.abs(lg)) ? " ✓ égaux : c'est une solution" : ` (écart ${fr(lg - rg)})`) +
     (s.solved ? "" : "<br><small>Les solutions sont les x où les deux courbes se croisent.</small>");
   cv.onpointerdown = (ev) => { cv.setPointerCapture(ev.pointerId); move(ev); };
@@ -683,8 +683,8 @@ function drawGraph() {
   const who = fGood ? "la bonne formule donne" : tries[0] ? "ton essai donne" : "ta formule donne";
   if (!f) out.innerHTML = near ? `En x = ${fr(near.x)}, il faut obtenir <b>${fr(near.y)}</b> (${esc(near.label)}).` : `x = ${fr(cursorX)}`;
   else if (near && !fGood && Math.abs(f(near.x) - near.y) < 1e-6 * (1 + Math.abs(near.y))) out.innerHTML = `En x = ${fr(near.x)}, ${who} bien ${fr(near.y)} (${esc(near.label)}) ✓. Glisse vers les autres points.`;
-  else if (near && !fGood) out.innerHTML = `En x = ${fr(near.x)}, ${who} <b>${fr(f(near.x))}</b>, mais il faut <b style="color:#3355ff">${fr(near.y)}</b> (${esc(near.label)}).`;
-  else if (fRef) out.innerHTML = `x = ${fr(cursorX)} → ${who} <b>${fr(f(cursorX))}</b>, ${esc(e.ref_label || "la fonction")} vaut <b style="color:#3355ff">${fr(fRef(cursorX))}</b>`;
+  else if (near && !fGood) out.innerHTML = `En x = ${fr(near.x)}, ${who} <b>${fr(f(near.x))}</b>, mais il faut <b style="color:#c98a00">${fr(near.y)}</b> (${esc(near.label)}).`;
+  else if (fRef) out.innerHTML = `x = ${fr(cursorX)} → ${who} <b>${fr(f(cursorX))}</b>, ${esc(e.ref_label || "la fonction")} vaut <b style="color:#c98a00">${fr(fRef(cursorX))}</b>`;
   else out.innerHTML = `x = ${fr(cursorX)} → ${who} ${fr(f(cursorX))}`;
 
   // Glisser le curseur (aimanté sur les points clés)

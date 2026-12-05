@@ -69,9 +69,9 @@ function etudiant() {
     </div>
   </div>
   <div class="grid3">
-    <div class="card px-mini"><span class="ico">⛶</span><b>Scanne, corrige, retiens</b><small>Chaque erreur corrigée devient une révision espacée.</small></div>
-    <div class="card px-mini"><span class="ico">⚑</span><b>Défis de ta classe</b><small>${DEFIS_DEMO.length + st.defis.length} défis en cours, rejoins avec un code.</small></div>
-    <div class="card px-mini"><span class="ico">✦</span><b>Progression partagée</b><small>Ton tuteur voit ce qui bloque, pas juste ta note.</small></div>
+    <div class="card px-mini"><b>Scanne, corrige, retiens</b><small>Chaque erreur corrigée devient une révision espacée.</small></div>
+    <div class="card px-mini"><b>Défis de ta classe</b><small>${DEFIS_DEMO.length + st.defis.length} défis en cours, rejoins avec un code.</small></div>
+    <div class="card px-mini"><b>Progression partagée</b><small>Ton tuteur voit ce qui bloque, pas juste ta note.</small></div>
   </div>`;
 }
 
@@ -101,7 +101,7 @@ function ecole() {
         <div class="px-err">
           <div class="px-errh"><b>${esc(e.t)}</b><span>${e.pct} %</span></div>
           <div class="bar"><i style="width:${e.pct}%"></i></div>
-          <div class="px-erra"><a href="${lessonLink(e)}">Voir la leçon ${e.sec}</a><button class="linkbtn" data-defi="${i}">⚑ Lancer un défi dessus</button></div>
+          <div class="px-erra"><a href="${lessonLink(e)}">Voir la leçon ${e.sec}</a><button class="linkbtn" data-defi="${i}">Lancer un défi dessus</button></div>
         </div>`).join("")}
       </div>
     </div>
@@ -123,10 +123,10 @@ function renderPlus() {
   if (!box) return;
   box.innerHTML = `
     <div class="chips px-tabs">
-      <button class="chip ${st.tab === "etudiant" ? "on" : ""}" data-tab="etudiant">🎓 Étudiants</button>
-      <button class="chip ${st.tab === "ecole" ? "on" : ""}" data-tab="ecole">🏫 Écoles et entreprises</button>
+      <button class="chip ${st.tab === "etudiant" ? "on" : ""}" data-tab="etudiant">Étudiants</button>
+      <button class="chip ${st.tab === "ecole" ? "on" : ""}" data-tab="ecole">Écoles et entreprises</button>
     </div>
-    <div class="px-road">${ROADMAP.map((r) => `<div class="px-roadi"><span class="px-lock">🔒</span><b>${r.t}</b><small>${r.d}</small><span class="px-soon">${r.q}</span></div>`).join("")}</div>
+    <div class="px-road">${ROADMAP.map((r) => `<div class="px-roadi"><span class="px-lock"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><b>${r.t}</b><small>${r.d}</small><span class="px-soon">${r.q}</span></div>`).join("")}</div>
     <p class="px-prev">Aperçu de ce qui arrive (maquette, non cliquable) :</p>
     <div class="px-locked">${st.tab === "etudiant" ? etudiant() : ecole()}</div>`;
   box.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { st.tab = b.dataset.tab; save(); renderPlus(); }));

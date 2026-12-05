@@ -72,7 +72,7 @@ function courseCard(c) {
     <h3>${esc(c.titre)}</h3>
     <small class="meta">${ic("book")} ${c.sections.length} sections · ${c.heures} h</small>
     <div class="hbar"><div class="bar"><i style="width:${p}%"></i></div><small>${p}%</small></div>
-    <a class="go" href="#/cours/${c.id}">Accéder au cours →</a>
+    <a class="go" href="#/cours/${c.id}">Accéder au cours</a>
   </article>`;
 }
 
@@ -83,7 +83,7 @@ function renderHome() {
   const favs = CHAPTERS.filter((c) => Store.isFav("ch:" + c.id));
   $("#homeFavs").innerHTML = favs.length
     ? `<div class="grid3">${favs.map(courseCard).join("")}</div>`
-    : `<div class="hempty">Tu n'as pas encore de favoris. <a href="#/explorer">Explorer les cours →</a></div>`;
+    : `<div class="hempty">Tu n'as pas encore de favoris. <a href="#/explorer">Explorer les cours</a></div>`;
   const l = Store.level(), s = Store.s, total = ALL_SECTIONS.length, done = s.done.length;
   const next = LEVELS[Math.min(l.n, LEVELS.length - 1)];
   $("#homeStats").innerHTML = `

@@ -43,9 +43,9 @@ function chapterCard(c, matches) {
     <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
     <h3>${esc(c.titre)}</h3>
     <p class="desc">${(matches || c.sections).map((s) => `<a href="#/cours/${c.id}/${s.id}">${s.id} ${esc(s.titre)}</a>`).join("")}</p>
-    <small class="meta">▤ ${c.sections.length} sections · ${nQuiz} défis · p. ${c.sections[0].page}</small>
+    <small class="meta">${c.sections.length} sections · ${nQuiz} défis · p. ${c.sections[0].page}</small>
     <div class="bar"><i style="width:${p}%"></i></div><small class="pct">${p}%</small>
-    <a class="go" href="#/cours/${c.id}">Accéder au cours →</a>
+    <a class="go" href="#/cours/${c.id}">Accéder au cours</a>
   </article>`;
 }
 
@@ -82,7 +82,7 @@ function renderCourse(chapId, secId, fromScan) {
   const sec = c.sections.find((s) => s.id === secId) || c.sections[0];
   const quiz = QUIZ.map((q, i) => ({ ...q, i })).filter((q) => q.sec === sec.id);
   qs("#course").innerHTML = `
-    ${fromScan ? `<div class="banner">🎯 Tu viens de corriger une erreur : voici la partie du cours qui en parle.</div>` : ""}
+    ${fromScan ? `<div class="banner">Tu viens de corriger une erreur : voici la partie du cours qui en parle.</div>` : ""}
     <div class="card chead">
       <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
       <h1>${esc(c.titre)}</h1>
@@ -98,7 +98,7 @@ function renderCourse(chapId, secId, fromScan) {
         <button class="btn ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "J'ai lu cette section (+5 XP)"}</button>
       </div>
       <aside class="quizcol">
-        <h2>Défis ⚡</h2>
+        <h2>Défis</h2>
         <p class="note">Chaque défi est tiré d'un passage précis du cours. Ta réponse est vérifiée par calcul, pas par l'IA.</p>
         ${quiz.length ? quiz.map(quizCard).join("") : `<div class="card q"><p class="note">Pas encore de défi pour cette section. Les défis existent pour : ${[...new Set(QUIZ.map((q) => q.sec))].map((s) => `<a href="#/cours/${s.split(".")[0]}/${s}">${s}</a>`).join(", ")}.</p></div>`}
       </aside>
@@ -143,9 +143,9 @@ function lessonPanel(sec) {
   return `<div class="card lpanel"><p><b>Leçon interactive</b> · 3 blocs de difficulté croissante, une étape à la fois.</p>
     <div class="blocs">${les.blocs.map((b, i) => {
       const k = i + 1, open = k <= done + 1;
-      return `<a class="bloc ${k <= done ? "done" : ""} ${open ? "" : "locked"}" ${open ? `href="#/lecon/${sec}/${k}"` : ""}><small>Bloc ${k} · ${b.niveau}</small><b>${k <= done ? "✓ " : open ? "" : "🔒 "}${esc(b.titre)}</b></a>`;
+      return `<a class="bloc ${k <= done ? "done" : ""} ${open ? "" : "locked"}" ${open ? `href="#/lecon/${sec}/${k}"` : ""}><small>Bloc ${k} · ${b.niveau}</small><b>${k <= done ? "✓ " : open ? "" : '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '}${esc(b.titre)}</b></a>`;
     }).join("")}</div>
-    <a class="btn" href="#/lecon/${sec}/${Math.min(done + 1, les.blocs.length)}">${done ? (done >= les.blocs.length ? "Revoir la leçon" : "Continuer la leçon →") : "Commencer la leçon →"}</a></div>`;
+    <a class="btn" href="#/lecon/${sec}/${Math.min(done + 1, les.blocs.length)}">${done ? (done >= les.blocs.length ? "Revoir la leçon" : "Continuer la leçon") : "Commencer la leçon"}</a></div>`;
 }
 
 /* ---------- Défis ---------- */
@@ -212,10 +212,10 @@ function renderFavs() {
 function renderProfile() {
   const l = Store.level(), s = Store.s;
   const badges = [
-    ["🎯", "Premier déclic", "Corriger une erreur de ta copie", s.fixed >= 1],
-    ["🔍", "Chasseur d'erreurs", "Corriger 4 erreurs", s.fixed >= 4],
-    ["⚡", "Défieur", "Réussir 5 défis", s.quiz.length >= 5],
-    ["📘", "Chapitre bouclé", "Lire toutes les sections d'un chapitre", CHAPTERS.some((c) => chapProgress(c) === 1)],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>', "Premier déclic", "Corriger une erreur de ta copie", s.fixed >= 1],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>', "Chasseur d'erreurs", "Corriger 4 erreurs", s.fixed >= 4],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>', "Défieur", "Réussir 5 défis", s.quiz.length >= 5],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>', "Chapitre bouclé", "Lire toutes les sections d'un chapitre", CHAPTERS.some((c) => chapProgress(c) === 1)],
   ];
   const u = window.snapUser;
   qs("#profile").innerHTML = `
@@ -239,7 +239,7 @@ function renderProfile() {
         <small class="lbl">COULEUR</small>
         <div class="owlpick">${OWL_COLORS.map((c) => `<button class="owlc ${((s.owl || {}).color || "violet") === c.id ? "on" : ""}" data-owlc="${c.id}" title="${c.id}">${owlSVG(c.id, "aucun", 44)}</button>`).join("")}</div>
         <small class="lbl">ACCESSOIRE</small>
-        <div class="chips">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="chip ${((s.owl || {}).acc || "aucun") === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${ok ? "" : "🔒 "}${a.label}${ok || a.lvl === 1 ? "" : " · niv " + a.lvl}</button>`; }).join("")}</div>
+        <div class="chips">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="chip ${((s.owl || {}).acc || "aucun") === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${ok ? "" : '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '}${a.label}${ok || a.lvl === 1 ? "" : " · niv " + a.lvl}</button>`; }).join("")}</div>
       </div>
       <div class="card">
         <h3>Ma filière</h3>
