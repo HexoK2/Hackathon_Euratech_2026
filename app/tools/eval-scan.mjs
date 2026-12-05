@@ -18,8 +18,15 @@ const ctx = { console }; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx)
 vm.runInContext(fs.readFileSync(require.resolve("mathjs/lib/browser/math.js"), "utf8"), ctx);
 const app = fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 vm.runInContext("const fr=(n)=>String(n);const esc=(t)=>String(t);" + app.slice(app.indexOf("function normalize"), app.indexOf("function passesPoints")) +
-  fs.readFileSync(new URL("../public/visu.js", import.meta.url), "utf8").replace(/if \(typeof module[^\n]*/, "") + ";this.fiabilise=fiabilise;", ctx);
+  fs.readFileSync(new URL("../public/visu.js", import.meta.url), "utf8").replace(/if \(typeof module[^\n]*/, "") + ";this.fiabilise=fiabilise;this.compile=compile;", ctx);
 
+// Deux expressions mathématiquement égales (« 1-(x^2)/2 » et « 1-x^2/2 ») ont la même empreinte numérique.
+const canon = (line) => line.split(" | ").map((part) => {
+  const f = ctx.compile && /x/.test(part) && !/[=<>]/.test(part) ? ctx.compile(part) : null;
+  if (!f) return part;
+  const v = [0.37, 1.3, -0.8].map((x) => f(x)).map((y) => (Number.isFinite(y) ? y.toPrecision(8) : "∅"));
+  return v.includes("∅") ? part : "≡[" + v.join(",") + "]";
+}).join(" | ");
 // Même préparation que le navigateur : 1280 px max, JPEG qualité 80.
 const prep = async (file) => (await sharp(file).rotate().resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
 
@@ -36,14 +43,14 @@ for (const f of files) {
     const ms = Date.now() - t0;
     if (r.error) { runs.push({ error: r.error + " " + (r.detail || ""), ms }); continue; }
     const shown = ctx.fiabilise(JSON.parse(JSON.stringify(r.data.erreurs)));
-    runs.push({ ms, data: r.data, sig: signature({ erreurs: shown }), raw: r.data.erreurs.length, shown: shown.length });
+    runs.push({ ms, data: r.data, sig: signature({ erreurs: shown }).map(canon), raw: r.data.erreurs.length, shown: shown.length, modele: r.data.modele });
   }
   const sigs = runs.map((r) => JSON.stringify(r.sig || r.error));
   const same = sigs.every((s) => s === sigs[0]) && !runs.some((r) => r.error);
   total++; if (same) stable++;
   all[f] = runs;
   report.push(`## ${f} : ${same ? "✅ identique sur les " + RUNS + " scans" : "⚠️ différent entre les scans"}`);
-  report.push(`Temps : ${runs.map((r) => (r.ms / 1000).toFixed(1) + " s").join(", ")} · erreurs lues : ${runs.map((r) => r.error ? "échec" : r.raw + " → " + r.shown + " affichées").join(", ")}`);
+  report.push(`Modèle : ${[...new Set(runs.map((r) => r.modele).filter(Boolean))].join(", ") || "?"} · Temps : ${runs.map((r) => (r.ms / 1000).toFixed(1) + " s").join(", ")} · erreurs lues : ${runs.map((r) => r.error ? "échec" : r.raw + " → " + r.shown + " affichées").join(", ")}`);
   const first = runs.find((r) => r.data);
   if (first) for (const e of ctx.fiabilise(JSON.parse(JSON.stringify(first.data.erreurs)))) {
     report.push(`- **${e.exercice}** [${e.type}, visu ${e.visu}, cours ${e.cours}] élève : \`${e.reponse_eleve}\``);

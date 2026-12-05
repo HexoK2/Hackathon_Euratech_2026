@@ -132,18 +132,20 @@ export async function callGemini(model, key, image, mime, thinking, fetchImpl = 
 // Appelle Gemini (modèle épinglé, puis repli) et renvoie { data } ou { error, status, detail }.
 export async function scanImage({ key, image, mime = "image/jpeg", model, thinking = "low", fetchImpl = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   // Modèle épinglé puis repli. Sur surcharge (429/500/503) : 2 nouvelles tentatives espacées, puis modèle suivant.
-  const models = [...new Set([model || "gemini-3.6-flash", "gemini-flash-latest", "gemini-2.5-flash"])];
-  let res;
+  const models = [...new Set([model || "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"])];
+  let res, lastErr = null;
   outer: for (const m of models) {
     for (let attempt = 0; attempt < 3; attempt++) {
       res = await callGemini(m, key, image, mime, thinking, fetchImpl);
       if (res.status === 400 && thinking) res = await callGemini(m, key, image, mime, null, fetchImpl);
       if (res.ok) break outer;
+      if (res.status !== 404) lastErr = res;
       if (res.status === 404) break;                       // modèle inconnu : suivant
       if (![429, 500, 502, 503, 504].includes(res.status)) break outer;
       if (attempt < 2) await wait(attempt ? 4000 : 1500);
     }
   }
+  if (!res.ok && lastErr) res = lastErr;
   if (!res.ok) return { error: res.status === 503 || res.status === 429 ? "Gemini est surchargé, réessaie dans une minute" : `Gemini ${res.status}`, status: 502, detail: (await res.text()).slice(0, 500) };
   const out = await res.json();
   const text = out?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || "").join("") || "";

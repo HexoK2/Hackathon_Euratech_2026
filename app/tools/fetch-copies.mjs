@@ -48,12 +48,12 @@ for (const ds of ["allenai/DrawEduMath", "ai4bharat/FERMAT"]) {
 }
 // 3) Wikimedia Commons : photos de maths manuscrites (recherche plein texte dans les fichiers)
 const seenC = new Set();
-for (const q of ["handwritten equation", "handwritten mathematics", "math homework", "quadratic equation handwritten", "derivative handwritten", "devoir mathématiques", "calcul manuscrit"]) {
+for (const q of (process.env.COMMONS_Q || "math homework|algebra homework|calculus homework|math worksheet|homework vector maths").split("|")) {
   try {
     const r = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1600&format=json&origin=*`);
     const pages = Object.values(r.query?.pages || {}).filter((p) => /image\/(jpeg|png)/.test(p.imageinfo?.[0]?.mime || "") && !seenC.has(p.pageid)).sort((a, b) => a.index - b.index);
     log("commons", JSON.stringify(q), pages.map((p) => p.title).join(" | ").slice(0, 400));
-    for (const p of pages.slice(0, +(process.env.N_COMMONS || 2))) {
+    for (const p of pages.slice(0, +(process.env.N_COMMONS || 3))) {
       seenC.add(p.pageid);
       const u = p.imageinfo[0].thumburl || p.imageinfo[0].url;
       const resp = await fetch(u, { headers: { "user-agent": "axio-eval/1.0 (banc de test)" } });
