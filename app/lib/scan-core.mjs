@@ -347,7 +347,8 @@ export const texteNumerote = (lignes) => lignes.map((t, i) => `[${i}] ${String(t
 export async function analyserTexte({ key, lignes, model, thinking = "low", fetchImpl, wait }) {
   const t0 = Date.now();
   const r = await generate({ key, fetchImpl, wait, thinking, schema: ANALYSE_SCHEMA,
-    models: [model || "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"],
+    // flash-lite : ~10 s et mêmes erreurs sur 3 essais au banc ; gemini-3.6-flash en secours (plus lent, souvent surchargé)
+    models: [model || "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"],
     parts: [{ text: ANALYSE_PROMPT + "\n\nCopie :\n" + texteNumerote(lignes) }] });
   if (r.error) return r;
   return { data: { ...postAnalyse(r.json, lignes), modele: r.modele, ms: Date.now() - t0 } };

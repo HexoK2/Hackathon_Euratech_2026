@@ -1,6 +1,6 @@
 // Banc de test du scan en deux étapes (transcription puis analyse) : mesure les temps et la reproductibilité.
 // Usage : GEMINI_API_KEY=... node tools/eval-2etapes.mjs eval/copies
-// Variables : RUNS (3), LIRE_MODELES ("gemini-3.5-flash-lite,gemini-3.6-flash"), LIRE_THINKING (minimal),
+// Variables : RUNS (3), LIRE_MODELES ("gemini-3.5-flash-lite"), LIRE_THINKING (minimal),
 //             ANALYSE_MODELE (gemini-3.6-flash), ANALYSE_THINKING (low)
 import fs from "node:fs";
 import path from "node:path";
@@ -21,8 +21,8 @@ const DIR = process.argv[2] || "eval/copies";
 const RUNS = +(process.env.RUNS || 3);
 const key = process.env.GEMINI_API_KEY;
 if (!key) { console.error("GEMINI_API_KEY manquante"); process.exit(1); }
-const LIRE = (process.env.LIRE_MODELES || "gemini-3.5-flash-lite,gemini-3.6-flash").split(",").map((s) => s.trim()).filter(Boolean);
-const TH_L = process.env.LIRE_THINKING || "minimal", TH_A = process.env.ANALYSE_THINKING || "low", MOD_A = process.env.ANALYSE_MODELE || "gemini-3.6-flash";
+const LIRE = (process.env.LIRE_MODELES || "gemini-3.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
+const TH_L = process.env.LIRE_THINKING || "minimal", TH_A = process.env.ANALYSE_THINKING || "low", MOD_A = process.env.ANALYSE_MODELE || "gemini-3.5-flash-lite";
 const prep = async (file) => (await sharp(file).rotate().resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).flatten({ background: "#fff" }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
 const s = (ms) => (ms / 1000).toFixed(1) + " s";
 

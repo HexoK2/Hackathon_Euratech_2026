@@ -347,3 +347,18 @@ table.disc tr.rin td { animation: rin .35s ease; }
 #lines li.wrong .mk{background:var(--coral)}
 .demos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;color:var(--mute);font-size:14px}
 @media (max-width:980px){.scanwrap{grid-template-columns:1fr}.numcopy{position:static;max-height:none}}
+
+/* Plus : fonctionnalités à venir, verrouillées */
+.nav-soon .soon{margin-left:auto;font-style:normal;font-size:10px;font-weight:700;color:var(--mute);background:#eceaf3;border-radius:99px;padding:2px 7px;white-space:nowrap}
+.px-banner-soon{background:repeating-linear-gradient(135deg,#fff 0 14px,#f6f5fa 14px 28px)}
+.px-banner-soon .ico{background:#eceaf3;color:var(--mute)}
+.px-road{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 6px}
+.px-roadi{position:relative;display:grid;gap:4px;padding:16px;border:1px dashed #cfcbe0;border-radius:16px;background:repeating-linear-gradient(135deg,#fbfafd 0 12px,#f4f2f9 12px 24px);color:#8a879a}
+.px-roadi b{color:#55526a}
+.px-roadi small{font-size:13px}
+.px-roadi .px-lock{font-size:18px;filter:grayscale(1)}
+.px-roadi .px-soon{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#e4e1ee;color:#6b6880;border-radius:99px;padding:3px 9px}
+.px-prev{color:var(--mute);font-size:13px;margin:18px 0 8px}
+.px-locked{position:relative;filter:grayscale(1);opacity:.5;pointer-events:none;user-select:none}
+.px-locked .card{position:relative}
+.px-locked .card::before{content:"🔒 Bientôt";position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;background:#e4e1ee;color:#55526a;border-radius:99px;padding:3px 9px;z-index:2}

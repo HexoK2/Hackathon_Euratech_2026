@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       runs: { description: "Essais par étape", default: "3" }
-      lire: { description: "Modèles de lecture (virgules)", default: "gemini-3.5-flash-lite,gemini-3.6-flash" }
+      lire: { description: "Modèles de lecture (virgules)", default: "gemini-3.5-flash-lite" }
       lire_thinking: { description: "Réflexion lecture", default: "minimal" }
-      analyse: { description: "Modèle d'analyse", default: "gemini-3.6-flash" }
+      analyse: { description: "Modèle d'analyse", default: "gemini-3.5-flash-lite" }
       analyse_thinking: { description: "Réflexion analyse", default: "low" }
   push:
     branches: ["claude/scan-*"]
@@ -31,9 +31,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           RUNS: ${{ inputs.runs || '3' }}
-          LIRE_MODELES: ${{ inputs.lire || 'gemini-3.5-flash-lite,gemini-3.6-flash' }}
+          LIRE_MODELES: ${{ inputs.lire || 'gemini-3.5-flash-lite' }}
           LIRE_THINKING: ${{ inputs.lire_thinking || 'minimal' }}
-          ANALYSE_MODELE: ${{ inputs.analyse || 'gemini-3.6-flash' }}
+          ANALYSE_MODELE: ${{ inputs.analyse || 'gemini-3.5-flash-lite' }}
           ANALYSE_THINKING: ${{ inputs.analyse_thinking || 'low' }}
         run: node tools/eval-2etapes.mjs eval/copies
       - uses: actions/upload-artifact@v4

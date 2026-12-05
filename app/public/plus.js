@@ -31,6 +31,13 @@ const CLASSES_DEMO = [
   { nom: "L1 PEIP · Groupe A", type: "École", n: 28, code: "AXIO-7K2P" },
   { nom: "Équipe data · Onboarding", type: "Entreprise", n: 9, code: "AXIO-Q4TM" },
 ];
+// Feuille de route affichée en tête : tout est verrouillé, le scan d'erreurs est la seule brique disponible aujourd'hui.
+const ROADMAP = [
+  { t: "Parcours sans prof", d: "Une révision construite à partir des erreurs de ta copie", q: "Bientôt" },
+  { t: "Tuteurs à la demande", d: "20 min en visio avec un humain qui a déjà vu tes erreurs", q: "Bientôt" },
+  { t: "Classes virtuelles", d: "Écoles et entreprises : un code, un tableau de bord des erreurs", q: "Bientôt" },
+  { t: "Défis et évaluations", d: "Générés à partir des erreurs les plus fréquentes de la classe", q: "Bientôt" },
+];
 const code = () => "AXIO-" + Math.random().toString(36).slice(2, 6).toUpperCase();
 const lessonLink = (e) => `#/lecon/${e.sec}/${e.bloc}`;
 
@@ -119,7 +126,9 @@ function renderPlus() {
       <button class="chip ${st.tab === "etudiant" ? "on" : ""}" data-tab="etudiant">🎓 Étudiants</button>
       <button class="chip ${st.tab === "ecole" ? "on" : ""}" data-tab="ecole">🏫 Écoles et entreprises</button>
     </div>
-    ${st.tab === "etudiant" ? etudiant() : ecole()}`;
+    <div class="px-road">${ROADMAP.map((r) => `<div class="px-roadi"><span class="px-lock">🔒</span><b>${r.t}</b><small>${r.d}</small><span class="px-soon">${r.q}</span></div>`).join("")}</div>
+    <p class="px-prev">Aperçu de ce qui arrive (maquette, non cliquable) :</p>
+    <div class="px-locked">${st.tab === "etudiant" ? etudiant() : ecole()}</div>`;
   box.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { st.tab = b.dataset.tab; save(); renderPlus(); }));
   box.querySelectorAll("[data-book]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.book, i = st.booked.indexOf(id);
