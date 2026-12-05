@@ -169,3 +169,71 @@ a{color:var(--p)}
 @media (max-width:900px){#grille{inset:0}}
 @media (max-width:980px){#fond{display:none}}
 @media (prefers-reduced-motion:reduce){.fx{animation:none}}
+
+/* =====================================================================
+   Direction par défaut (choix du 5/12 au soir) : le style Lovable, palette violette,
+   SANS les tics d'IA : pas de dégradé, pas d'emoji, pas de flèche sur chaque carte,
+   pas de mot coloré dans le titre, pas d'ombre grise identique partout.
+   Ce qui reste de la signature : le X d'aXio écrit à la main, la copie corrigée dans le hero,
+   le fond « la copie qui se corrige ». Le rouge ne sert qu'aux erreurs, le vert qu'au juste.
+   ===================================================================== */
+:root{
+  --bg:#fbfafd; --surface:#fff; --ink:#221d33; --mute:#6b6680; --line:#ebe8f2; --line2:#dcd7e8;
+  --p:#6c4ad8; --pD:#5232b0; --pS:#f1edfd; --soft:#f5f3fb;
+  --red:#e0483a; --redS:#fdeeec; --green:#14a36a; --greenS:#e6f6ee; --hl:#fde68a;
+  --r:16px; --side:#fff; --sideInk:#6b6680; --sideOn:#221d33;
+  --fH:Manrope,"DM Sans",system-ui,sans-serif; --fB:"DM Sans",system-ui,sans-serif;
+  --ink2:#3b2a8f;  /* encre de la copie : violet très foncé */
+}
+body{font-size:15.5px}
+h1{letter-spacing:-.03em;font-weight:800}
+.card{border-radius:var(--r);border-color:var(--line)}
+.btn{border-radius:12px;font-weight:700}
+.btn.ghost{border-radius:12px}
+.pill,.tag,.xp{border-radius:999px}
+.xp{background:var(--pS);color:var(--p);font-weight:700}
+.avatar{background:var(--p)}
+.chip{border-radius:999px}.chip.on{background:var(--p);border-color:var(--p)}
+.bar{background:var(--pS)}
+
+/* Barre latérale façon Lovable : onglet actif en pastille lavande, pas de trait */
+.side nav a{border-radius:12px}
+.side nav a.on{background:var(--pS);color:var(--p)}
+.side nav a.on::before{display:none}
+.side nav a:hover{background:var(--soft)}
+.lvl{background:var(--pS);border-radius:16px}
+.nav-soon .soon{border:0;background:var(--soft);border-radius:999px}
+.search{border-radius:999px}
+.bname em{color:var(--p)}
+
+/* Accueil */
+.copy-demo{color:var(--ink2);border-radius:14px;background-image:linear-gradient(transparent 31px,#ece8f6 31px),linear-gradient(90deg,transparent 40px,#f2b8b5 40px,#f2b8b5 41.5px,transparent 41.5px)}
+.copy-demo .note{border-radius:12px;box-shadow:0 10px 30px #3b2a8f14}
+.tiles{gap:16px;border:0;background:transparent;overflow:visible}
+.tiles .tile{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:22px 22px 22px 76px}
+.tiles .tile + .tile{border-left:1px solid var(--line)}
+.tiles .tile .ico{border-radius:12px;background:var(--pS);color:var(--p)}
+.tiles .tile:hover{background:var(--surface);border-color:var(--p)}
+.tiles .tile.dark{background:var(--p);border-color:var(--p);color:#fff}
+.tiles .tile.dark small{color:#e6defd}
+.tiles .tile.dark .ico{background:#ffffff26;color:#fff}
+.tiles .tile.dark:hover{background:var(--pD)}
+.stats{gap:16px;border:0;background:transparent}
+.stats .stat{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.stats .stat + .stat{border-left:1px solid var(--line)}
+.balade{background:var(--pS);border-color:transparent;border-radius:20px}
+.bl-btn{border-radius:10px;background:var(--surface)}
+.px-banner,.px-banner-soon{background:var(--surface);border:1px dashed var(--line2)}
+.hempty{border-radius:var(--r)}
+.dropico{background:var(--pS);color:var(--p)}
+#lines li .t{color:var(--ink2)}
+.badge span{background:var(--pS);color:var(--p);border-radius:12px}
+.px-roadi{border-radius:14px}
+.px-roadi .px-soon{border-radius:999px}
+
+/* Fond animé et papier : teintes violettes */
+#grille{background-image:linear-gradient(#efebf8 1px,transparent 1px),linear-gradient(90deg,#f4f1fa 1px,transparent 1px)}
+.fx{color:var(--ink2)}
+
+@media (max-width:980px){.tiles .tile + .tile,.stats .stat + .stat{border-top:1px solid var(--line)}}
+@media (max-width:900px){.side nav a.on{background:var(--pS)}}
