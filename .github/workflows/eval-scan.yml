@@ -1,0 +1,43 @@
+# Banc de test du scan : télécharge de vraies copies, scanne chacune 3 fois avec Gemini, vérifie que les résultats sont identiques.
+# Secret requis : GEMINI_API_KEY. Ne déploie rien.
+name: Banc de test du scan
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: "Scans par copie", default: "3" }
+      copies: { description: "Copies FERMAT", default: "8" }
+  push:
+    branches: ["claude/scan-*"]
+    paths: ["app/lib/**", "app/public/visu.js", "app/tools/**", "app/eval/**", ".github/workflows/eval-scan.yml"]
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save sharp@0.33 mathjs@13
+      - name: Rassembler les copies
+        env:
+          N_COPIES: ${{ inputs.copies || '8' }}
+        run: node tools/fetch-copies.mjs eval/images
+      - name: Scanner chaque copie plusieurs fois
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          RUNS: ${{ inputs.runs || '3' }}
+        run: node tools/eval-scan.mjs eval/images
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-scan
+          path: |
+            app/eval/out
+            app/eval/images

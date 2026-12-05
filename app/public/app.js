@@ -70,7 +70,7 @@ async function scanFile(file) {
   showCopy(url, "Lecture de ta copie…");
   $("#scanbar").classList.add("on");
   try {
-    const key = "scan:" + (await sha256(await file.arrayBuffer()));
+    const key = "scan:v3:" + (await sha256(await file.arrayBuffer()));
     let data = JSON.parse(localStorage.getItem(key) || "null");   // cache : 1 appel par copie
     if (!data) {
       const t0 = Date.now(), steps = ["L'IA lit ta copie", "Elle repère les réponses", "Elle vérifie chaque calcul", "Elle prépare les graphiques"];
@@ -125,7 +125,7 @@ function reset() {
 
 /* ---------- Copie annotée ---------- */
 function loadResult(data) {
-  errors = (data.erreurs || []).filter((e) => Array.isArray(e.bbox) && e.bbox.length === 4);
+  errors = fiabilise((data.erreurs || []).filter((e) => Array.isArray(e.bbox) && e.bbox.length === 4));
   state = errors.map(() => ({ solved: false, tries: [] }));
   if (!errors.length) {
     $("#status").textContent = "Aucune erreur trouvée sur cette copie. Bravo !";
@@ -177,6 +177,8 @@ function openPop(i) {
     <button class="x" aria-label="Fermer">×</button>
     <h3>${esc(e.exercice)} · ta réponse : ${student}</h3>
     <div class="note">${esc(e.enonce)}</div>
+    ${stepsHTML(e)}
+    <div class="tab"></div>
     <canvas></canvas>
     <div class="legend"></div>
     <div class="readout"></div>
@@ -204,8 +206,8 @@ function renderPop() {
     why.innerHTML = `<b>Pourquoi c'est faux :</b> ${esc(e.pourquoi_faux)}`;
     act.innerHTML = `
       <p class="hint"><button class="btn ghost" style="min-height:32px;padding:4px 10px;font-size:13px">Un indice ?</button></p>
-      <form class="fix"><span>${esc(visu(e) === "equation" ? "x =" : visu(e) === "valeur" ? "=" : fnName(e))}</span><input placeholder="${visu(e) === "equation" ? "tes solutions, ex. 2 + √5 ; 2 − √5" : visu(e) === "valeur" ? "ta valeur, ex. 1/2" : "ta correction, ex. 2x + 1"}" autocomplete="off"><button class="btn">Vérifier</button></form>
-      <p class="aide">${visu(e) === "equation" ? "Sépare les solutions par « ; ». Tu peux écrire √, ±, pi. Aucune solution : écris « aucune »." : visu(e) === "valeur" ? "Un nombre : 3, -1/2, pi/4, √2…" : "Une expression en x : 2x + 1, x^2, exp(x), ln(x)…"}</p>
+      <form class="fix"><span>${esc((FORM[visu(e)] || {}).pre || fnName(e))}</span><input placeholder="${(FORM[visu(e)] || FORM.fonction).ph}" autocomplete="off"><button class="btn">Vérifier</button></form>
+      <p class="aide">${(FORM[visu(e)] || FORM.fonction).aide}</p>
       <p class="msg"></p>`;
     const hint = act.querySelector(".hint");
     hint.querySelector("button").onclick = () => (hint.textContent = "💡 " + e.indice);
@@ -214,10 +216,33 @@ function renderPop() {
   drawGraph();
 }
 
+const FORM = {
+  fonction: { pre: null, ph: "ta correction, ex. 2x + 1", aide: "Une expression en x : 2x + 1, x^2, exp(x), ln(x)…" },
+  equation: { pre: "x =", ph: "tes solutions, ex. 2 + √5 ; 2 − √5", aide: "Sépare les solutions par « ; ». Tu peux écrire √, ±, pi. Aucune solution : écris « aucune »." },
+  valeur: { pre: "=", ph: "ta valeur, ex. 1/2", aide: "Un nombre : 3, -1/2, pi/4, √2…" },
+  signe: { pre: "signes :", ph: "de gauche à droite, ex. + − +", aide: "Un signe par intervalle, de −∞ vers +∞ : + ou −." },
+  inequation: { pre: "S =", ph: "ex. ]-inf ; 1[ U ]3 ; +inf[", aide: "Crochet tourné vers l'intérieur : borne incluse. Écris inf pour ∞, U pour l'union, ∅ si aucune solution." },
+};
 function check(input, msg) {
   const e = errors[openIdx], s = state[openIdx];
   if (visu(e) === "equation") return checkEquation(input, msg);
   if (visu(e) === "valeur") return checkValue(input, msg);
+  if (visu(e) === "signe") {
+    const r = checkSigns(e, input.value);
+    if (r.ok) return solved(s);
+    s.tries.push(input.value);
+    msg.textContent = !r.got.length ? "Écris des + et des −, un par intervalle." : r.got.length !== r.n ? `Il faut ${r.n} signes : un par intervalle délimité par les valeurs du tableau.` : "Pas encore : les cases en rouge ne collent pas. Teste une valeur de x dans chaque intervalle.";
+    if (r.got.length === r.n) s.signTry = r.got;
+    bad(input); return drawGraph();
+  }
+  if (visu(e) === "inequation") {
+    const r = checkIneq(e, input.value);
+    if (r.ok) return solved(s);
+    if (r.unreadable) { msg.textContent = "Je n'arrive pas à lire ton ensemble. Exemple : ]-inf ; 1[ U ]3 ; +inf["; bad(input); return; }
+    s.tries.push(input.value); s.setTry = r.S;
+    msg.textContent = "Pas encore : compare ton ensemble (rouge) aux endroits où l'inégalité est vraie sur le graphique.";
+    bad(input); return drawGraph();
+  }
   const f = compile(input.value);
   if (!f) { msg.textContent = "Je n'arrive pas à lire ta formule. Exemple : 2x + 3, x^2 - 1"; bad(input); return; }
   if (/d[ée]velopp/i.test(e.enonce || "") && /\(\s*x/.test(input.value.replace(/^[^=]*=/, ""))) {
@@ -238,6 +263,8 @@ function check(input, msg) {
 }
 function solved(s) { s.solved = true; Store.s.fixed++; Store.addXP(20, "erreur corrigée par toi"); updateScore(); renderPop(); }
 function visu(e) {
+  if (e.visu === "signe" && compile(e.expr_signe)) return "signe";
+  if (e.visu === "inequation" && compile(e.gauche) && compile(e.droite) && /^[<>]=?$/.test(e.relation || "")) return "inequation";
   if (e.visu === "equation" && compile(e.gauche) && compile(e.droite)) return "equation";
   if (e.visu === "valeur" && e.valeur_correcte != null) return "valeur";
   return "fonction";
@@ -384,6 +411,10 @@ function drawGraph() {
   const cv = $("#pop canvas");
   if (!cv) return;
   const v = visu(e);
+  const tab = $("#pop .tab");
+  tab.innerHTML = v === "signe" ? signsHTML(e, s) : v === "inequation" ? inequationHTML(e, s) : "";
+  if (v === "signe") return drawSignCurve(cv, e, s);
+  if (v === "inequation") return drawSignCurve(cv, { ...e, expr_signe: /^\s*0\s*$/.test(e.droite) ? e.gauche : `(${e.gauche}) - (${e.droite})` }, s);
   const noPlot = v === "valeur" && !compile(e.expr_reference);
   cv.hidden = noPlot; $("#pop .legend").hidden = noPlot; $("#pop .readout").hidden = noPlot;
   if (noPlot) return;
