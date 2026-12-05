@@ -1,4 +1,4 @@
-// Snap d'Erreur : scan de copie -> erreurs surlignées -> pop-up courbe -> auto-correction.
+// aXio, scan d'erreur : scan de copie -> erreurs surlignées -> pop-up courbe -> auto-correction.
 const $ = (s) => document.querySelector(s);
 const fr = (n) => (Number.isFinite(n) ? n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : "—");
 

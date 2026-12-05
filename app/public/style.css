@@ -225,3 +225,4 @@ a{color:var(--p)}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .account{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .btn.small,.xp{white-space:nowrap}
+.bname{font-size:22px;letter-spacing:-.02em}

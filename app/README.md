@@ -1,4 +1,4 @@
-# Snap d'Erreur : scan de copie
+# aXio : scan d'erreur et cours de maths
 
 Scanne une copie de maths (DS/DM, faite ou non). Gemini repère les erreurs, elles sont surlignées en jaune.
 Au survol : pop-up avec la courbe de *ta* formule et les points imposés par l'énoncé (curseur déplaçable).
@@ -53,9 +53,9 @@ Sans clé, le bouton « copie de Léa » marche (mode démo, zéro appel API).
 
 ## Déployer (Cloudflare Pages)
 
-Projet Pages `snap-erreur` → https://snap-erreur.pages.dev
+Projet Pages `axio` → https://axio-1tm.pages.dev
 
 ```
 npx.cmd wrangler pages deploy --branch main
-npx.cmd wrangler pages secret put GEMINI_API_KEY --project-name snap-erreur
+npx.cmd wrangler pages secret put GEMINI_API_KEY --project-name axio
 ```
