@@ -24,5 +24,7 @@ window.AXIO_MAQUETTES = [
   var h = document.documentElement; h.dataset.maquette = mq.id;
   if (mq.theme) h.dataset.theme = mq.theme; else delete h.dataset.theme;
   [].concat(mq.css || []).forEach(function (u, i) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; if (!i) l.id = "css-maquette"; document.head.appendChild(l); });
+  /* Adaptation à la taille d'écran : toujours en dernier, quelle que soit la maquette */
+  var ad = document.createElement("link"); ad.rel = "stylesheet"; ad.href = "adaptatif.css"; ad.id = "css-adaptatif"; document.head.appendChild(ad);
   [].concat(mq.js || []).forEach(function (u) { var sc = document.createElement("script"); sc.src = u; sc.defer = true; sc.async = false; document.head.appendChild(sc); });
 })();

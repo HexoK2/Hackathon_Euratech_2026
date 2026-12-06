@@ -1,0 +1,66 @@
+/* =====================================================================
+   aXio · adaptation à la taille d'écran
+   Chargé en dernier (après la maquette) : les grilles se replient selon la
+   place réellement disponible à côté de la barre latérale, pour qu'aucun
+   bouton ni titre ne soit écrasé sur un portable 1024 à 1366 px.
+   ===================================================================== */
+
+/* Grilles de cartes : autant de colonnes que la place le permet */
+html .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+html .stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+html .blocs{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+html .eco{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+html .pf-acc{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+html .pf-badges{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+
+/* Écrans d'ordinateur moyens (portables 1024 à 1279 px) : barre latérale plus fine */
+@media (min-width:901px) and (max-width:1279px){
+  html .side{width:228px!important;padding:22px 14px!important}
+  html .main{margin-left:228px!important}
+  html .side nav a{font-size:15px;padding-left:12px;white-space:nowrap}
+}
+
+/* Accueil : texte et démo l'un sous l'autre quand ils ne tiennent plus côte à côte */
+@media (min-width:901px) and (max-width:1199px){
+  html .hero2,html .hero2.avec-demo{grid-template-columns:minmax(0,1fr);gap:24px}
+  html .hero2 h1{max-width:none}
+  html .hero2.avec-demo > :last-child{max-width:640px;width:100%}
+}
+
+/* Raccourcis de l'accueil : deux par ligne, « Scanner un exercice » en grand dessous,
+   tant que trois côte à côte écraseraient les titres */
+@media (min-width:901px) and (max-width:1439px){
+  html .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html .tiles > :last-child:nth-child(odd){grid-column:1 / -1}
+}
+
+/* Page de cours : la leçon puis les défis, au lieu de deux colonnes étroites */
+@media (min-width:901px) and (max-width:1199px){
+  html .secgrid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Confiance et tarifs */
+@media (min-width:901px) and (max-width:1199px){
+  html .vt-bloc{grid-template-columns:minmax(0,1fr);gap:24px}
+}
+@media (max-width:1279px){
+  html .vt-ret{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
+}
+
+/* Profil : deux colonnes seulement s'il y a la place */
+@media (min-width:901px) and (max-width:1199px){
+  html .pf-2{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Écrans peu hauts (portables zoomés à 125-150 %) : la barre latérale se resserre pour que
+   « Se connecter » reste visible ; elle défile en dernier recours */
+@media (min-width:901px) and (max-height:760px){
+  html .side{overflow-y:auto;gap:10px;padding-top:16px!important;padding-bottom:12px!important}
+  html .side nav a{min-height:38px}
+  html .side .lvl{padding:10px!important;gap:8px!important}
+  html #lvlOwl svg{width:56px;height:56px}
+}
+@media (min-width:901px) and (max-height:620px){
+  html #lvlOwl{display:none}
+  html .side nav a{min-height:34px}
+}
