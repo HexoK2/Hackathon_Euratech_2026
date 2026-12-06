@@ -8,6 +8,7 @@
     ["Ton nom est masqué sur ton téléphone", "Avant l'envoi. La photo n'est jamais stockée."],
     ["aXio lit chaque ligne", "Tu vérifies la copie numérique, en 3 secondes."],
     ["La ligne qui coince est repérée", "Avec le pourquoi, pas la réponse."],
+    ["Tu le vois en mouvement", "La balade d'Axio : la vitesse, c'est la pente de la courbe."],
     ["Tu corriges toi-même", "Et tu gagnes de l'XP en comprenant."],
   ];
   const DOMAINES = [
@@ -24,7 +25,7 @@
   const sec = document.createElement("figure");
   sec.className = "dm dmv"; sec.setAttribute("aria-label", "Démo : ce que fait aXio");
   sec.innerHTML = `
-    <figcaption class="dmv-bar"><span>Démo · une copie corrigée en 15 s</span><span class="dmv-t">0:00 / 0:15</span></figcaption>
+    <figcaption class="dmv-bar"><span>Démo · une copie corrigée en 18 s</span><span class="dmv-t">0:00 / 0:18</span></figcaption>
     <div class="dm-stage" data-e="1">
       <div class="dm-photo">
         <div class="dm-nom">Léa Martin · 1re B<i class="dm-noir"></i></div>
@@ -63,10 +64,11 @@
   let e = 1, d = 0, pause = reduit, tE = null, tD = null;
   const DUREE = 3000;
   function montrer(n) {
-    e = n; stage.dataset.e = n; sec.querySelector(".dm-cap").textContent = ETAPES[n - 1][0];
-    const t = (n - 1) * 3; sec.querySelector(".dmv-t").textContent = `0:${String(t).padStart(2, "0")} / 0:15`;
+    e = n; stage.dataset.e = n;
+    if (n === 5) { const b = document.getElementById("balade"); if (b) { if (b.parentNode !== stage) { b.classList.add("dm-viz"); stage.appendChild(b); dispatchEvent(new Event("resize")); } const r = document.getElementById("blReset"), pl = document.getElementById("blPlay"); if (r && pl && !pause) { r.click(); pl.click(); } } } sec.querySelector(".dm-cap").textContent = ETAPES[n - 1][0];
+    const t = (n - 1) * 3; sec.querySelector(".dmv-t").textContent = `0:${String(t).padStart(2, "0")} / 0:18`;
     steps.forEach((b, i) => { b.classList.toggle("on", i + 1 === n); b.classList.toggle("fait", i + 1 < n); b.style.setProperty("--dur", pause ? "0ms" : DUREE + "ms"); });
-    clearTimeout(tE); if (!pause) tE = setTimeout(() => montrer(n % ETAPES.length + 1), n === ETAPES.length ? DUREE + 1200 : DUREE);
+    clearTimeout(tE); if (!pause) tE = setTimeout(() => montrer(n % ETAPES.length + 1), n === ETAPES.length ? DUREE + 1200 : n === 5 ? DUREE + 1500 : DUREE);
   }
   function domaine(n) {
     d = n; tabs.forEach((t, i) => { t.classList.toggle("on", i === n); t.setAttribute("aria-selected", i === n); });
