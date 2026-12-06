@@ -76,3 +76,4 @@ html,body{background:var(--bg)}
 .pf-acc-c.on{box-shadow:var(--sh);background:var(--pS)}
 .pf-head,.pf-row{border-color:#cfd9d1}
 .owlc.on{border:2px solid var(--ink);border-radius:16px;background:var(--pS)}
+.heart{width:48px!important;height:48px!important;font-size:24px!important}

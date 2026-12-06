@@ -236,8 +236,8 @@ function renderProfile() {
     </div>
     <h2 class="pf-h">Badges</h2>
     <div class="pf-badges">${badges.map(([i, t, d, ok]) => `<div class="pf-b ${ok ? "ok" : "locked"}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-    <button class="btn ghost pf-reset" id="resetAll">Remettre à zéro</button>`;
-  qs("#resetAll").onclick = () => { if (confirm("Effacer XP, favoris et progression ?")) { localStorage.removeItem("snap:state"); location.reload(); } };
+    <button class="btn ghost pf-reset" id="resetAll">Supprimer mes données (invité)</button>`;
+  qs("#resetAll").onclick = () => { if (confirm("Supprimer toutes tes données gardées sur cet appareil (XP, favoris, progression, copies) ?")) { if (window.effacerCopies) window.effacerCopies(); localStorage.removeItem("snap:state"); location.reload(); } };
 }
 
 /* ---------- Clics globaux ---------- */
