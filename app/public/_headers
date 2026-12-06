@@ -7,3 +7,7 @@
   Strict-Transport-Security: max-age=31536000
 /cours/*
   Cache-Control: public, max-age=86400
+/viz/*
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'

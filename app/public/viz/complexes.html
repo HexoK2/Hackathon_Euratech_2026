@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Règles Clés des Nombres Complexes — Module, Argument & Rotations</title>
+  <link rel="stylesheet" href="viz.css">
+  <style>
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-1.5 space-y-2 min-w-0">
+
+    <!-- Single compact control row: 4 visual modes + replay animation -->
+    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs min-w-0">
+      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0">
+        <button data-mode="polar" class="mode-tab px-2.5 py-1 rounded-md border font-medium transition cursor-pointer">Module &amp; Arg</button>
+        <button data-mode="mul" class="mode-tab px-2.5 py-1 rounded-md border font-medium transition cursor-pointer">Produit z₁×z₂</button>
+        <button data-mode="pow" class="mode-tab px-2.5 py-1 rounded-md border font-medium transition cursor-pointer">Puissances zⁿ</button>
+        <button data-mode="conj" class="mode-tab px-2.5 py-1 rounded-md border font-medium transition cursor-pointer">z̄ &amp; 1/z</button>
+      </div>
+      <button
+        id="btn-animate"
+        type="button"
+        class="shrink-0 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-85 active:scale-95 transition font-medium cursor-pointer"
+        title="Rejouer la transformation animée"
+      >
+        ▶ Animer
+      </button>
+    </div>
+
+    <!-- Main interactive stage -->
+    <div class="grid grid-cols-1 sm:grid-cols-[1fr_248px] gap-2.5 items-stretch min-w-0">
+      <!-- Interactive Complex Plane Canvas -->
+      <div id="canvas-wrap" class="relative w-full h-[332px] sm:h-[365px] rounded-xl overflow-hidden border border-[var(--card-border)] bg-[var(--card)]/30">
+        <canvas id="plane" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <!-- Desktop formula, interactive legend & key rules panel -->
+      <div class="hidden sm:flex flex-col justify-between p-3 rounded-xl border border-[var(--card-border)] bg-[var(--card)]/50 h-[365px] min-w-0">
+        <div class="space-y-2 min-w-0">
+          <!-- Title & golden rules -->
+          <div>
+            <div id="panel-title" class="text-xs font-semibold text-[var(--foreground)]">Forme Polaire</div>
+            <div id="panel-rules" class="mt-1 space-y-0.5 text-xs font-mono"></div>
+          </div>
+
+          <!-- Interactive color-coded legend (hover to spotlight on canvas) -->
+          <div class="pt-2 border-t border-[var(--card-border)] space-y-1 text-xs">
+            <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+              <span class="font-medium">Légende (survole)</span>
+              <span class="font-mono">Arg = Angle</span>
+            </div>
+            <div id="panel-legend" class="space-y-1"></div>
+          </div>
+
+          <!-- Animation stage caption -->
+          <div class="pt-1.5 border-t border-[var(--card-border)]">
+            <div id="panel-caption" class="text-xs text-[var(--muted-foreground)] leading-snug"></div>
+          </div>
+        </div>
+
+        <!-- Contextual quick presets -->
+        <div class="pt-2 border-t border-[var(--card-border)] space-y-1.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Tester un cas clé</div>
+          <div id="panel-presets" class="flex flex-wrap gap-1"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('plane');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('canvas-wrap');
+
+      const modeTabs = Array.from(document.querySelectorAll('.mode-tab'));
+      const btnAnimate = document.getElementById('btn-animate');
+      const panelTitle = document.getElementById('panel-title');
+      const panelRules = document.getElementById('panel-rules');
+      const panelLegend = document.getElementById('panel-legend');
+      const panelCaption = document.getElementById('panel-caption');
+      const panelPresets = document.getElementById('panel-presets');
+
+      // Theme palette synced with Antigravity light/dark mode
+      let theme = {};
+      function refreshTheme() {
+        const styles = getComputedStyle(document.documentElement);
+        const fg = styles.getPropertyValue('--foreground').trim() || '#e2e8f0';
+        const muted = styles.getPropertyValue('--muted-foreground').trim() || '#94a3b8';
+        let isLight = document.documentElement.classList.contains('light');
+        const m = fg.match(/\d+/g);
+        if (m && m.length >= 3) {
+          isLight = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) < 128;
+        }
+        theme = {
+          isLight,
+          fg,
+          muted,
+          grid: isLight ? 'rgba(15, 23, 42, 0.065)' : 'rgba(148, 163, 184, 0.09)',
+          axis: isLight ? 'rgba(15, 23, 42, 0.30)' : 'rgba(148, 163, 184, 0.34)',
+          unitCircle: isLight ? 'rgba(15, 23, 42, 0.24)' : 'rgba(226, 232, 240, 0.26)',
+          refCircle: isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(148, 163, 184, 0.12)',
+          badgeBg: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(13, 19, 34, 0.86)',
+          badgeBorder: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.14)',
+          c1: isLight ? '#0284c7' : '#38bdf8',   // cyan (z / z1)
+          c2: isLight ? '#7c3aed' : '#a78bfa',   // violet (z2 / Im)
+          cRes: isLight ? '#059669' : '#34d399', // emerald (result / product / z^n)
+          cWarm: isLight ? '#d97706' : '#fbbf24',// amber (modulus / highlight)
+          cRose: isLight ? '#e11d48' : '#fb7185',// rose (conjugate / inverse / negative)
+        };
+      }
+      refreshTheme();
+      window.addEventListener('themechange', () => {
+        refreshTheme();
+        syncTabs();
+        renderPanel();
+      });
+
+      // Complex math helpers
+      function fromPolar(r, th) {
+        return { x: r * Math.cos(th), y: r * Math.sin(th) };
+      }
+      function mod(z) {
+        return Math.hypot(z.x, z.y);
+      }
+      function arg(z) {
+        return Math.atan2(z.y, z.x);
+      }
+      function mul(a, b) {
+        return { x: a.x * b.x - a.y * b.y, y: a.x * b.y + a.y * b.x };
+      }
+      function fmtNum(v, d = 2) {
+        const s = Math.abs(v) < 0.005 ? 0 : v;
+        return s.toFixed(d).replace(/\.00$/, '');
+      }
+      function fmtComplex(z) {
+        const rx = Math.abs(z.x) < 0.02 ? 0 : z.x;
+        const iy = Math.abs(z.y) < 0.02 ? 0 : z.y;
+        if (rx === 0 && iy === 0) return '0';
+        if (rx === 0) {
+          if (Math.abs(iy - 1) < 0.02) return 'i';
+          if (Math.abs(iy + 1) < 0.02) return '-i';
+          return `${fmtNum(iy, 2)}i`;
+        }
+        if (iy === 0) return fmtNum(rx, 2);
+        const sign = iy > 0 ? ' + ' : ' - ';
+        const absY = Math.abs(iy);
+        const yPart = Math.abs(absY - 1) < 0.02 ? 'i' : `${fmtNum(absY, 2)}i`;
+        return `${fmtNum(rx, 2)}${sign}${yPart}`;
+      }
+      function fmtDeg(rad) {
+        let deg = Math.round((rad * 180) / Math.PI);
+        while (deg > 180) deg -= 360;
+        while (deg <= -180) deg += 360;
+        return `${deg}°`;
+      }
+      function fmtRadPi(rad) {
+        let r = rad;
+        while (r > Math.PI + 0.01) r -= Math.PI * 2;
+        while (r <= -Math.PI + 0.01) r += Math.PI * 2;
+        const ratio = r / Math.PI;
+        if (Math.abs(ratio) < 0.02) return '0';
+        if (Math.abs(ratio - 1) < 0.02) return 'π';
+        if (Math.abs(ratio + 1) < 0.02) return '-π';
+        // Check nice fractions of pi (2, 3, 4, 6)
+        const fracs = [
+          [1, 2], [-1, 2], [1, 3], [-1, 3], [2, 3], [-2, 3],
+          [1, 4], [-1, 4], [3, 4], [-3, 4], [1, 6], [-1, 6], [5, 6], [-5, 6],
+        ];
+        for (const [num, den] of fracs) {
+          if (Math.abs(ratio - num / den) < 0.025) {
+            if (num === 1) return `π/${den}`;
+            if (num === -1) return `-π/${den}`;
+            return `${num}π/${den}`;
+          }
+        }
+        return `${ratio.toFixed(2)}π`;
+      }
+      function easeInOut(t) {
+        const c = Math.max(0, Math.min(1, t));
+        return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+      }
+
+      // Application state
+      const state = {
+        mode: 'polar', // 'polar' | 'mul' | 'pow' | 'conj'
+        // Mode 1 (polar): single draggable z + optional × i animated rotation
+        zPolar: { x: 1.4, y: 1.0 },
+        polarRotAnim: 0, // 0 = idle, >0..1 = animating × i rotation
+        polarRotBase: null,
+        // Mode 2 (mul): z1 * z2
+        z1: fromPolar(1.35, Math.PI / 6),   // 1.35 ∠ 30°
+        z2: fromPolar(1.25, Math.PI / 2),   // 1.25i (90°)
+        // Mode 3 (pow): z^n
+        zPow: fromPolar(1.0, Math.PI / 2),  // starts on i (exact continuation!), presets for spiral
+        powMaxN: 5,
+        // Mode 4 (conj): z -> z_bar & 1/z
+        zConj: { x: 1.45, y: 1.05 },
+
+        // Generic playback animation progress (0..1)
+        animActive: true,
+        animT: 0,
+        animDur: 2.2,
+
+        // Dragging & legend spotlight state
+        dragging: null, // 'zPolar' | 'z1' | 'z2' | 'zPow' | 'zConj'
+        hovering: null,
+        spotlight: null, // 'mod' | 'arg' | 're' | 'im' | null
+
+        // Viewport coordinate transform
+        cx: 0,
+        cy: 0,
+        unitPx: 65,
+      };
+
+      // Coordinate conversions (math <-> canvas px)
+      function toPx(z) {
+        return {
+          x: state.cx + z.x * state.unitPx,
+          y: state.cy - z.y * state.unitPx,
+        };
+      }
+      function toMath(px, py) {
+        return {
+          x: (px - state.cx) / state.unitPx,
+          y: -(py - state.cy) / state.unitPx,
+        };
+      }
+
+      // Gentle magnetic snap to unit circle & clean angles (0°, 30°, 45°, 60°, 90°, etc.)
+      function snapComplex(raw) {
+        let r = Math.hypot(raw.x, raw.y);
+        let th = Math.atan2(raw.y, raw.x);
+        r = Math.max(0.28, Math.min(2.65, r));
+
+        // Snap radius to 1.0 or 1.5 or 2.0 when very close
+        for (const targetR of [1.0, 1.5, 2.0]) {
+          if (Math.abs(r - targetR) < 0.08) {
+            r = targetR;
+            break;
+          }
+        }
+        // Snap angle to multiples of 15° (π/12) when close
+        const step = Math.PI / 12;
+        const nearest = Math.round(th / step) * step;
+        if (Math.abs(th - nearest) < 0.075) {
+          th = nearest;
+        }
+        return fromPolar(r, th);
+      }
+
+      function triggerAnim(duration = 2.1) {
+        state.animActive = true;
+        state.animT = 0;
+        state.animDur = duration;
+        if (state.mode === 'polar') {
+          state.polarRotBase = { ...state.zPolar };
+          state.polarRotAnim = 0.001;
+        }
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        state.polarRotAnim = 0;
+        state.polarRotBase = null;
+        if (mode === 'polar') {
+          state.animActive = false;
+          state.animT = 1;
+        } else if (mode === 'mul') {
+          triggerAnim(2.4);
+        } else if (mode === 'pow') {
+          triggerAnim(2.8);
+        } else if (mode === 'conj') {
+          triggerAnim(1.9);
+        }
+        syncTabs();
+        renderPresets();
+        renderPanel();
+      }
+
+      function syncTabs() {
+        modeTabs.forEach((btn) => {
+          const active = btn.dataset.mode === state.mode;
+          if (active) {
+            btn.style.borderColor = 'var(--primary)';
+            btn.style.color = 'var(--primary)';
+            btn.style.backgroundColor = theme.isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.08)';
+          } else {
+            btn.style.borderColor = 'var(--border)';
+            btn.style.color = 'var(--muted-foreground)';
+            btn.style.backgroundColor = 'transparent';
+          }
+        });
+      }
+
+      // Contextual presets per mode
+      const PRESETS = {
+        polar: [
+          { label: '× i (+90°)', action: () => triggerAnim(1.1) },
+          { label: 'z = i', action: () => { state.zPolar = { x: 0, y: 1 }; state.polarRotAnim = 0; } },
+          { label: '1 + i', action: () => { state.zPolar = { x: 1, y: 1 }; state.polarRotAnim = 0; } },
+          { label: '-√3 + i', action: () => { state.zPolar = fromPolar(2, (5 * Math.PI) / 6); state.polarRotAnim = 0; } },
+        ],
+        mul: [
+          { label: 'z₂ = i (quart de tour)', action: () => { state.z2 = { x: 0, y: 1 }; triggerAnim(2.1); } },
+          { label: 'z₂ = 2i (×2 & +90°)', action: () => { state.z2 = { x: 0, y: 2 }; triggerAnim(2.3); } },
+          { label: '45° + 45° = 90°', action: () => { state.z1 = fromPolar(1.3, Math.PI / 4); state.z2 = fromPolar(1.3, Math.PI / 4); triggerAnim(2.3); } },
+        ],
+        pow: [
+          { label: 'z = i (cycle)', action: () => { state.zPow = { x: 0, y: 1 }; triggerAnim(2.6); } },
+          { label: '|z| > 1 (spirale ↗)', action: () => { state.zPow = fromPolar(1.16, Math.PI / 3); triggerAnim(2.8); } },
+          { label: '|z| < 1 (spirale ↘)', action: () => { state.zPow = fromPolar(0.84, Math.PI / 3); triggerAnim(2.8); } },
+          { label: 'e^(iπ/3) (hexagone)', action: () => { state.zPow = fromPolar(1, Math.PI / 3); triggerAnim(2.8); } },
+        ],
+        conj: [
+          { label: '|z| > 1 (1/z dedans)', action: () => { state.zConj = { x: 1.5, y: 1.1 }; triggerAnim(1.8); } },
+          { label: '|z| < 1 (1/z dehors)', action: () => { state.zConj = fromPolar(0.65, Math.PI / 4); triggerAnim(1.8); } },
+          { label: 'z = i (1/i = -i)', action: () => { state.zConj = { x: 0, y: 1 }; triggerAnim(1.8); } },
+        ],
+      };
+
+      function renderPresets() {
+        panelPresets.innerHTML = '';
+        for (const p of PRESETS[state.mode]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = p.label;
+          b.className = 'px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]/40 text-xs text-[var(--foreground)] hover:opacity-80 active:scale-95 transition cursor-pointer';
+          b.addEventListener('click', () => {
+            p.action();
+            renderPanel();
+          });
+          panelPresets.appendChild(b);
+        }
+      }
+
+      function buildLegendHTML(items) {
+        return items.map((it) => `
+          <div
+            data-spot="${it.spot || ''}"
+            class="legend-row flex items-center justify-between gap-1.5 px-1.5 py-1 rounded-md border border-transparent transition cursor-pointer"
+          >
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color}"></span>
+              <span class="truncate text-[var(--foreground)] font-medium">${it.label}</span>
+            </div>
+            <span class="font-mono tabular-nums shrink-0 font-semibold" style="color:${it.color}">${it.value}</span>
+          </div>
+        `).join('');
+      }
+
+      function attachLegendEvents() {
+        panelLegend.querySelectorAll('.legend-row').forEach((row) => {
+          const sp = row.dataset.spot || null;
+          row.addEventListener('mouseenter', () => {
+            state.spotlight = sp;
+            row.style.borderColor = 'var(--border)';
+            row.style.backgroundColor = theme.isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)';
+          });
+          row.addEventListener('mouseleave', () => {
+            state.spotlight = null;
+            row.style.borderColor = 'transparent';
+            row.style.backgroundColor = 'transparent';
+          });
+        });
+      }
+
+      function renderPanel() {
+        if (state.mode === 'polar') {
+          const z = state.zPolar;
+          const r = mod(z);
+          const th = arg(z);
+          panelTitle.textContent = '1. Module, Argument & Angle';
+          panelRules.innerHTML = `
+            <div style="color:${theme.cWarm}">z = |z|·e^(iθ) = a + i·b</div>
+          `;
+          panelLegend.innerHTML = buildLegendHTML([
+            { spot: 'mod', color: theme.cWarm, label: 'Module |z| (longueur)', value: fmtNum(r) },
+            { spot: 'arg', color: theme.cRes,  label: 'Arg = Angle θ', value: `${fmtRadPi(th)} (${fmtDeg(th)})` },
+            { spot: 're',  color: theme.c1,    label: 'Partie réelle a', value: fmtNum(z.x) },
+            { spot: 'im',  color: theme.c2,    label: 'Partie imag. b', value: fmtNum(z.y) },
+          ]);
+          panelCaption.textContent = 'Le module est la distance de O à z. L’argument est simplement l’angle θ depuis l’axe Re+.';
+        } else if (state.mode === 'mul') {
+          const r1 = mod(state.z1), t1 = arg(state.z1);
+          const r2 = mod(state.z2), t2 = arg(state.z2);
+          panelTitle.textContent = '2. Produit z₁ × z₂';
+          panelRules.innerHTML = `
+            <div style="color:${theme.cWarm}">|z₁·z₂| = |z₁| × |z₂|</div>
+            <div style="color:${theme.cRes}">arg(z₁·z₂) = θ₁ + θ₂</div>
+          `;
+          panelLegend.innerHTML = buildLegendHTML([
+            { spot: 'z1',  color: theme.c1,   label: 'z₁ (mod · angle)', value: `${fmtNum(r1)} · ${fmtDeg(t1)}` },
+            { spot: 'z2',  color: theme.c2,   label: 'z₂ (mod · angle)', value: `${fmtNum(r2)} · ${fmtDeg(t2)}` },
+            { spot: 'mod', color: theme.cWarm, label: 'Modules ×', value: fmtNum(r1 * r2) },
+            { spot: 'arg', color: theme.cRes, label: 'Angles + (θ₁+θ₂)', value: fmtDeg(t1 + t2) },
+          ]);
+          const stepTxt = state.animT < 0.5
+            ? 'Étape 1 : on ajoute l’angle θ₂ (rotation).'
+            : 'Étape 2 : on multiplie le module par |z₂|.';
+          panelCaption.textContent = state.animActive ? stepTxt : 'Les modules se multiplient et les arguments (angles) s’additionnent.';
+        } else if (state.mode === 'pow') {
+          const r = mod(state.zPow), th = arg(state.zPow);
+          const regime = Math.abs(r - 1) < 0.03
+            ? '|z|=1 : reste sur le cercle (comme iⁿ).'
+            : (r > 1 ? '|z|>1 : le module grandit en spirale.' : '|z|<1 : le module rétrécit vers O.');
+          panelTitle.textContent = '3. Puissances zⁿ (Moivre)';
+          panelRules.innerHTML = `
+            <div style="color:${theme.cWarm}">|zⁿ| = |z|ⁿ · arg(zⁿ) = n·θ</div>
+          `;
+          panelLegend.innerHTML = buildLegendHTML([
+            { spot: 'mod', color: theme.cWarm, label: 'Module |z| → |z|⁴', value: `${fmtNum(r)} → ${fmtNum(Math.pow(r, 4))}` },
+            { spot: 'arg', color: theme.cRes,  label: 'Angle θ → 4·θ', value: `${fmtDeg(th)} → ${fmtDeg(4 * th)}` },
+            { spot: 'z1',  color: theme.c1,    label: 'Base z¹', value: fmtComplex(state.zPow) },
+          ]);
+          panelCaption.textContent = regime;
+        } else if (state.mode === 'conj') {
+          const z = state.zConj;
+          const r = mod(z), th = arg(z);
+          panelTitle.textContent = '4. Conjugué z̄ & Inverse 1/z';
+          panelRules.innerHTML = `
+            <div style="color:${theme.c2}">arg(z̄) = arg(1/z) = -θ</div>
+          `;
+          panelLegend.innerHTML = buildLegendHTML([
+            { spot: 'z1',  color: theme.c1,    label: 'z (mod · angle)', value: `${fmtNum(r)} · ${fmtDeg(th)}` },
+            { spot: 'arg', color: theme.c2,    label: 'z̄ : même mod, -θ', value: `${fmtNum(r)} · ${fmtDeg(-th)}` },
+            { spot: 'mod', color: theme.cRose, label: '1/z : mod 1/|z|, -θ', value: `${fmtNum(1 / r)} · ${fmtDeg(-th)}` },
+          ]);
+          panelCaption.textContent = 'z̄ inverse seulement l’angle (+θ → -θ). 1/z inverse aussi le module (r → 1/r).';
+        }
+        attachLegendEvents();
+      }
+
+      // Wire controls
+      modeTabs.forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+      btnAnimate.addEventListener('click', () => {
+        if (state.mode === 'polar') triggerAnim(1.1);
+        else if (state.mode === 'mul') triggerAnim(2.4);
+        else if (state.mode === 'pow') triggerAnim(2.8);
+        else triggerAnim(1.9);
+        renderPanel();
+      });
+
+      // Draggable handles list for current mode
+      function getHandles() {
+        if (state.mode === 'polar') return [{ key: 'zPolar', z: state.zPolar }];
+        if (state.mode === 'mul') return [{ key: 'z1', z: state.z1 }, { key: 'z2', z: state.z2 }];
+        if (state.mode === 'pow') return [{ key: 'zPow', z: state.zPow }];
+        return [{ key: 'zConj', z: state.zConj }];
+      }
+
+      function hitTest(px, py) {
+        let best = null;
+        let bestDist = 26;
+        for (const h of getHandles()) {
+          const p = toPx(h.z);
+          const d = Math.hypot(px - p.x, py - p.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = h.key;
+          }
+        }
+        return best;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const hit = hitTest(px, py);
+        if (hit) {
+          state.dragging = hit;
+          state.polarRotAnim = 0;
+          state.animActive = false;
+          state.animT = 1;
+          canvas.setPointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        if (state.dragging) {
+          const snapped = snapComplex(toMath(px, py));
+          state[state.dragging] = snapped;
+          renderPanel();
+        } else {
+          state.hovering = hitTest(px, py);
+          canvas.style.cursor = state.hovering ? 'grab' : 'default';
+        }
+      });
+
+      function endDrag() {
+        state.dragging = null;
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Resize canvas
+      function resize() {
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.cx = rect.width * 0.5;
+        state.cy = rect.height * 0.52;
+        state.unitPx = Math.min(rect.width, rect.height) * 0.21;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Update animation timers
+      function update(dt) {
+        if (state.mode === 'polar' && state.polarRotAnim > 0) {
+          state.polarRotAnim += dt / 1.05;
+          if (state.polarRotAnim >= 1) {
+            state.zPolar = mul(state.polarRotBase, { x: 0, y: 1 });
+            state.polarRotAnim = 0;
+            state.polarRotBase = null;
+            renderPanel();
+          } else {
+            const e = easeInOut(state.polarRotAnim);
+            const r = mod(state.polarRotBase);
+            const th = arg(state.polarRotBase) + e * (Math.PI / 2);
+            state.zPolar = fromPolar(r, th);
+            renderPanel();
+          }
+        } else if (state.animActive) {
+          state.animT += dt / state.animDur;
+          if (state.animT >= 1) {
+            state.animT = 1;
+            state.animActive = false;
+            renderPanel();
+          } else if (state.mode === 'mul') {
+            renderPanel();
+          }
+        }
+      }
+
+      // ================== DRAWING PRIMITIVES ==================
+      function drawArrow(from, to, color, width = 2.6, dashed = false, alpha = 1) {
+        const p1 = toPx(from);
+        const p2 = toPx(to);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+        const ang = Math.atan2(dy, dx);
+        const head = Math.min(11, len * 0.35);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (dashed) ctx.setLineDash([5, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x - Math.cos(ang) * (head * 0.7), p2.y - Math.sin(ang) * (head * 0.7));
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(p2.x, p2.y);
+        ctx.lineTo(p2.x - head * Math.cos(ang - 0.42), p2.y - head * Math.sin(ang - 0.42));
+        ctx.lineTo(p2.x - head * 0.72 * Math.cos(ang), p2.y - head * 0.72 * Math.sin(ang));
+        ctx.lineTo(p2.x - head * Math.cos(ang + 0.42), p2.y - head * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawAngleArc(startAng, deltaAng, radiusPx, color, label = '', fillAlpha = 0.14) {
+        if (Math.abs(deltaAng) < 0.02) return;
+        const cStart = -startAng;
+        const cEnd = -(startAng + deltaAng);
+        const ccw = deltaAng > 0;
+
+        ctx.save();
+        // Filled wedge
+        ctx.fillStyle = color;
+        ctx.globalAlpha = fillAlpha;
+        ctx.beginPath();
+        ctx.moveTo(state.cx, state.cy);
+        ctx.arc(state.cx, state.cy, radiusPx, cStart, cEnd, ccw);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer crisp arc
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(state.cx, state.cy, radiusPx, cStart, cEnd, ccw);
+        ctx.stroke();
+
+        // Label at midpoint of arc
+        if (label) {
+          const mid = startAng + deltaAng * 0.5;
+          const lr = radiusPx + 15;
+          const lx = state.cx + Math.cos(mid) * lr;
+          const ly = state.cy - Math.sin(mid) * lr;
+          ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      function drawHandle(z, color, label, isDraggable = true, highlight = false) {
+        const p = toPx(z);
+        ctx.save();
+        if (isDraggable) {
+          // Outer soft interactive ring
+          ctx.fillStyle = color;
+          ctx.globalAlpha = highlight ? 0.28 : 0.16;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, highlight ? 15 : 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = theme.isLight ? '#ffffff' : '#0f172a';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isDraggable ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (label) {
+          const ang = Math.atan2(z.y, z.x);
+          const lx = p.x + Math.cos(ang) * 20;
+          const ly = p.y - Math.sin(ang) * 20;
+          ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = theme.badgeBg;
+          ctx.beginPath();
+          ctx.roundRect(lx - tw / 2 - 5, ly - 9, tw + 10, 18, 6);
+          ctx.fill();
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx, ly + 0.5);
+        }
+        ctx.restore();
+      }
+
+      function drawBaseGrid(W, H) {
+        const cx = state.cx, cy = state.cy, U = state.unitPx;
+
+        // Grid every 0.5 unit
+        const step = U * 0.5;
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = cx % step; x < W; x += step) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, H);
+        }
+        for (let y = cy % step; y < H; y += step) {
+          ctx.moveTo(0, y); ctx.lineTo(W, y);
+        }
+        ctx.stroke();
+
+        // Reference circles r = 2 and r = 1 (unit circle emphasized!)
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = theme.refCircle;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, U * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Unit circle |z| = 1
+        ctx.strokeStyle = theme.unitCircle;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, U, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Axes
+        ctx.strokeStyle = theme.axis;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy);
+        ctx.moveTo(cx, H - 14); ctx.lineTo(cx, 14);
+        ctx.stroke();
+
+        // Crisp markers for 1, i, -1, -i on unit circle
+        ctx.fillStyle = theme.muted;
+        ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('1', cx + U + 10, cy + 12);
+        ctx.fillText('i', cx + 11, cy - U - 10);
+        ctx.fillText('-1', cx - U - 12, cy + 12);
+        ctx.fillText('-i', cx + 13, cy + U + 10);
+
+        // Axis names & Origin O
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('Axe Re (réel)', W - 10, cy - 10);
+        ctx.fillText('Axe Im', cx - 10, 18);
+        ctx.textAlign = 'right';
+        ctx.fillText('O', cx - 6, cy + 14);
+      }
+
+      // Crisp callout pill with subtle pointer line to target point
+      function drawCallout(targetPx, labelPx, text, color, emphasized = false) {
+        ctx.save();
+        ctx.font = `${emphasized ? '700' : '600'} 12px system-ui, -apple-system, sans-serif`;
+        const tw = ctx.measureText(text).width;
+        const bw = tw + 12;
+        const bh = 21;
+
+        // Leader line from pill to exact geometric feature
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = emphasized ? 0.95 : 0.65;
+        ctx.lineWidth = emphasized ? 2 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(targetPx.x, targetPx.y);
+        ctx.lineTo(labelPx.x, labelPx.y);
+        ctx.stroke();
+
+        // Anchor dot on target
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(targetPx.x, targetPx.y, emphasized ? 3.5 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pill background
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = theme.badgeBg;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = emphasized ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.roundRect(labelPx.x - bw / 2, labelPx.y - bh / 2, bw, bh, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, labelPx.x, labelPx.y + 0.5);
+        ctx.restore();
+      }
+
+      // ================== MODE RENDERERS ==================
+      function drawPolarMode() {
+        const z = state.zPolar;
+        const r = mod(z);
+        const th = arg(z);
+        const p = toPx(z);
+        const pxAxis = toPx({ x: z.x, y: 0 });
+        const U = state.unitPx;
+        const sp = state.spotlight;
+
+        // Live modulus circle of radius r = |z|
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = theme.cWarm;
+        ctx.globalAlpha = sp === 'mod' ? 0.85 : 0.42;
+        ctx.lineWidth = sp === 'mod' ? 2.4 : 1.4;
+        ctx.beginPath();
+        ctx.arc(state.cx, state.cy, r * U, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // If animating × i, show ghost original vector and +90° sweep arc!
+        if (state.polarRotAnim > 0 && state.polarRotBase) {
+          const baseTh = arg(state.polarRotBase);
+          drawArrow({ x: 0, y: 0 }, state.polarRotBase, theme.muted, 2, true, 0.55);
+          drawAngleArc(baseTh, th - baseTh, Math.min(r * U * 0.72, U * 0.85), theme.c2, '+90° (×i)', 0.18);
+        }
+
+        // Right triangle projections: a = r cos θ, b = r sin θ
+        ctx.save();
+        ctx.fillStyle = theme.c1;
+        ctx.globalAlpha = theme.isLight ? 0.08 : 0.11;
+        ctx.beginPath();
+        ctx.moveTo(state.cx, state.cy);
+        ctx.lineTo(pxAxis.x, pxAxis.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Real leg (a)
+        ctx.save();
+        ctx.strokeStyle = theme.c1;
+        ctx.lineWidth = sp === 're' ? 4.5 : 2.6;
+        ctx.globalAlpha = sp && sp !== 're' ? 0.4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(state.cx, state.cy);
+        ctx.lineTo(pxAxis.x, pxAxis.y);
+        ctx.stroke();
+
+        // Imaginary leg (b)
+        ctx.strokeStyle = theme.c2;
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = sp === 'im' ? 4.2 : 2.2;
+        ctx.globalAlpha = sp && sp !== 'im' ? 0.4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(pxAxis.x, pxAxis.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Projection captions a and b
+        if (Math.abs(z.x) > 0.42) {
+          ctx.fillStyle = theme.c1;
+          ctx.font = `${sp === 're' ? '700' : '600'} 12px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`Re: a=${fmtNum(z.x, 1)}`, (state.cx + pxAxis.x) / 2, state.cy + (z.y >= 0 ? 16 : -10));
+        }
+        if (Math.abs(z.y) > 0.42) {
+          ctx.fillStyle = theme.c2;
+          ctx.font = `${sp === 'im' ? '700' : '600'} 12px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = z.x >= 0 ? 'left' : 'right';
+          ctx.fillText(`Im: b=${fmtNum(z.y, 1)}`, pxAxis.x + (z.x >= 0 ? 6 : -6), (pxAxis.y + p.y) / 2 + 4);
+        }
+
+        // Argument = Angle θ wedge (bright green/emerald)
+        const arcR = Math.min(40, Math.max(26, r * U * 0.42));
+        drawAngleArc(0, th, arcR, theme.cRes, '', sp === 'arg' ? 0.36 : 0.22);
+
+        // Explicit callout pointing directly to the Angle / Argument arc (zero-overlap placement!)
+        if (Math.abs(th) > 0.14) {
+          const midTh = th * 0.5;
+          const arcPt = {
+            x: state.cx + Math.cos(midTh) * arcR,
+            y: state.cy - Math.sin(midTh) * arcR,
+          };
+          let argLbl;
+          if (Math.abs(th) < 1.15) {
+            // Narrow angle near Re+: place callout cleanly on the opposite side of Re+ axis
+            argLbl = {
+              x: state.cx + Math.max(66, arcR + 28),
+              y: state.cy + (th >= 0 ? 36 : -36),
+            };
+          } else {
+            const outDist = arcR + 46;
+            argLbl = {
+              x: state.cx + Math.cos(midTh) * outDist,
+              y: state.cy - Math.sin(midTh) * outDist,
+            };
+          }
+          const cw = wrap.getBoundingClientRect().width;
+          const ch = wrap.getBoundingClientRect().height;
+          argLbl.x = Math.max(78, Math.min(cw - 78, argLbl.x));
+          argLbl.y = Math.max(44, Math.min(ch - 46, argLbl.y));
+          drawCallout(arcPt, argLbl, `Arg = Angle θ (${fmtDeg(th)})`, theme.cRes, sp === 'arg');
+        }
+
+        // Main vector z = Module |z| (amber/gold)
+        drawArrow({ x: 0, y: 0 }, z, theme.cWarm, sp === 'mod' ? 4.8 : 3.2, false, sp && sp !== 'mod' ? 0.45 : 1);
+
+        // Explicit callout pointing directly to the middle of the vector (Module = length!)
+        const vecMid = toPx({ x: z.x * 0.56, y: z.y * 0.56 });
+        const sideSign = z.y >= 0 ? 1 : -1;
+        const perpX = -Math.sin(th) * 38 * sideSign;
+        const perpY = -Math.cos(th) * 38 * sideSign;
+        const cw = wrap.getBoundingClientRect().width;
+        const ch = wrap.getBoundingClientRect().height;
+        const modLbl = {
+          x: Math.max(72, Math.min(cw - 72, vecMid.x + perpX)),
+          y: Math.max(44, Math.min(ch - 46, vecMid.y + perpY)),
+        };
+        drawCallout(vecMid, modLbl, `Module |z| = ${fmtNum(r)}`, theme.cWarm, sp === 'mod');
+
+        drawHandle(z, theme.c1, 'z', true, state.hovering === 'zPolar' || state.dragging === 'zPolar');
+      }
+
+      function drawMulMode() {
+        const z1 = state.z1;
+        const z2 = state.z2;
+        const r1 = mod(z1), t1 = arg(z1);
+        const r2 = mod(z2), t2 = arg(z2);
+        const prod = mul(z1, z2);
+        const U = state.unitPx;
+
+        // 2-stage animated transformation:
+        // t in [0..0.5]: rotate z1 by t2
+        // t in [0.5..1]: scale from r1 to r1*r2
+        const tRot = easeInOut(state.animT * 2);
+        const tScale = easeInOut((state.animT - 0.5) * 2);
+        const curTh = t1 + t2 * tRot;
+        const curR = r1 + (r1 * r2 - r1) * tScale;
+        const animZ = fromPolar(curR, curTh);
+
+        // Angle wedges: θ1 (cyan) + θ2 stacked on θ1 (violet)
+        const sp = state.spotlight;
+        drawAngleArc(0, t1, 26, theme.c1, 'Angle θ₁', sp === 'arg' ? 0.3 : 0.16);
+        drawAngleArc(0, t2, 20, theme.c2, '', 0.10);
+        if (tRot > 0.02) {
+          drawAngleArc(t1, t2 * tRot, 40, theme.c2, '+ Angle θ₂', sp === 'arg' ? 0.34 : 0.18);
+        }
+
+        // Rotation arc track at radius r1
+        if (tRot > 0.02) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = theme.c2;
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(state.cx, state.cy, r1 * U, -t1, -(t1 + t2 * tRot), t2 > 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Radial scaling rail during stage 2
+        if (tScale > 0.02) {
+          const rotEnd = fromPolar(r1, t1 + t2);
+          drawArrow(rotEnd, animZ, theme.cWarm, sp === 'mod' ? 3.5 : 2, true, sp === 'mod' ? 0.95 : 0.7);
+        }
+
+        // Input vectors z1 and z2
+        drawArrow({ x: 0, y: 0 }, z1, theme.c1, sp === 'z1' ? 4 : 2.6);
+        drawArrow({ x: 0, y: 0 }, z2, theme.c2, sp === 'z2' ? 4 : 2.6);
+
+        // Animated product vector
+        drawArrow({ x: 0, y: 0 }, animZ, theme.cRes, sp === 'mod' ? 4.4 : 3.2);
+
+        // Handles
+        drawHandle(z1, theme.c1, 'z₁', true, state.hovering === 'z1' || state.dragging === 'z1');
+        drawHandle(z2, theme.c2, 'z₂', true, state.hovering === 'z2' || state.dragging === 'z2');
+        drawHandle(animZ, theme.cRes, state.animT > 0.92 ? 'z₁·z₂' : (tScale > 0.05 ? '×|z₂|' : '+θ₂'), false, false);
+      }
+
+      function drawPowMode() {
+        const z = state.zPow;
+        const r = mod(z), th = arg(z);
+        const maxN = state.powMaxN;
+        const progress = state.animT * maxN; // 0..maxN continuous
+
+        // Draw smooth continuous logarithmic spiral curve from n=0 to progress
+        ctx.save();
+        ctx.strokeStyle = theme.cRes;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        const steps = 80;
+        for (let i = 0; i <= steps; i++) {
+          const k = (i / steps) * progress;
+          const rk = Math.pow(r, k);
+          if (rk > 3.6) break;
+          const pt = toPx(fromPolar(rk, k * th));
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw each integer power z^0, z^1, ..., z^k
+        const completedN = Math.floor(progress);
+        for (let k = 0; k <= Math.min(maxN, completedN); k++) {
+          const rk = Math.pow(r, k);
+          if (rk > 3.2) continue;
+          const zk = fromPolar(rk, k * th);
+          const col = k === 0 ? theme.muted : (k === 1 ? theme.c1 : (k === completedN ? theme.cRes : theme.c2));
+          drawArrow({ x: 0, y: 0 }, zk, col, k === 1 || k === completedN ? 2.6 : 1.6, false, k === 0 ? 0.55 : 0.85);
+          if (k >= 2) {
+            drawHandle(zk, col, `z${['⁰','¹','²','³','⁴','⁵','⁶'][k] || k}`, false, false);
+          }
+        }
+
+        // Animated sweeping arm between completedN and completedN + 1
+        if (completedN < maxN) {
+          const frac = easeInOut(progress - completedN);
+          const curK = completedN + frac;
+          const rk = Math.pow(r, curK);
+          if (rk <= 3.2) {
+            const curZ = fromPolar(rk, curK * th);
+            drawAngleArc(completedN * th, frac * th, 32 + completedN * 4, theme.cWarm, '+θ', 0.14);
+            drawArrow({ x: 0, y: 0 }, curZ, theme.cRes, 3.0);
+          }
+        }
+
+        // Draggable base z (z¹)
+        drawHandle(z, theme.c1, 'z', true, state.hovering === 'zPow' || state.dragging === 'zPow');
+      }
+
+      function drawConjMode() {
+        const z = state.zConj;
+        const r = mod(z), th = arg(z);
+        const zBar = { x: z.x, y: -z.y };
+        const zInv = fromPolar(1 / r, -th);
+        const U = state.unitPx;
+
+        // Animated interpolation
+        const tMirror = easeInOut(state.animT * 2);         // 0..0.5: mirror z -> z̄
+        const tInv = easeInOut((state.animT - 0.5) * 2);    // 0.5..1: invert radius r -> 1/r
+        const animBar = { x: z.x, y: z.y + (-z.y - z.y) * tMirror };
+        const animInv = fromPolar(r + (1 / r - r) * tInv, -th);
+
+        // Circles for |z| and |1/z| around unit circle |z|=1
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = theme.c1;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(state.cx, state.cy, r * U, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (tInv > 0.05 && 1 / r < 3.0) {
+          ctx.strokeStyle = theme.cRose;
+          ctx.globalAlpha = 0.45 * tInv;
+          ctx.beginPath();
+          ctx.arc(state.cx, state.cy, (1 / r) * U, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Vertical symmetry dashed connector between z and z̄
+        const pZ = toPx(z);
+        const pBar = toPx(animBar);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = theme.c2;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pZ.x, pZ.y);
+        ctx.lineTo(pBar.x, pBar.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Symmetric angle arcs +θ and -θ
+        drawAngleArc(0, th, 28, theme.c1, '+θ', 0.16);
+        if (tMirror > 0.1) {
+          drawAngleArc(0, -th * tMirror, 28, theme.c2, '-θ', 0.16);
+        }
+
+        // Vectors
+        drawArrow({ x: 0, y: 0 }, z, theme.c1, 2.8);
+        if (tMirror > 0.05) {
+          drawArrow({ x: 0, y: 0 }, animBar, theme.c2, 2.4, true, 0.85);
+        }
+        if (tInv > 0.05) {
+          drawArrow({ x: 0, y: 0 }, animInv, theme.cRose, 3.0);
+        }
+
+        // Handles
+        drawHandle(z, theme.c1, 'z', true, state.hovering === 'zConj' || state.dragging === 'zConj');
+        if (tMirror > 0.5) drawHandle(animBar, theme.c2, 'z̄', false, false);
+        if (tInv > 0.2) drawHandle(animInv, theme.cRose, '1/z', false, false);
+      }
+
+      // Compact canvas-corner HUD (especially helpful on mobile where side panel is hidden)
+      function drawCanvasOverlay(W, H) {
+        let ruleText = '';
+        if (state.mode === 'polar') {
+          ruleText = `|z|=${fmtNum(mod(state.zPolar))} · θ=${fmtDeg(arg(state.zPolar))}`;
+        } else if (state.mode === 'mul') {
+          ruleText = `|z₁·z₂|=${fmtNum(mod(state.z1) * mod(state.z2))} · θ=${fmtDeg(arg(state.z1) + arg(state.z2))}`;
+        } else if (state.mode === 'pow') {
+          ruleText = `|zⁿ|=|z|ⁿ · arg(zⁿ)=n·θ`;
+        } else {
+          ruleText = `|1/z|=${fmtNum(1 / mod(state.zConj))} · arg=-θ`;
+        }
+
+        ctx.save();
+        ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const tw = ctx.measureText(ruleText).width;
+        ctx.fillStyle = theme.badgeBg;
+        ctx.strokeStyle = theme.badgeBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(10, 10, tw + 16, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = theme.fg;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ruleText, 18, 22.5);
+
+        // Compact bottom color legend strip directly inside canvas (always visible, even on mobile!)
+        const legendItems = [
+          { col: theme.cWarm, txt: 'Module = longueur' },
+          { col: theme.cRes,  txt: 'Argument = angle θ' },
+        ];
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        let lx = 10;
+        const ly = H - 20;
+        const totalW = legendItems.reduce((acc, it) => acc + ctx.measureText(it.txt).width + 24, 6);
+        ctx.fillStyle = theme.badgeBg;
+        ctx.strokeStyle = theme.badgeBorder;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(lx, H - 31, Math.min(W - 20, totalW), 22, 11);
+        ctx.fill();
+        ctx.stroke();
+
+        let cxPos = lx + 12;
+        for (const it of legendItems) {
+          if (cxPos + 70 > W - 10) break;
+          ctx.fillStyle = it.col;
+          ctx.beginPath();
+          ctx.arc(cxPos, ly, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = theme.fg;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(it.txt, cxPos + 8, ly + 0.5);
+          cxPos += ctx.measureText(it.txt).width + 22;
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        const rect = wrap.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        ctx.clearRect(0, 0, W, H);
+
+        drawBaseGrid(W, H);
+        if (state.mode === 'polar') drawPolarMode();
+        else if (state.mode === 'mul') drawMulMode();
+        else if (state.mode === 'pow') drawPowMode();
+        else drawConjMode();
+
+        drawCanvasOverlay(W, H);
+      }
+
+      // Animation loop
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // Initialize on "Module & Arg" with a crisp intro × i (+90°) sweep landing on 1.4 + i
+      state.zPolar = { x: 1.0, y: -1.4 };
+      setMode('polar');
+      triggerAnim(1.35);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

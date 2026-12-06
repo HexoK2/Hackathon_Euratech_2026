@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Les Ensembles de Nombres — ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ</title>
+  <link rel="stylesheet" href="viz.css">
+  <style>
+    .math-var {
+      font-style: italic;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .step-pill {
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 150ms ease;
+    }
+    .step-pill:active {
+      transform: scale(0.96);
+    }
+    canvas {
+      display: block;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Barre de contrôle compacte -->
+    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-play" type="button" title="Lecture / Pause"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg id="icon-play" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <span id="play-label">Pause</span>
+        </button>
+        <button id="btn-replay" type="button" title="Rejouer depuis le début"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] hover:opacity-90 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          <span class="hidden sm:inline">Rejouer</span>
+        </button>
+      </div>
+
+      <!-- Navigation par étape -->
+      <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="Étapes de l'animation">
+        <button data-step="0" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">1. ℕ</button>
+        <button data-step="1" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">2. ℤ</button>
+        <button data-step="2" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">3. ℚ</button>
+        <button data-step="3" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">4. ℝ</button>
+        <button data-step="4" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">5. Boîtes</button>
+      </div>
+    </div>
+
+    <!-- Barre de progression fine -->
+    <div class="w-full h-1 rounded-full bg-[var(--secondary)] overflow-hidden">
+      <div id="progress-bar" class="h-full rounded-full transition-none" style="width: 0%;"></div>
+    </div>
+
+    <!-- Bandeau explicatif et formule mathématique (hauteur stable) -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-[40px] px-1">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="stage-badge" class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded text-xs font-bold shrink-0">ℕ</span>
+        <span id="stage-title" class="text-xs sm:text-sm font-semibold text-[var(--foreground)] truncate">Entiers naturels</span>
+      </div>
+      <div id="stage-formula" class="text-xs sm:text-sm font-medium text-[var(--muted-foreground)] tabular-nums">
+        ℕ = { 0, 1, 2, 3, … }
+      </div>
+    </div>
+
+    <!-- Scène d'animation Canvas -->
+    <div id="canvas-wrap" class="relative w-full rounded-lg border border-[var(--card-border)] overflow-hidden">
+      <canvas id="stage" class="w-full" style="height: 300px;"></canvas>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('stage');
+      const wrap = document.getElementById('canvas-wrap');
+      const ctx = canvas.getContext('2d');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnReplay = document.getElementById('btn-replay');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const playLabel = document.getElementById('play-label');
+      const progressBar = document.getElementById('progress-bar');
+      const stageBadge = document.getElementById('stage-badge');
+      const stageTitle = document.getElementById('stage-title');
+      const stageFormula = document.getElementById('stage-formula');
+      const stepButtons = Array.from(document.querySelectorAll('[data-step]'));
+
+      // Définition des 5 étapes (durées en secondes)
+      const STAGES = [
+        {
+          id: 'N',
+          duration: 4.0,
+          badge: 'ℕ',
+          title: 'Entiers naturels',
+          formulaHTML: 'ℕ = { 0, 1, 2, 3, … } — sur la droite des réels',
+          colorKey: 'N'
+        },
+        {
+          id: 'Z',
+          duration: 5.4,
+          badge: 'ℤ',
+          title: 'Entiers relatifs (ℕ ⊂ ℤ)',
+          formulaHTML: 'Symétriques négatifs + entiers naturels allumés en rouge',
+          colorKey: 'Z'
+        },
+        {
+          id: 'Q',
+          duration: 5.8,
+          badge: 'ℚ',
+          title: 'Nombres rationnels (ℤ ⊂ ℚ)',
+          formulaHTML: 'On note <strong>ℚ = { <span class="math-var">p</span>/<span class="math-var">q</span> : <span class="math-var">p</span> ∈ ℤ, <span class="math-var">q</span> ∈ ℕ* }</strong>',
+          colorKey: 'Q'
+        },
+        {
+          id: 'R',
+          duration: 4.0,
+          badge: 'ℝ',
+          title: 'Nombres réels (ℚ ⊂ ℝ)',
+          formulaHTML: 'Rationnels + irrationnels (√2, π, e…) = droite continue',
+          colorKey: 'R'
+        },
+        {
+          id: 'BOX',
+          duration: 6.2,
+          badge: '⊂',
+          title: 'Schéma en boîtes imbriquées',
+          formulaHTML: '<strong>ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ</strong> — survolez une boîte pour explorer',
+          colorKey: 'R'
+        }
+      ];
+
+      const TOTAL_DURATION = STAGES.reduce((acc, s) => acc + s.duration, 0);
+      const STAGE_STARTS = [];
+      let accum = 0;
+      for (const s of STAGES) {
+        STAGE_STARTS.push(accum);
+        accum += s.duration;
+      }
+
+      // État d'animation
+      let elapsed = 0;
+      let playing = true;
+      let lastTs = null;
+      let currentStageIdx = -1;
+      let hoveredBox = null; // 'N' | 'Z' | 'Q' | 'R' | null
+      let boxRects = {}; // mémorisé pour le survol / clic en étape 5
+
+      // Dimensions logiques du canvas
+      let W = 640;
+      let H = 300;
+      let DPR = window.devicePixelRatio || 1;
+
+      // Utilitaires mathématiques et d'easing
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+      const easeInOutCubic = (t) => {
+        t = clamp01(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const easeOutBack = (t) => {
+        t = clamp01(t);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      // Palette adaptative thème clair / sombre
+      function getTheme() {
+        const root = document.documentElement;
+        const style = getComputedStyle(root);
+        const isLight = root.classList.contains('light');
+        const fg = style.getPropertyValue('--foreground').trim() || (isLight ? '#18181b' : '#f4f4f5');
+        const muted = style.getPropertyValue('--muted-foreground').trim() || (isLight ? '#52525b' : '#a1a1aa');
+        const card = style.getPropertyValue('--card').trim() || (isLight ? '#ffffff' : '#18181b');
+        const border = style.getPropertyValue('--card-border').trim() || (isLight ? '#e4e4e7' : '#27272a');
+
+        return {
+          isLight,
+          fg,
+          muted,
+          card,
+          border,
+          surfaceBg: isLight ? 'rgba(0, 0, 0, 0.025)' : 'rgba(255, 255, 255, 0.03)',
+          axisBase: isLight ? 'rgba(24, 24, 27, 0.35)' : 'rgba(244, 244, 245, 0.35)',
+          axisTick: isLight ? 'rgba(24, 24, 27, 0.28)' : 'rgba(244, 244, 245, 0.28)',
+          pillBg: isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(24, 24, 27, 0.88)',
+          colors: {
+            N: {
+              main: isLight ? '#059669' : '#10b981',
+              soft: isLight ? 'rgba(5, 150, 105, 0.14)' : 'rgba(16, 185, 129, 0.18)',
+              glow: isLight ? 'rgba(5, 150, 105, 0.32)' : 'rgba(16, 185, 129, 0.45)',
+              text: isLight ? '#047857' : '#34d399',
+              badgeBg: isLight ? 'rgba(5, 150, 105, 0.14)' : 'rgba(16, 185, 129, 0.22)'
+            },
+            Z: {
+              main: isLight ? '#dc2626' : '#ef4444',
+              soft: isLight ? 'rgba(220, 38, 38, 0.12)' : 'rgba(239, 68, 68, 0.17)',
+              glow: isLight ? 'rgba(220, 38, 38, 0.36)' : 'rgba(239, 68, 68, 0.52)',
+              text: isLight ? '#b91c1c' : '#f87171',
+              badgeBg: isLight ? 'rgba(220, 38, 38, 0.14)' : 'rgba(239, 68, 68, 0.22)'
+            },
+            Q: {
+              main: isLight ? '#d97706' : '#f59e0b',
+              soft: isLight ? 'rgba(217, 119, 6, 0.12)' : 'rgba(245, 158, 11, 0.16)',
+              glow: isLight ? 'rgba(217, 119, 6, 0.34)' : 'rgba(245, 158, 11, 0.48)',
+              text: isLight ? '#b45309' : '#fbbf24',
+              badgeBg: isLight ? 'rgba(217, 119, 6, 0.14)' : 'rgba(245, 158, 11, 0.22)'
+            },
+            R: {
+              main: isLight ? '#2563eb' : '#3b82f6',
+              soft: isLight ? 'rgba(37, 99, 235, 0.11)' : 'rgba(59, 130, 246, 0.15)',
+              glow: isLight ? 'rgba(37, 99, 235, 0.32)' : 'rgba(59, 130, 246, 0.45)',
+              text: isLight ? '#1d4ed8' : '#60a5fa',
+              badgeBg: isLight ? 'rgba(37, 99, 235, 0.14)' : 'rgba(59, 130, 246, 0.22)'
+            }
+          }
+        };
+      }
+
+      // Utilitaires de dessin Canvas
+      function roundRectPath(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawPill(x, y, text, opts) {
+        const {
+          font = '600 12px system-ui, -apple-system, sans-serif',
+          bg,
+          border,
+          color,
+          padX = 10,
+          padY = 5,
+          alpha = 1,
+          align = 'center'
+        } = opts;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = font;
+        const tw = ctx.measureText(text).width;
+        const pw = tw + padX * 2;
+        const ph = 14 + padY * 2;
+        const left = align === 'center' ? x - pw / 2 : align === 'right' ? x - pw : x;
+        const top = y - ph / 2;
+
+        roundRectPath(left, top, pw, ph, ph / 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        if (border) {
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, left + pw / 2, top + ph / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawGlowingDot(x, y, radius, fillColor, glowColor, glowScale, alpha) {
+        if (alpha <= 0.01 || radius <= 0.1) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (glowColor && glowScale > 0) {
+          const gr = radius * (1.8 + glowScale * 1.4);
+          const grad = ctx.createRadialGradient(x, y, radius * 0.2, x, y, gr);
+          grad.addColorStop(0, glowColor);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, gr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = fillColor;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawRipple(x, y, progress, color, maxR) {
+        if (progress <= 0 || progress >= 1) return;
+        ctx.save();
+        ctx.globalAlpha = (1 - progress) * 0.65;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2 * (1 - progress * 0.5);
+        ctx.beginPath();
+        ctx.arc(x, y, 4 + easeOutCubic(progress) * maxR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Obtenir l'étape et la progression locale [0, 1]
+      function getStageInfo(t) {
+        const clamped = Math.max(0, Math.min(TOTAL_DURATION, t));
+        for (let i = 0; i < STAGES.length; i++) {
+          const start = STAGE_STARTS[i];
+          const end = start + STAGES[i].duration;
+          if (clamped < end || i === STAGES.length - 1) {
+            return {
+              index: i,
+              stage: STAGES[i],
+              localT: Math.max(0, clamped - start),
+              p: clamp01((clamped - start) / STAGES[i].duration)
+            };
+          }
+        }
+        return { index: 0, stage: STAGES[0], localT: 0, p: 0 };
+      }
+
+      // Mise à jour de l'interface (bandeau, pilules, barre de progression)
+      function syncUI(info, theme) {
+        const pct = (elapsed / TOTAL_DURATION) * 100;
+        progressBar.style.width = pct.toFixed(2) + '%';
+        const c = theme.colors[info.stage.colorKey];
+        progressBar.style.backgroundColor = c.main;
+
+        // Mise à jour des boutons d'étapes
+        if (currentStageIdx !== info.index || hoveredBox !== null) {
+          const activeColorKey = (info.index === 4 && hoveredBox) ? hoveredBox : info.stage.colorKey;
+          const activeC = theme.colors[activeColorKey];
+
+          stageBadge.style.backgroundColor = activeC.badgeBg;
+          stageBadge.style.color = activeC.text;
+
+          if (info.index === 4 && hoveredBox) {
+            const boxInfo = {
+              N: { badge: 'ℕ', title: 'Entiers naturels (cœur de la chaîne)', html: 'ℕ = { 0, 1, 2, 3, … } — inclus dans ℤ, ℚ et ℝ' },
+              Z: { badge: 'ℤ', title: 'Entiers relatifs (contient ℕ)', html: 'ℤ = { …, −2, −1, 0, 1, 2, … } — englobe ℕ' },
+              Q: { badge: 'ℚ', title: 'Nombres rationnels (contient ℤ et ℕ)', html: '<strong>ℚ = { <span class="math-var">p</span>/<span class="math-var">q</span> : <span class="math-var">p</span> ∈ ℤ, <span class="math-var">q</span> ∈ ℕ* }</strong>' },
+              R: { badge: 'ℝ', title: 'Nombres réels (contient ℚ, ℤ et ℕ)', html: 'Tous les rationnels + irrationnels (√2, π, e…)' }
+            }[hoveredBox];
+            stageBadge.textContent = boxInfo.badge;
+            stageTitle.textContent = boxInfo.title;
+            stageFormula.innerHTML = boxInfo.html;
+          } else {
+            stageBadge.textContent = info.stage.badge;
+            stageTitle.textContent = info.stage.title;
+            stageFormula.innerHTML = info.stage.formulaHTML;
+          }
+
+          stepButtons.forEach((btn, idx) => {
+            const st = STAGES[idx];
+            const bc = theme.colors[st.colorKey];
+            if (idx === info.index) {
+              btn.style.backgroundColor = bc.badgeBg;
+              btn.style.color = bc.text;
+              btn.style.borderColor = bc.main;
+            } else {
+              btn.style.backgroundColor = 'transparent';
+              btn.style.color = theme.muted;
+              btn.style.borderColor = theme.border;
+            }
+          });
+          currentStageIdx = info.index;
+        }
+      }
+
+      // Dessin de la scène de la droite des réels (Étapes 1 à 4)
+      function drawNumberLineScene(info, theme, fadeAlpha) {
+        ctx.save();
+        ctx.globalAlpha = fadeAlpha;
+
+        const maxN = W < 460 ? 4 : 5;
+        const padX = W < 460 ? 28 : 42;
+        const usableW = W - padX * 2;
+        const unitPx = usableW / (maxN * 2 + 0.6);
+        const cx = W / 2;
+        const cy = Math.round(H * 0.63);
+        const valToX = (v) => cx + v * unitPx;
+
+        const idx = info.index;
+        const p = info.p;
+
+        // 1. Droite des réels de base
+        const axisGrow = idx === 0 ? easeOutCubic(clamp01(p / 0.25)) : 1;
+        const halfSpan = (usableW / 2 + 8) * axisGrow;
+        const leftX = cx - halfSpan;
+        const rightX = cx + halfSpan;
+
+        // Effet de ligne continue ℝ à l'étape 4
+        const rWave = idx === 3 ? easeInOutCubic(clamp01(p / 0.55)) : (idx > 3 ? 1 : 0);
+
+        ctx.save();
+        ctx.strokeStyle = theme.axisBase;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(leftX, cy);
+        ctx.lineTo(rightX, cy);
+        ctx.stroke();
+
+        // Flèche droite de l'axe
+        if (axisGrow > 0.75) {
+          const arrowA = clamp01((axisGrow - 0.75) / 0.25);
+          ctx.globalAlpha = fadeAlpha * arrowA;
+          ctx.fillStyle = rWave > 0.7 ? theme.colors.R.main : theme.axisBase;
+          ctx.beginPath();
+          ctx.moveTo(rightX + 5, cy);
+          ctx.lineTo(rightX - 5, cy - 5);
+          ctx.lineTo(rightX - 5, cy + 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Halo bleu continu pour ℝ (Étape 4)
+        if (rWave > 0) {
+          const rHalf = (usableW / 2 + 8) * rWave;
+          ctx.save();
+          ctx.strokeStyle = theme.colors.R.glow;
+          ctx.lineWidth = 10;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = fadeAlpha * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(cx - rHalf, cy);
+          ctx.lineTo(cx + rHalf, cy);
+          ctx.stroke();
+
+          ctx.strokeStyle = theme.colors.R.main;
+          ctx.lineWidth = 3.2;
+          ctx.globalAlpha = fadeAlpha;
+          ctx.beginPath();
+          ctx.moveTo(cx - rHalf, cy);
+          ctx.lineTo(cx + rHalf, cy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Graduations fines sur l'axe
+        if (axisGrow > 0.3) {
+          ctx.save();
+          ctx.strokeStyle = theme.axisTick;
+          ctx.lineWidth = 1;
+          for (let k = -maxN; k <= maxN; k++) {
+            const x = valToX(k);
+            if (x >= leftX + 6 && x <= rightX - 6) {
+              ctx.beginPath();
+              ctx.moveTo(x, cy - 5);
+              ctx.lineTo(x, cy + 5);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 2. Étape 2 : Axe de symétrie en 0 + arcs symétriques (+k -> -k)
+        let redLightProgress = 0; // 0 -> 1 quand tous les entiers (positifs + négatifs) s'allument en rouge
+        if (idx === 1) {
+          // Ligne de symétrie verticale en 0
+          const symAlpha = clamp01(p / 0.12) * (1 - clamp01((p - 0.85) / 0.15) * 0.5);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = theme.colors.Z.main;
+          ctx.lineWidth = 1.5;
+          ctx.globalAlpha = fadeAlpha * symAlpha * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - (26 + maxN * 21) - 10);
+          ctx.lineTo(cx, cy + 16);
+          ctx.stroke();
+          ctx.restore();
+
+          // Arcs de symétrie pour k = 1..maxN
+          for (let k = 1; k <= maxN; k++) {
+            const arcStart = 0.08 + (k - 1) * (0.48 / maxN);
+            const arcDur = 0.22;
+            const tArc = clamp01((p - arcStart) / arcDur);
+            if (tArc > 0) {
+              const rx = k * unitPx;
+              const ry = 24 + k * 20;
+              // On trace de l'angle 0 (+k) jusqu'à -PI (-k) par le haut (sens anti-horaire)
+              const curAngle = -Math.PI * easeInOutCubic(tArc);
+
+              ctx.save();
+              const arcFade = p > 0.72 ? 1 - clamp01((p - 0.72) / 0.25) * 0.55 : 1;
+              ctx.strokeStyle = theme.colors.Z.main;
+              ctx.lineWidth = 1.6;
+              ctx.globalAlpha = fadeAlpha * 0.45 * arcFade;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, rx, ry, 0, 0, curAngle, true);
+              ctx.stroke();
+
+              // Comète lumineuse pendant le trajet
+              if (tArc < 1) {
+                const px = cx + Math.cos(curAngle) * rx;
+                const py = cy + Math.sin(curAngle) * ry;
+                drawGlowingDot(px, py, 3.6, theme.colors.Z.main, theme.colors.Z.glow, 1.2, fadeAlpha);
+              } else {
+                // Onde d'arrivée sur -k
+                const landP = clamp01((p - (arcStart + arcDur)) / 0.16);
+                drawRipple(valToX(-k), cy, landP, theme.colors.Z.main, 16);
+              }
+              ctx.restore();
+            }
+          }
+
+          // Allumage rouge unifié (négatifs + naturels inclus!)
+          redLightProgress = easeOutCubic(clamp01((p - 0.58) / 0.28));
+        } else if (idx > 1) {
+          redLightProgress = 1;
+        }
+
+        // Halo rouge de regroupement sur la droite (Étape 2)
+        if (idx === 1 && redLightProgress > 0) {
+          const spanHalf = maxN * unitPx * redLightProgress;
+          ctx.save();
+          ctx.strokeStyle = theme.colors.Z.glow;
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = fadeAlpha * 0.28 * redLightProgress;
+          ctx.beginPath();
+          ctx.moveTo(cx - spanHalf, cy);
+          ctx.lineTo(cx + spanHalf, cy);
+          ctx.stroke();
+          ctx.restore();
+
+          // Accolade explicative sous les entiers naturels + relatifs
+          if (redLightProgress > 0.45) {
+            const brA = clamp01((redLightProgress - 0.45) / 0.55);
+            const yBr = cy + 54;
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * brA;
+            ctx.strokeStyle = theme.colors.Z.main;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(valToX(-maxN), yBr - 5);
+            ctx.lineTo(valToX(-maxN), yBr);
+            ctx.lineTo(valToX(maxN), yBr);
+            ctx.lineTo(valToX(maxN), yBr - 5);
+            ctx.stroke();
+            drawPill(cx, yBr + 16, 'ℤ inclut tous les entiers naturels (ℕ ⊂ ℤ)', {
+              font: '600 12px system-ui, -apple-system, sans-serif',
+              bg: theme.pillBg,
+              border: theme.colors.Z.main,
+              color: theme.colors.Z.text,
+              padX: 10,
+              padY: 4,
+              alpha: fadeAlpha * brA
+            });
+            ctx.restore();
+          }
+        }
+
+        // 3. Étape 3 : Rationnels ℚ (même pattern symétrique + allumage des entiers)
+        let qGlowProgress = 0;
+        if (idx >= 2) {
+          const qp = idx === 2 ? p : 1;
+          qGlowProgress = idx === 2 ? easeOutCubic(clamp01((qp - 0.58) / 0.30)) : 1;
+
+          // Liste des fractions symétriques par vagues
+          const halves = [];
+          for (let num = 1; num <= maxN * 2 - 1; num += 2) {
+            halves.push({ v: num / 2, label: `${num}/2` });
+            halves.push({ v: -num / 2, label: `−${num}/2` });
+          }
+
+          const thirdsQuarters = [];
+          const dens = [3, 4];
+          for (const d of dens) {
+            for (let num = 1; num < maxN * d; num++) {
+              if (num % d === 0) continue;
+              if (d === 4 && num % 2 === 0) continue;
+              thirdsQuarters.push({ v: num / d, num, d });
+              thirdsQuarters.push({ v: -num / d, num: -num, d });
+            }
+          }
+
+          const denseDots = [];
+          for (const d of [5, 6, 7]) {
+            for (let num = 1; num < maxN * d; num++) {
+              if (num % d === 0) continue;
+              denseDots.push(num / d);
+              denseDots.push(-num / d);
+            }
+          }
+
+          // Vague 1 : demis (±1/2, ±3/2, ±5/2...) avec étiquettes propres au-dessus de l'axe
+          halves.forEach((frac, i) => {
+            const pairIdx = Math.floor(i / 2);
+            const start = 0.04 + pairIdx * 0.075;
+            const tF = clamp01((qp - start) / 0.16);
+            if (tF <= 0) return;
+
+            const x = valToX(frac.v);
+            const scale = easeOutBack(tF);
+            const dotColor = idx === 3 && rWave > 0.5 ? theme.colors.R.main : theme.colors.Q.main;
+            const dotGlow = idx === 3 && rWave > 0.5 ? theme.colors.R.glow : theme.colors.Q.glow;
+
+            drawGlowingDot(x, cy, 4.2 * Math.min(scale, 1.15), dotColor, dotGlow, idx === 2 ? 0.8 : 0.35, fadeAlpha * clamp01(tF * 2));
+            if (idx === 2 && tF < 1) {
+              drawRipple(x, cy, tF, theme.colors.Q.main, 12);
+            }
+
+            // Étiquettes des demis (filtrées sur mobile pour éviter tout chevauchement)
+            const maxLabeledHalf = W < 460 ? 2.6 : 3.6;
+            if (Math.abs(frac.v) <= maxLabeledHalf) {
+              const lblAlpha = idx === 2 ? clamp01(tF * 1.4) : 0.55;
+              ctx.save();
+              ctx.globalAlpha = fadeAlpha * lblAlpha;
+              ctx.strokeStyle = theme.colors.Q.main;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(x, cy - 6);
+              ctx.lineTo(x, cy - 16);
+              ctx.stroke();
+
+              ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+              ctx.fillStyle = theme.colors.Q.text;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(frac.label, x, cy - 18);
+              ctx.restore();
+            }
+          });
+
+          // Vague 2 : tiers et quarts
+          thirdsQuarters.forEach((frac, i) => {
+            const distRatio = Math.abs(frac.v) / maxN;
+            const start = 0.28 + distRatio * 0.24;
+            const tF = clamp01((qp - start) / 0.14);
+            if (tF <= 0) return;
+            const x = valToX(frac.v);
+            const dotColor = idx === 3 && rWave > 0.5 ? theme.colors.R.main : theme.colors.Q.main;
+            drawGlowingDot(x, cy, 3.0 * easeOutCubic(tF), dotColor, theme.colors.Q.glow, 0.35, fadeAlpha * 0.9 * tF);
+          });
+
+          // Étiquettes ±1/3 sur écran assez large (étagées plus haut pour zéro chevauchement)
+          if (W >= 460 && qp > 0.36) {
+            const tThird = clamp01((qp - 0.36) / 0.16);
+            const lblA = idx === 2 ? tThird : 0.45;
+            [
+              { v: 1 / 3, label: '1/3' },
+              { v: -1 / 3, label: '−1/3' }
+            ].forEach((f) => {
+              const x = valToX(f.v);
+              ctx.save();
+              ctx.globalAlpha = fadeAlpha * lblA;
+              ctx.strokeStyle = theme.colors.Q.main;
+              ctx.lineWidth = 1;
+              ctx.setLineDash([2, 2]);
+              ctx.beginPath();
+              ctx.moveTo(x, cy - 5);
+              ctx.lineTo(x, cy - 42);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+              ctx.fillStyle = theme.colors.Q.text;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(f.label, x, cy - 44);
+              ctx.restore();
+            });
+          }
+
+          // Vague 3 : densification des rationnels
+          denseDots.forEach((v) => {
+            const distRatio = Math.abs(v) / maxN;
+            const start = 0.48 + distRatio * 0.22;
+            const tF = clamp01((qp - start) / 0.15);
+            if (tF <= 0) return;
+            const x = valToX(v);
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * 0.52 * tF;
+            ctx.fillStyle = idx === 3 && rWave > 0.6 ? theme.colors.R.main : theme.colors.Q.main;
+            ctx.beginPath();
+            ctx.arc(x, cy, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          // Étape 3 : rappel visuel que les entiers sont aussi des fractions (ex: 2 = 2/1, -2 = -2/1)
+          if (idx === 2 && qGlowProgress > 0.25) {
+            const exA = clamp01((qGlowProgress - 0.25) / 0.45);
+            [
+              { k: 2, txt: '2 = 2/1' },
+              { k: -2, txt: '−2 = −2/1' }
+            ].forEach((ex) => {
+              drawPill(valToX(ex.k), cy + 56, ex.txt, {
+                font: '600 12px system-ui, -apple-system, sans-serif',
+                bg: theme.pillBg,
+                border: theme.colors.Q.main,
+                color: theme.colors.Q.text,
+                padX: 8,
+                padY: 3,
+                alpha: fadeAlpha * exA
+              });
+            });
+          }
+        }
+
+        // 4. Points entiers (0..maxN naturels et -1..-maxN relatifs)
+        for (let k = -maxN; k <= maxN; k++) {
+          const isNat = k >= 0;
+          let appearT = 0;
+
+          if (isNat) {
+            if (idx === 0) {
+              const start = 0.18 + k * (0.62 / (maxN + 1));
+              appearT = clamp01((p - start) / 0.18);
+            } else {
+              appearT = 1;
+            }
+          } else {
+            // Entiers négatifs apparaissent à l'atterrissage de leur arc symétrique à l'étape 2
+            if (idx === 0) {
+              appearT = 0;
+            } else if (idx === 1) {
+              const absK = Math.abs(k);
+              const arcStart = 0.08 + (absK - 1) * (0.48 / maxN);
+              const landTime = arcStart + 0.20;
+              appearT = clamp01((p - landTime) / 0.12);
+            } else {
+              appearT = 1;
+            }
+          }
+
+          if (appearT <= 0) continue;
+
+          const x = valToX(k);
+          const scale = easeOutBack(appearT);
+          let mainCol = theme.colors.N.main;
+          let glowCol = theme.colors.N.glow;
+          let labelCol = theme.colors.N.text;
+          let glowStrength = 0.6;
+          let ringCol = null;
+
+          if (idx === 0) {
+            // Naturels en émeraude
+            mainCol = theme.colors.N.main;
+            glowCol = theme.colors.N.glow;
+            labelCol = theme.colors.N.text;
+            if (appearT < 1) drawRipple(x, cy, appearT, theme.colors.N.main, 16);
+          } else if (idx === 1) {
+            if (!isNat) {
+              mainCol = theme.colors.Z.main;
+              glowCol = theme.colors.Z.glow;
+              labelCol = theme.colors.Z.text;
+              glowStrength = 0.8 + redLightProgress * 0.6;
+            } else {
+              // Les entiers naturels s'allument en ROUGE avec les relatifs car ℤ les inclut!
+              if (redLightProgress > 0.05) {
+                mainCol = theme.colors.Z.main;
+                glowCol = theme.colors.Z.glow;
+                labelCol = theme.colors.Z.text;
+                glowStrength = 0.7 + redLightProgress * 0.9;
+                ringCol = theme.colors.N.main; // petit rappel interne qu'ils sont aussi dans ℕ
+              } else {
+                mainCol = theme.colors.N.main;
+                glowCol = theme.colors.N.glow;
+                labelCol = theme.colors.N.text;
+              }
+            }
+          } else if (idx === 2) {
+            // À l'étape 3, les entiers s'allument à leur tour en ambre (ℚ inclut ℤ et ℕ)
+            if (qGlowProgress > 0.08) {
+              mainCol = theme.colors.Q.main;
+              glowCol = theme.colors.Q.glow;
+              labelCol = theme.colors.Q.text;
+              glowStrength = 0.6 + qGlowProgress * 0.75;
+              ringCol = isNat ? theme.colors.N.main : theme.colors.Z.main;
+            } else {
+              mainCol = theme.colors.Z.main;
+              glowCol = theme.colors.Z.glow;
+              labelCol = theme.colors.Z.text;
+            }
+          } else {
+            // Étape 4 : tout s'unifie sur la droite des réels ℝ
+            mainCol = rWave > 0.45 ? theme.colors.R.main : theme.colors.Q.main;
+            glowCol = theme.colors.R.glow;
+            labelCol = theme.fg;
+            glowStrength = 0.45;
+          }
+
+          const radius = 5.4 * Math.min(scale, 1.15);
+          drawGlowingDot(x, cy, radius, mainCol, glowCol, glowStrength, fadeAlpha * clamp01(appearT * 2));
+
+          // Anneau extérieur rouge pulsant lors de l'inclusion ℕ ⊂ ℤ
+          if (idx === 1 && isNat && redLightProgress > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * redLightProgress * 0.9;
+            ctx.strokeStyle = theme.colors.Z.main;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(x, cy, 8.8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Anneau d'inclusion ℚ autour des entiers à l'étape 3
+          if (idx === 2 && qGlowProgress > 0.08) {
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * qGlowProgress * 0.85;
+            ctx.strokeStyle = theme.colors.Q.main;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, cy, 8.5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Point central subtil conservant la couleur d'origine
+          if (ringCol) {
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * 0.85;
+            ctx.fillStyle = ringCol;
+            ctx.beginPath();
+            ctx.arc(x, cy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Étiquette numérique sous l'axe
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha * clamp01(appearT * 1.6);
+          ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = labelCol;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          const numText = k < 0 ? `−${Math.abs(k)}` : `${k}`;
+          ctx.fillText(numText, x, cy + 14);
+          ctx.restore();
+        }
+
+        // 5. Étape 4 : Repères irrationnels sur la droite des réels
+        if (idx === 3) {
+          const irrationals = [
+            { v: Math.SQRT2, label: '√2', stem: 52, start: 0.35 },
+            { v: -Math.SQRT2, label: '−√2', stem: 52, start: 0.44 },
+            { v: Math.PI, label: 'π', stem: 76, start: 0.54 },
+            { v: -Math.PI, label: '−π', stem: 76, start: 0.62 },
+            { v: Math.E, label: 'e', stem: 34, start: 0.70 }
+          ].filter((item) => Math.abs(item.v) <= maxN + 0.1);
+
+          irrationals.forEach((irr) => {
+            const tI = clamp01((p - irr.start) / 0.18);
+            if (tI <= 0) return;
+            const x = valToX(irr.v);
+            const dropY = lerp(cy - irr.stem - 16, cy, easeOutCubic(tI));
+
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * tI;
+            ctx.strokeStyle = theme.colors.R.main;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, cy - 6);
+            ctx.lineTo(x, cy - irr.stem);
+            ctx.stroke();
+
+            drawGlowingDot(x, dropY, 4.8, theme.colors.R.main, theme.colors.R.glow, 0.9, fadeAlpha * tI);
+            if (tI > 0.75) {
+              drawRipple(x, cy, (tI - 0.75) / 0.25, theme.colors.R.main, 14);
+            }
+
+            drawPill(x, cy - irr.stem - 14, irr.label, {
+              font: '700 12px system-ui, -apple-system, sans-serif',
+              bg: theme.pillBg,
+              border: theme.colors.R.main,
+              color: theme.colors.R.text,
+              padX: 7,
+              padY: 3,
+              alpha: fadeAlpha * tI
+            });
+            ctx.restore();
+          });
+        }
+
+        // 6. Cartouche flottant en haut de la scène (notation clé de chaque étape)
+        if (idx === 0) {
+          const a = easeOutCubic(clamp01(p / 0.25));
+          drawPill(cx, 28, 'Entiers naturels : ℕ = { 0, 1, 2, 3, … }', {
+            font: '600 13px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.N.main,
+            color: theme.colors.N.text,
+            padX: 12,
+            padY: 5,
+            alpha: fadeAlpha * a
+          });
+        } else if (idx === 1) {
+          const a = easeOutCubic(clamp01(p / 0.18));
+          const msg = redLightProgress > 0.35
+            ? 'Relatifs en rouge : ℤ = { …, −2, −1, 0, 1, 2, … }'
+            : 'Symétrie par rapport à 0 → nombres négatifs';
+          drawPill(cx, 28, msg, {
+            font: '600 13px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.Z.main,
+            color: theme.colors.Z.text,
+            padX: 12,
+            padY: 5,
+            alpha: fadeAlpha * a
+          });
+        } else if (idx === 2) {
+          const a = easeOutCubic(clamp01(p / 0.16));
+          drawPill(cx, 28, 'On note  ℚ = { p/q : p ∈ ℤ, q ∈ ℕ* }', {
+            font: '700 13px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.Q.main,
+            color: theme.colors.Q.text,
+            padX: 14,
+            padY: 5,
+            alpha: fadeAlpha * a
+          });
+        } else if (idx === 3) {
+          const a = easeOutCubic(clamp01(p / 0.20));
+          drawPill(cx, 28, 'Droite des réels ℝ : complète et continue', {
+            font: '600 13px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.R.main,
+            color: theme.colors.R.text,
+            padX: 12,
+            padY: 5,
+            alpha: fadeAlpha * a
+          });
+        }
+
+        ctx.restore();
+      }
+
+      // Dessin de l'Étape 5 : Schéma en boîtes progressif (ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ)
+      function drawNestedBoxesScene(p, theme) {
+        const compact = W < 470;
+        const marginX = compact ? 10 : 20;
+        const stepX = compact ? 11 : 16;
+        const stepBottom = compact ? 10 : 12;
+
+        // Géométrie des 4 boîtes imbriquées (du plus grand au plus petit pour le calcul)
+        const RBox = { x: marginX, y: 12, w: W - marginX * 2, h: H - 24 };
+        const QBox = { x: RBox.x + stepX, y: RBox.y + 42, w: RBox.w - stepX * 2, h: RBox.h - 42 - stepBottom };
+        const ZBox = { x: QBox.x + stepX, y: QBox.y + 44, w: QBox.w - stepX * 2, h: QBox.h - 44 - stepBottom };
+        const NBox = { x: ZBox.x + stepX, y: ZBox.y + 42, w: ZBox.w - stepX * 2, h: ZBox.h - 42 - stepBottom };
+
+        boxRects = { R: RBox, Q: QBox, Z: ZBox, N: NBox };
+
+        // Apparition progressive du cœur (ℕ) vers l'extérieur (ℝ)
+        const tN = easeOutBack(clamp01((p - 0.04) / 0.20));
+        const tZ = easeOutBack(clamp01((p - 0.26) / 0.20));
+        const tQ = easeOutBack(clamp01((p - 0.48) / 0.20));
+        const tR = easeOutBack(clamp01((p - 0.70) / 0.20));
+
+        boxRects = {
+          R: tR > 0.1 ? RBox : null,
+          Q: tQ > 0.1 ? QBox : null,
+          Z: tZ > 0.1 ? ZBox : null,
+          N: tN > 0.1 ? NBox : null
+        };
+
+        const order = { N: 0, Z: 1, Q: 2, R: 3 };
+        const layers = [
+          {
+            key: 'R',
+            rect: RBox,
+            t: tR,
+            symbol: 'ℝ',
+            title: compact ? 'Réels' : 'Nombres réels',
+            examples: compact ? ['√2', 'π', '−√3', 'e'] : ['√2', 'π', '−√3', 'e', '−π/2'],
+            sub: null
+          },
+          {
+            key: 'Q',
+            rect: QBox,
+            t: tQ,
+            symbol: 'ℚ',
+            title: compact ? 'Rationnels' : 'Rationnels  { p/q : p ∈ ℤ, q ∈ ℕ* }',
+            examples: compact ? ['1/2', '−3/4', '2/3'] : ['1/2', '−3/4', '2/3', '0,25'],
+            sub: null
+          },
+          {
+            key: 'Z',
+            rect: ZBox,
+            t: tZ,
+            symbol: 'ℤ',
+            title: compact ? 'Relatifs' : 'Entiers relatifs',
+            examples: compact ? ['−1', '−2', '−3', '−12'] : ['−1', '−2', '−3', '−12', '−45'],
+            sub: null
+          },
+          {
+            key: 'N',
+            rect: NBox,
+            t: tN,
+            symbol: 'ℕ',
+            title: 'Entiers naturels',
+            examples: ['0', '1', '2', '3', '4', '…'],
+            sub: null
+          }
+        ];
+
+        // Dessiner du plus extérieur au plus intérieur (pour que les boîtes internes restent au-dessus)
+        for (const layer of layers) {
+          if (layer.t <= 0.01) continue;
+          const col = theme.colors[layer.key];
+          const r = layer.rect;
+
+          // Logique de survol : survoler un ensemble met en avant cet ensemble ET tout ce qu'il contient
+          let alphaMul = 1;
+          let isHighlighted = false;
+          if (hoveredBox) {
+            if (order[layer.key] <= order[hoveredBox]) {
+              isHighlighted = (layer.key === hoveredBox);
+              alphaMul = 1;
+            } else {
+              alphaMul = 0.28;
+            }
+          }
+
+          const s = lerp(0.86, 1, Math.min(layer.t, 1.03));
+          const cxB = r.x + r.w / 2;
+          const cyB = r.y + r.h / 2;
+
+          ctx.save();
+          ctx.globalAlpha = clamp01(layer.t * 1.4) * alphaMul;
+          ctx.translate(cxB, cyB);
+          ctx.scale(s, s);
+          ctx.translate(-cxB, -cyB);
+
+          // Fond neutre puis teinte propre (évite le mélange boueux entre boîtes imbriquées)
+          roundRectPath(r.x, r.y, r.w, r.h, 12);
+          ctx.fillStyle = theme.card;
+          ctx.fill();
+          ctx.fillStyle = col.soft;
+          ctx.fill();
+
+          ctx.strokeStyle = col.main;
+          ctx.lineWidth = isHighlighted ? 2.6 : 1.75;
+          if (isHighlighted) {
+            ctx.shadowColor = col.glow;
+            ctx.shadowBlur = 12;
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          if (layer.key !== 'N') {
+            // En-tête dans la bande supérieure de la boîte
+            const headerY = r.y + 21;
+            const badgeX = r.x + 12;
+
+            // Badge symbole
+            roundRectPath(badgeX, headerY - 11, 24, 22, 6);
+            ctx.fillStyle = col.main;
+            ctx.fill();
+            ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(layer.symbol, badgeX + 12, headerY + 0.5);
+
+            // Titre de l'ensemble
+            ctx.font = '600 12.5px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = col.text;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(layer.title, badgeX + 32, headerY + 0.5);
+
+            // Exemples alignés à droite dans la bande
+            let rightCursor = r.x + r.w - 10;
+            ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+            const titleEndX = badgeX + 32 + ctx.measureText(layer.title).width + 12;
+
+            for (let i = layer.examples.length - 1; i >= 0; i--) {
+              const ex = layer.examples[i];
+              const tw = ctx.measureText(ex).width;
+              const chipW = tw + 12;
+              if (rightCursor - chipW < titleEndX) break;
+
+              roundRectPath(rightCursor - chipW, headerY - 10, chipW, 20, 6);
+              ctx.fillStyle = theme.pillBg;
+              ctx.fill();
+              ctx.strokeStyle = col.main;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              ctx.fillStyle = theme.fg;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(ex, rightCursor - chipW / 2, headerY + 0.5);
+
+              rightCursor -= chipW + 6;
+            }
+          } else {
+            // Boîte centrale ℕ : mise en page centrée et aérée
+            const centerX = r.x + r.w / 2;
+            const topY = r.y + Math.min(26, r.h * 0.28);
+
+            // Badge + Titre centrés
+            ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+            const titleW = ctx.measureText(layer.title).width;
+            const groupW = 26 + 8 + titleW;
+            const startX = centerX - groupW / 2;
+
+            roundRectPath(startX, topY - 11, 24, 22, 6);
+            ctx.fillStyle = col.main;
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ℕ', startX + 12, topY + 0.5);
+
+            ctx.fillStyle = col.text;
+            ctx.textAlign = 'left';
+            ctx.fillText(layer.title, startX + 32, topY + 0.5);
+
+            // Jetons d'exemples 0, 1, 2, 3, 4, …
+            const chipsY = r.y + r.h * 0.66;
+            ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+            const chipWidths = layer.examples.map((ex) => Math.max(26, ctx.measureText(ex).width + 14));
+            const gap = compact ? 6 : 9;
+            const totalChipsW = chipWidths.reduce((a, b) => a + b, 0) + gap * (layer.examples.length - 1);
+            let curX = centerX - totalChipsW / 2;
+
+            layer.examples.forEach((ex, i) => {
+              const cw = chipWidths[i];
+              roundRectPath(curX, chipsY - 12, cw, 24, 7);
+              ctx.fillStyle = theme.pillBg;
+              ctx.fill();
+              ctx.strokeStyle = col.main;
+              ctx.lineWidth = 1.25;
+              ctx.stroke();
+
+              ctx.fillStyle = col.text;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(ex, curX + cw / 2, chipsY + 0.5);
+              curX += cw + gap;
+            });
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // Rendu principal
+      function draw() {
+        const theme = getTheme();
+        const info = getStageInfo(elapsed);
+
+        syncUI(info, theme);
+
+        ctx.save();
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        // Fond très discret intégré au thème
+        ctx.fillStyle = theme.surfaceBg;
+        ctx.fillRect(0, 0, W, H);
+
+        if (info.index < 4) {
+          drawNumberLineScene(info, theme, 1);
+        } else {
+          // Fondu enchaîné très doux au début de l'étape 5
+          if (info.p < 0.08) {
+            const fadeOut = 1 - info.p / 0.08;
+            drawNumberLineScene({ index: 3, stage: STAGES[3], localT: STAGES[3].duration, p: 1 }, theme, fadeOut);
+          }
+          drawNestedBoxesScene(info.p, theme);
+        }
+
+        ctx.restore();
+      }
+
+      function setPlaying(state) {
+        playing = state;
+        iconPlay.classList.toggle('hidden', playing);
+        iconPause.classList.toggle('hidden', !playing);
+        playLabel.textContent = playing ? 'Pause' : (elapsed >= TOTAL_DURATION ? 'Rejouer' : 'Lecture');
+      }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+
+        if (playing) {
+          elapsed += dt;
+          if (elapsed >= TOTAL_DURATION) {
+            elapsed = TOTAL_DURATION;
+            setPlaying(false);
+          }
+        }
+        draw();
+        requestAnimationFrame(tick);
+      }
+
+      // Redimensionnement HiDPI réactif
+      function resize() {
+        const rect = wrap.getBoundingClientRect();
+        W = Math.max(280, Math.round(rect.width));
+        H = 300;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        draw();
+      }
+
+      // Interactions utilisateur
+      btnPlay.addEventListener('click', () => {
+        if (elapsed >= TOTAL_DURATION) {
+          elapsed = 0;
+          hoveredBox = null;
+          setPlaying(true);
+        } else {
+          setPlaying(!playing);
+        }
+      });
+
+      btnReplay.addEventListener('click', () => {
+        elapsed = 0;
+        hoveredBox = null;
+        currentStageIdx = -1;
+        setPlaying(true);
+        draw();
+      });
+
+      stepButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-step'), 10);
+          elapsed = STAGE_STARTS[idx] + 0.01;
+          hoveredBox = null;
+          currentStageIdx = -1;
+          setPlaying(true);
+          draw();
+        });
+      });
+
+      // Survol / clic sur les boîtes imbriquées à l'étape 5
+      function hitTestBox(clientX, clientY) {
+        const info = getStageInfo(elapsed);
+        if (info.index !== 4) return null;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        // Tester du plus intérieur vers le plus extérieur
+        for (const key of ['N', 'Z', 'Q', 'R']) {
+          const b = boxRects[key];
+          if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+            return key;
+          }
+        }
+        return null;
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        const hit = hitTestBox(e.clientX, e.clientY);
+        canvas.style.cursor = hit ? 'pointer' : 'default';
+        if (hit !== hoveredBox) {
+          hoveredBox = hit;
+          currentStageIdx = -1;
+          draw();
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (hoveredBox !== null) {
+          hoveredBox = null;
+          currentStageIdx = -1;
+          draw();
+        }
+      });
+
+      canvas.addEventListener('click', (e) => {
+        const hit = hitTestBox(e.clientX, e.clientY);
+        if (hit) {
+          hoveredBox = hoveredBox === hit ? null : hit;
+          currentStageIdx = -1;
+          draw();
+        }
+      });
+
+      // Synchronisation thème live
+      window.addEventListener('themechange', () => {
+        currentStageIdx = -1;
+        draw();
+      });
+
+      const ro = new ResizeObserver(resize);
+      ro.observe(wrap);
+
+      resize();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
