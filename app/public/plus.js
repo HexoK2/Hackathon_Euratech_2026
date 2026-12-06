@@ -3,7 +3,7 @@
 // Écoles et entreprises : classes virtuelles, erreurs fréquentes de la classe (issues des scans), défis et évaluations.
 (() => {
 const KEY = "axio_plus";
-const st = Object.assign({ tab: "etudiant", booked: [], classes: [], defis: [] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+const st = lireEtat(KEY, { tab: "etudiant", booked: [], classes: [], defis: [] });
 const save = () => localStorage.setItem(KEY, JSON.stringify(st));
 const $ = (s, r = document) => r.querySelector(s);
 
