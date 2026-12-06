@@ -53,7 +53,7 @@ for (const f of files) {
   report.push(`Modèle : ${[...new Set(runs.map((r) => r.modele).filter(Boolean))].join(", ") || "?"} · Temps : ${runs.map((r) => (r.ms / 1000).toFixed(1) + " s").join(", ")} · erreurs lues : ${runs.map((r) => r.error ? "échec" : r.raw + " → " + r.shown + " affichées").join(", ")}`);
   const first = runs.find((r) => r.data);
   if (first) for (const e of ctx.fiabilise(JSON.parse(JSON.stringify(first.data.erreurs)))) {
-    report.push(`- **${e.exercice}** [${e.type}, visu ${e.visu}, cours ${e.cours}] élève : \`${e.reponse_eleve}\``);
+    report.push(`- **${e.exercice}** [${e.type}, visu ${e.visu}, thème ${e.theme}] élève : \`${e.reponse_eleve}\``);
     report.push(`  - énoncé : ${e.enonce}`);
     report.push(`  - ${e.visu === "signe" ? "expression : " + e.expr_signe + " · signes élève " + (e.signes_eleve || []).join(" ") : e.visu === "inequation" ? `${e.gauche} ${e.relation} ${e.droite} · élève ${e.intervalle_eleve}` : e.visu === "equation" ? `${e.gauche} = ${e.droite} · élève ${(e.solutions_eleve || []).join(" ; ")} · solutions calculées ${(e.solutions || []).map((v) => +v.toFixed(4)).join(" ; ")}` : e.visu === "valeur" ? `élève ${e.valeur_eleve} · correct ${e.valeur_correcte}` : `élève ${e.expr_eleve} · correct ${e.expr_correcte}`}`);
     report.push(`  - pourquoi faux : ${e.pourquoi_faux}`);

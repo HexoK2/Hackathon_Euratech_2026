@@ -197,7 +197,7 @@ async function analyser() {
   try {
     $("#scanbar").classList.add("on");
     const t0 = timer(["L'IA refait chaque calcul", "Elle repère les erreurs", "Elle prépare les visualisations"], 4);
-    const key = "analyse:v2:" + (await hashTxt(txt.join("\n")));
+    const key = "analyse:v3:" + (await hashTxt(txt.join("\n")));
     let data = JSON.parse(localStorage.getItem(key) || "null");
     if (!data) { data = await api({ mode: "analyser", lignes: txt }); localStorage.setItem(key, JSON.stringify(data)); }
     times.analyse = data.cache ? (times.demoAnalyse ?? null) : Date.now() - t0;
@@ -264,7 +264,7 @@ async function runDemo2(name) {
   $("#status").innerHTML = `<b>Copie de démo lue</b> (scan réel mesuré : lecture ${sec(d.lire.ms)}, analyse ${sec(d.analyse.ms)}). Clique sur Analyser.`;
   // l'analyse de démo est mise en cache local : même texte => résultat instantané
   const txt = d.lire.lignes.map((l) => l.texte.replace(/\s+/g, " ").trim());
-  localStorage.setItem("analyse:v2:" + (await hashTxt(txt.join("\n"))), JSON.stringify({ ...d.analyse, cache: true }));
+  localStorage.setItem("analyse:v3:" + (await hashTxt(txt.join("\n"))), JSON.stringify({ ...d.analyse, cache: true }));
   times.analyse = null;
   times.demoAnalyse = d.analyse.ms;
 }
@@ -369,13 +369,17 @@ function openPop(i) {
   renderPop();
 }
 
+// Le scan renvoie un domaine générique (theme) ; c'est l'app qui le relie à ses propres leçons.
+const THEME_SECTION = { nombres: "1.2", inequations: "1.2", suites: "1.3", complexes: "2.1", equations: "2.4", fonctions: "3.1", exp_log: "3.2",
+  trigonometrie: "3.3", limites: "4.1", derivees: "5.1", primitives_integrales: "6.1", developpements_limites: "7.1", equations_differentielles: "8.1" };
+
 function renderPop() {
   const i = openIdx, e = errors[i], s = state[i], pop = $("#pop");
   const why = pop.querySelector(".why"), act = pop.querySelector(".act");
   why.className = "why" + (s.solved ? " good" : "");
   if (s.solved) {
     why.innerHTML = `<b>Bien joué, c'est juste.</b> ${esc(e.pourquoi_juste)}`;
-    const f = typeof findSection === "function" && findSection(e.cours);
+    const f = typeof findSection === "function" && findSection(e.cours || THEME_SECTION[e.theme]);
     act.innerHTML = f
       ? (typeof LESSONS !== "undefined" && LESSONS[f.sec.id]
         ? `<a class="btn" href="#/lecon/${f.sec.id}/${e.bloc || 1}?from=scan">S'entraîner : ${f.sec.id}, bloc ${e.bloc || 1}</a>`

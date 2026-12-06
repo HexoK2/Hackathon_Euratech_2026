@@ -1,23 +1,14 @@
 // Cœur du scan, partagé par la Pages Function (functions/api/scan.js) et le banc de test (tools/eval-scan.mjs).
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
-export const PROMPT_VERSION = "scan-v4";
+export const PROMPT_VERSION = "scan-v5";
 export const LIRE_VERSION = "lire-v4";
-export const ANALYSE_VERSION = "analyse-v2";
+export const ANALYSE_VERSION = "analyse-v3";
 
-// Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
-export const SECTIONS = {
-  "1.1": "Des entiers naturels aux nombres réels", "1.2": "Propriétés essentielles des nombres réels", "1.3": "Suites numériques",
-  "2.1": "Complexes : définitions et opérations", "2.2": "Module et argument", "2.3": "Racines carrées d'un complexe",
-  "2.4": "Équations du second degré (discriminant)", "2.5": "Racines n-ièmes", "3.1": "Notion de fonction (dont fonctions affines, sens de variation)",
-  "3.2": "Monômes, exponentielle et logarithme", "3.3": "Fonctions trigonométriques et réciproques",
-  "4.1": "Limite en un point", "4.2": "Limite à l'infini", "4.3": "Fonctions continues",
-  "5.1": "Dérivabilité : définition, tangente, règles de calcul", "5.2": "Dérivées de fonctions usuelles", "5.3": "Théorèmes généraux (Rolle, accroissements finis, extremums)",
-  "6.1": "Primitive d'une fonction", "6.2": "Primitive d'une fonction rationnelle", "6.3": "Primitive d'une fraction en sin x, cos x",
-  "6.4": "Calcul intégral et sommes de Riemann", "7.1": "DL : notion et DL usuels en 0", "7.2": "Calculs de DL", "7.3": "Applications des DL",
-  "8.1": "Équations différentielles du premier ordre", "8.2": "Équations différentielles du second ordre",
-};
-const COURS = Object.keys(SECTIONS);
+// Domaine de la notion : une liste générique (programme de lycée et de début de licence), indépendante de tout support de cours.
+// L'app relie ensuite ce domaine à ses propres leçons (voir THEME_SECTION dans public/app.js).
+export const THEMES = ["nombres", "equations", "inequations", "fonctions", "exp_log", "trigonometrie", "suites", "limites", "derivees",
+  "primitives_integrales", "developpements_limites", "equations_differentielles", "complexes", "probabilites", "geometrie", "autre"];
 
 const REGLES_INTRO = `Tu es professeur de mathématiques en France (lycée et première année de licence). On te donne la photo d'une copie d'élève (DS, DM, interrogation), manuscrite ou tapée, parfois de travers, parfois déjà annotée par un professeur.
 
@@ -58,7 +49,8 @@ const CORPS = `- type : "erreur" ou "non_fait".
 - expr_reference : (optionnel) une fonction de l'énoncé à tracer pour comparaison, ex. "cos(x)" pour un DL de cos x. Sinon null.
 - ref_label : nom court de cette fonction, ex. "cos x".
 - bloc : 1 (notion de base), 2 (calcul courant) ou 3 (cas difficile) selon le niveau de l'erreur.
-- cours : la section du cours qui traite la notion, parmi : ${Object.entries(SECTIONS).map(([k, v]) => k + " " + v).join(" ; ")}.
+- theme : le domaine de la notion, parmi : ${THEMES.join(", ")}.
+- notion : le nom court de la notion en jeu, ex. « équation produit nul », « dérivée d'un produit ».
 
 Tous les champs doivent être présents : mets null (ou [] / -1) pour ceux qui ne s'appliquent pas.
 Réponds en français, uniquement en JSON.`;
@@ -101,11 +93,11 @@ export const SCHEMA = {
           domaine: { type: "ARRAY", items: num },
           expr_reference: nstr, ref_label: nstr,
           pourquoi_faux: str, indice: str, pourquoi_juste: str,
-          cours: { type: "STRING", enum: COURS },
+          theme: { type: "STRING", enum: THEMES }, notion: str,
           bloc: { type: "INTEGER" },
         },
         // Tous les champs sont exigés (null ou [] si sans objet) : sinon le modèle les omet d'un scan à l'autre.
-        required: ["bbox", "type", "visu", "exercice", "enonce", "reponse_eleve", "pourquoi_faux", "indice", "pourquoi_juste", "cours", "bloc",
+        required: ["bbox", "type", "visu", "exercice", "enonce", "reponse_eleve", "pourquoi_faux", "indice", "pourquoi_juste", "theme", "notion", "bloc",
           "expr_eleve", "expr_correcte", "valeur_eleve", "valeur_correcte", "gauche", "droite", "relation", "intervalle_eleve", "expr_signe",
           "signes_eleve", "solutions_eleve", "etapes_eleve", "etape_fausse", "points_cles", "domaine", "expr_reference", "ref_label"],
         propertyOrdering: ["exercice", "enonce", "reponse_eleve", "type", "bbox", "visu", "etapes_eleve", "etape_fausse"],
@@ -179,7 +171,9 @@ export function postProcess(data) {
     // expressions math.js : sans espaces, pour que « 1 - x^2 / 2 » et « 1 - x^2/2 » soient identiques
     for (const k of ["gauche", "droite", "expr_eleve", "expr_correcte", "expr_signe", "expr_reference", "valeur_correcte", "valeur_eleve"]) if (typeof e[k] === "string") e[k] = e[k].replace(/\s+/g, "") || null;
     e.type = e.type === "non_fait" ? "non_fait" : "erreur";
-    if (!COURS.includes(e.cours)) e.cours = null;
+    if (!THEMES.includes(e.theme)) e.theme = "autre";
+    e.notion = cleanStr(e.notion) || null;
+    delete e.cours;
     e.bloc = clamp(Math.round(+e.bloc || 1), 1, 3);
     e.points_cles = (e.points_cles || []).filter((p) => Number.isFinite(+p.x) && Number.isFinite(+p.y)).slice(0, 3).map((p) => ({ x: round(+p.x), y: round(+p.y), label: cleanStr(p.label) || "" }));
     e.solutions_eleve = (e.solutions_eleve || []).map(Number).filter(Number.isFinite).map((v) => round(v)).sort((a, b) => a - b);
@@ -203,7 +197,7 @@ export function postProcess(data) {
 
 // Empreinte stable d'un résultat : sert à vérifier que 3 scans de la même copie disent la même chose.
 export function signature(data) {
-  return (data.erreurs || []).map((e) => [e.exercice, e.type, e.visu, e.reponse_eleve, e.expr_correcte || e.valeur_correcte || e.expr_signe || [e.gauche, e.relation, e.droite].filter(Boolean).join(" ") || "", e.cours].join(" | "));
+  return (data.erreurs || []).map((e) => [e.exercice, e.type, e.visu, e.reponse_eleve, e.expr_correcte || e.valeur_correcte || e.expr_signe || [e.gauche, e.relation, e.droite].filter(Boolean).join(" ") || "", e.theme].join(" | "));
 }
 
 /* =====================================================================
