@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualisation d'une limite convergente</title>
+  <link rel="stylesheet" href="viz.css">
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Barre de contrôle unique et compacte -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <!-- Sélecteur de cas : Les deux / Décroissante / Croissante -->
+      <div
+        role="group"
+        aria-label="Choix du sens de convergence"
+        class="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--secondary)] p-0.5 shrink-0"
+      >
+        <button
+          type="button"
+          data-mode="both"
+          class="mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer"
+        >
+          Les deux
+        </button>
+        <button
+          type="button"
+          data-mode="dec"
+          class="mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer"
+        >
+          Décroissante
+        </button>
+        <button
+          type="button"
+          data-mode="inc"
+          class="mode-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer"
+        >
+          Croissante
+        </button>
+      </div>
+
+      <!-- Lecture / Pause + curseur temporel -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="play-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer shrink-0 font-medium"
+          title="Lancer, mettre en pause ou rejouer l'animation"
+        >
+          <svg id="icon-pause" class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <rect x="3.5" y="2.5" width="3" height="11" rx="0.8" />
+            <rect x="9.5" y="2.5" width="3" height="11" rx="0.8" />
+          </svg>
+          <svg id="icon-play" class="w-3.5 h-3.5 hidden" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4 2.8a.6.6 0 0 1 .9-.52l8.5 5.2a.6.6 0 0 1 0 1.04l-8.5 5.2A.6.6 0 0 1 4 13.2V2.8z" />
+          </svg>
+          <span id="play-label" class="hidden sm:inline">Pause</span>
+        </button>
+
+        <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] min-w-0">
+          <span class="shrink-0 font-mono">Étape</span>
+          <input
+            id="progress-slider"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="Progression de l'animation"
+            class="w-20 sm:w-28 accent-[var(--primary)] cursor-pointer"
+          />
+        </label>
+      </div>
+    </div>
+
+    <!-- Graphe animé -->
+    <div class="relative w-full h-[275px] sm:h-[310px] rounded-lg border border-[var(--card-border)] overflow-hidden bg-[var(--content)]">
+      <canvas id="graph" class="block w-full h-full cursor-ew-resize touch-none"></canvas>
+    </div>
+
+    <!-- Bandeau numérique des variations en temps réel -->
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2 border-t border-[var(--card-border)] text-xs">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums">
+        <span id="readout-dec" class="inline-flex items-center gap-1.5">
+          <span id="dot-dec" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+          <span class="text-[var(--muted-foreground)]">f(x)=</span><span id="val-dec" class="font-semibold text-[var(--foreground)]"></span>
+          <span id="delta-dec" class="text-[var(--muted-foreground)]"></span>
+        </span>
+        <span id="readout-inc" class="inline-flex items-center gap-1.5">
+          <span id="dot-inc" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+          <span class="text-[var(--muted-foreground)]">g(x)=</span><span id="val-inc" class="font-semibold text-[var(--foreground)]"></span>
+          <span id="delta-inc" class="text-[var(--muted-foreground)]"></span>
+        </span>
+      </div>
+      <div id="status-badge" class="font-mono font-semibold tabular-nums"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('graph');
+      const ctx = canvas.getContext('2d');
+
+      const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+      const playBtn = document.getElementById('play-btn');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const playLabel = document.getElementById('play-label');
+      const progressSlider = document.getElementById('progress-slider');
+
+      const readoutDec = document.getElementById('readout-dec');
+      const readoutInc = document.getElementById('readout-inc');
+      const dotDec = document.getElementById('dot-dec');
+      const dotInc = document.getElementById('dot-inc');
+      const valDec = document.getElementById('val-dec');
+      const deltaDec = document.getElementById('delta-dec');
+      const valInc = document.getElementById('val-inc');
+      const deltaInc = document.getElementById('delta-inc');
+      const statusBadge = document.getElementById('status-badge');
+
+      // Paramètres mathématiques des deux fonctions convergentes vers L = 3
+      const LIMIT_L = 3.0;
+      const MAX_STEP = 28; // Points x = 0, 1, 2, ..., 28 (29 points, nombreux près de la limite)
+      const X_MIN = -0.6;
+      const X_MAX = 29.2;
+
+      const fDec = (x) => LIMIT_L + 2.7 * Math.exp(-0.24 * x);
+      const fInc = (x) => LIMIT_L - 2.6 * Math.exp(-0.26 * x);
+
+      // Phases temporelles sur progress in [0, 1] :
+      // [0, 0.70]   : apparition progressive des 29 points + variations Δy qui rétrécissent
+      // [0.70, 0.80]: révélation douce de l'asymptote y = L
+      // [0.80, 1.00]: pause prolongée (3s) pour bien observer la limite
+      const PHASE_POINTS_END = 0.70;
+      const PHASE_REVEAL_END = 0.80;
+      const TOTAL_CYCLE_SEC = 15.0;
+
+      const state = {
+        mode: 'both', // 'both' | 'dec' | 'inc'
+        playing: true,
+        progress: 0.04,
+        lastTs: null,
+        dragging: false,
+      };
+
+      function getYRange() {
+        if (state.mode === 'dec') return [2.15, 6.05];
+        if (state.mode === 'inc') return [0.0, 3.85];
+        return [0.0, 6.15];
+      }
+
+      function getThemeColors() {
+        const s = getComputedStyle(document.documentElement);
+        const get = (v, fb) => {
+          const val = s.getPropertyValue(v).trim();
+          return val || fb;
+        };
+        const isLight = document.documentElement.classList.contains('light');
+        return {
+          isLight,
+          fg: get('--foreground', isLight ? '#18181b' : '#f4f4f5'),
+          muted: get('--muted-foreground', isLight ? '#52525b' : '#a1a1aa'),
+          border: get('--border', isLight ? '#d4d4d8' : '#3f3f46'),
+          cardBorder: get('--card-border', isLight ? '#e4e4e7' : '#27272a'),
+          card: get('--card', isLight ? '#ffffff' : '#18181b'),
+          content: get('--content', isLight ? '#fafafa' : '#09090b'),
+          primary: get('--primary', isLight ? '#2563eb' : '#60a5fa'),
+          dec: get('--chart-2', '#06b6d4'),
+          inc: get('--chart-3', '#f59e0b'),
+          success: get('--success', '#10b981'),
+        };
+      }
+
+      function getMetrics(w, h) {
+        const left = 44;
+        const right = w - 20;
+        const top = 22;
+        const bottom = h - 30;
+        return {
+          left,
+          right,
+          top,
+          bottom,
+          pw: Math.max(10, right - left),
+          ph: Math.max(10, bottom - top),
+        };
+      }
+
+      function toX(x, m) {
+        return m.left + ((x - X_MIN) / (X_MAX - X_MIN)) * m.pw;
+      }
+
+      function toY(y, yRange, m) {
+        const [y0, y1] = yRange;
+        return m.bottom - ((y - y0) / (y1 - y0)) * m.ph;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function formatSigned(v) {
+        const sign = v >= 0 ? '+' : '−';
+        const abs = Math.abs(v);
+        const decimals = abs < 0.05 ? 3 : 2;
+        return `${sign}${abs.toFixed(decimals)}`;
+      }
+
+      function drawSeries(ctx, fn, color, continuousX, yRange, m, c, isDec, showDeltaLabels) {
+        const clampedX = Math.max(0, Math.min(MAX_STEP, continuousX));
+        const maxIdx = Math.floor(clampedX);
+        const frac = clampedX - maxIdx;
+
+        // 1. Courbe continue tracée progressivement jusqu'au dernier point atteint
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.34;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        const samples = Math.max(2, Math.ceil(clampedX * 14));
+        for (let i = 0; i <= samples; i++) {
+          const x = (clampedX * i) / samples;
+          const px = toX(x, m);
+          const py = toY(fn(x), yRange, m);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Escaliers de variation (Δx = 1 horizontal, Δy_k vertical qui rétrécit !)
+        for (let k = 1; k <= maxIdx; k++) {
+          const xPrev = k - 1;
+          const xCurr = k;
+          const yPrev = fn(xPrev);
+          const yCurr = fn(xCurr);
+          const pxPrev = toX(xPrev, m);
+          const pxCurr = toX(xCurr, m);
+          const pyPrev = toY(yPrev, yRange, m);
+          const pyCurr = toY(yCurr, yRange, m);
+
+          const isLatest = k === maxIdx && state.progress < PHASE_POINTS_END;
+
+          ctx.save();
+          // Segment horizontal (Δx = 1 constant)
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = isLatest ? 0.55 : 0.25;
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pxPrev, pyPrev);
+          ctx.lineTo(pxCurr, pyPrev);
+          ctx.stroke();
+
+          // Segment vertical de variation Δy_k
+          ctx.setLineDash([]);
+          ctx.globalAlpha = isLatest ? 1.0 : 0.72;
+          ctx.lineWidth = isLatest ? 3.2 : 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pxCurr, pyPrev);
+          ctx.lineTo(pxCurr, pyCurr);
+          ctx.stroke();
+
+          // Petit halo sur la variation active
+          if (isLatest && Math.abs(pyCurr - pyPrev) > 2) {
+            ctx.globalAlpha = 0.22;
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(pxCurr, pyPrev);
+            ctx.lineTo(pxCurr, pyCurr);
+            ctx.stroke();
+          }
+
+          // Étiquette Δy sur quelques étapes espacées (seulement s'il y a la place)
+          if (showDeltaLabels && (k === 1 || k === 5 || k === 12 || k === 22)) {
+            const dy = yCurr - yPrev;
+            const label = formatSigned(dy);
+            const lx = pxCurr + 4;
+            const ly = (pyPrev + pyCurr) * 0.5 + (isDec ? -9 : 12);
+            if (lx < m.right - 44 && ly > m.top + 10 && ly < m.bottom - 10) {
+              ctx.globalAlpha = 0.85;
+              ctx.fillStyle = color;
+              ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(label, lx, ly);
+            }
+          }
+          ctx.restore();
+        }
+
+        // 3. Points discrets + accumulation des projections sur l'axe des ordonnées (y)
+        for (let k = 0; k <= maxIdx; k++) {
+          const yVal = fn(k);
+          const px = toX(k, m);
+          const py = toY(yVal, yRange, m);
+          const isNewest = k === maxIdx && state.progress < PHASE_POINTS_END;
+
+          ctx.save();
+          // Marqueur accumulé sur l'axe Y (on voit les niveaux se tasser vers L !)
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = isNewest ? 0.95 : 0.5;
+          ctx.lineWidth = isNewest ? 2.2 : 1.3;
+          ctx.beginPath();
+          ctx.moveTo(m.left, py);
+          ctx.lineTo(m.left + (isNewest ? 10 : 6), py);
+          ctx.stroke();
+
+          // Projection horizontale très légère pour le dernier point actif
+          if (isNewest) {
+            ctx.globalAlpha = 0.35;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(m.left + 10, py);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Halo d'apparition du nouveau point
+            const ringR = 6 + frac * 9;
+            ctx.globalAlpha = Math.max(0, 0.5 * (1 - frac));
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(px, py, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Point sur la courbe
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(px, py, isNewest ? 4.4 : 3.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = c.content;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function draw() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width;
+        const h = rect.height;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const c = getThemeColors();
+        const m = getMetrics(w, h);
+        const yRange = getYRange();
+        const [y0, y1] = yRange;
+
+        // Calcul de la progression des points et de la révélation de la limite
+        const pointsNorm = Math.min(1, state.progress / PHASE_POINTS_END);
+        // Légère accélération progressive pour ressentir d'abord les grands pas puis la convergence
+        const continuousX = Math.pow(pointsNorm, 1.05) * MAX_STEP;
+        const currentStep = Math.floor(continuousX);
+
+        const revealNorm =
+          state.progress <= PHASE_POINTS_END
+            ? 0
+            : Math.min(1, (state.progress - PHASE_POINTS_END) / (PHASE_REVEAL_END - PHASE_POINTS_END));
+
+        // 1. Zone de dessin cadrée
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(m.left, m.top, m.pw, m.ph);
+        ctx.clip();
+
+        // Quadrillage discret
+        ctx.strokeStyle = c.border;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.26;
+        ctx.beginPath();
+        const xTickStep = w < 440 ? 5 : 4;
+        for (let gx = 0; gx <= MAX_STEP; gx += xTickStep) {
+          const px = Math.round(toX(gx, m)) + 0.5;
+          ctx.moveTo(px, m.top);
+          ctx.lineTo(px, m.bottom);
+        }
+        const yTickStep = state.mode === 'both' ? 1 : 0.5;
+        for (let gy = Math.ceil(y0 / yTickStep) * yTickStep; gy <= y1 + 1e-9; gy += yTickStep) {
+          const py = Math.round(toY(gy, yRange, m)) + 0.5;
+          ctx.moveTo(m.left, py);
+          ctx.lineTo(m.right, py);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Axes X = 0 et Y = 0
+        ctx.strokeStyle = c.muted;
+        ctx.lineWidth = 1.25;
+        ctx.globalAlpha = 0.6;
+        const ax0 = Math.round(toX(0, m)) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(ax0, m.top);
+        ctx.lineTo(ax0, m.bottom);
+        ctx.stroke();
+        if (y0 <= 0 && y1 >= 0) {
+          const ay0 = Math.round(toY(0, yRange, m)) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(m.left, ay0);
+          ctx.lineTo(m.right, ay0);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // 2. Courbes, escaliers Δy et points
+        const showLabels = w >= 420 && state.mode !== 'both';
+        if (state.mode === 'both' || state.mode === 'dec') {
+          drawSeries(ctx, fDec, c.dec, continuousX, yRange, m, c, true, showLabels);
+        }
+        if (state.mode === 'both' || state.mode === 'inc') {
+          drawSeries(ctx, fInc, c.inc, continuousX, yRange, m, c, false, showLabels);
+        }
+
+        // 3. Révélation progressive de la limite y = L (seulement après avoir observé la tendance)
+        if (revealNorm > 0) {
+          const ly = toY(LIMIT_L, yRange, m);
+          const sweepX = m.left + m.pw * revealNorm;
+
+          ctx.save();
+          // Bande douce autour de L
+          ctx.fillStyle = c.success;
+          ctx.globalAlpha = 0.1 * revealNorm;
+          ctx.fillRect(m.left, ly - 9, sweepX - m.left, 18);
+
+          // Droite asymptote horizontale en pointillés
+          ctx.strokeStyle = c.success;
+          ctx.globalAlpha = 0.92;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(m.left, ly);
+          ctx.lineTo(sweepX, ly);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Étiquette "Limite L = 3" dans une zone dégagée
+          if (revealNorm > 0.65) {
+            const alpha = (revealNorm - 0.65) / 0.35;
+            const txt = 'Limite L = 3';
+            ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = ctx.measureText(txt).width + 14;
+            const th = 22;
+            let bx, by;
+            if (state.mode === 'both') {
+              bx = toX(1.2, m);
+              by = ly - th / 2;
+            } else if (state.mode === 'dec') {
+              bx = m.right - tw - 8;
+              by = ly + 10;
+            } else {
+              bx = m.right - tw - 8;
+              by = ly - th - 10;
+            }
+
+            ctx.globalAlpha = 0.94 * alpha;
+            drawRoundedRect(ctx, bx, by, tw, th, 5);
+            ctx.fillStyle = c.card;
+            ctx.fill();
+            ctx.strokeStyle = c.success;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = c.success;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, bx + tw / 2, by + th / 2 + 0.5);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore(); // Fin clip
+
+        // 4. Graduations X et Y (taille >= 12px)
+        ctx.save();
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = c.muted;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let gx = 0; gx <= MAX_STEP; gx += xTickStep) {
+          const px = toX(gx, m);
+          ctx.fillText(String(gx), px, m.bottom + 7);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let gy = Math.ceil(y0 / yTickStep) * yTickStep; gy <= y1 + 1e-9; gy += yTickStep) {
+          const val = Math.abs(gy) < 1e-9 ? 0 : gy;
+          if (revealNorm > 0.2 && Math.abs(val - LIMIT_L) < 0.01) continue;
+          const py = toY(val, yRange, m);
+          if (py < m.top + 8 || py > m.bottom - 8) continue;
+          ctx.fillText(Number.isInteger(val) ? String(val) : val.toFixed(1), m.left - 8, py);
+        }
+
+        // Étiquette L sur l'axe Y au moment de la révélation
+        if (revealNorm > 0.2) {
+          const ly = toY(LIMIT_L, yRange, m);
+          ctx.globalAlpha = Math.min(1, (revealNorm - 0.2) / 0.4);
+          ctx.fillStyle = c.success;
+          ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillText('L=3', m.left - 8, ly);
+          ctx.globalAlpha = 1;
+        }
+
+        // 5. Pastille pédagogique contextuelle en haut à droite
+        const compact = w < 440;
+        let hudText = '';
+        let hudColor = c.muted;
+        if (currentStep < 4) {
+          hudText = compact
+            ? `x=${currentStep} : grands écarts |Δy|`
+            : `x = ${currentStep} : variations |Δy| encore grandes`;
+          hudColor = c.fg;
+        } else if (revealNorm === 0) {
+          hudText = compact
+            ? `x=${currentStep} : |Δy| rétrécit…`
+            : `x = ${currentStep} : |Δy| rétrécit… on devine la limite`;
+          hudColor = c.primary;
+        } else {
+          hudText = compact
+            ? 'Limite révélée : L = 3'
+            : 'Asymptote révélée : convergence vers L = 3';
+          hudColor = c.success;
+        }
+
+        ctx.font = '500 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const pillW = ctx.measureText(hudText).width + 18;
+        const pillH = 24;
+        const pillX = Math.max(m.left + 8, m.right - pillW - 8);
+        const pillY = m.top + 8;
+
+        drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 6);
+        ctx.fillStyle = c.card;
+        ctx.globalAlpha = 0.92;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.cardBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = hudColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(hudText, pillX + 9, pillY + pillH / 2 + 0.5);
+        ctx.restore();
+
+        // 6. Mise à jour du bandeau de lecture en bas
+        dotDec.style.backgroundColor = c.dec;
+        dotInc.style.backgroundColor = c.inc;
+
+        readoutDec.classList.toggle('hidden', state.mode === 'inc');
+        readoutInc.classList.toggle('hidden', state.mode === 'dec');
+
+        const yDecCurr = fDec(currentStep);
+        const yIncCurr = fInc(currentStep);
+        valDec.textContent = yDecCurr.toFixed(3);
+        valInc.textContent = yIncCurr.toFixed(3);
+
+        if (currentStep >= 1) {
+          const dDec = yDecCurr - fDec(currentStep - 1);
+          const dInc = yIncCurr - fInc(currentStep - 1);
+          deltaDec.textContent = `(Δy=${formatSigned(dDec)})`;
+          deltaInc.textContent = `(Δy=${formatSigned(dInc)})`;
+        } else {
+          deltaDec.textContent = '(départ)';
+          deltaInc.textContent = '(départ)';
+        }
+
+        if (revealNorm > 0.35) {
+          statusBadge.textContent = 'lim (x→+∞) = 3';
+          statusBadge.style.color = c.success;
+        } else if (currentStep >= 9) {
+          statusBadge.textContent = '|Δy| → 0 (tendance ≈ 3)';
+          statusBadge.style.color = c.primary;
+        } else {
+          statusBadge.textContent = `Points : ${currentStep + 1} / ${MAX_STEP + 1}`;
+          statusBadge.style.color = c.muted;
+        }
+      }
+
+      function syncModeUI() {
+        for (const btn of modeBtns) {
+          const active = btn.dataset.mode === state.mode;
+          btn.classList.toggle('bg-[var(--card)]', active);
+          btn.classList.toggle('text-[var(--foreground)]', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        }
+      }
+
+      function syncPlayUI() {
+        iconPause.classList.toggle('hidden', !state.playing);
+        iconPlay.classList.toggle('hidden', state.playing);
+        playLabel.textContent = state.playing ? 'Pause' : 'Animer';
+      }
+
+      function updateFromPointer(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const m = getMetrics(rect.width, rect.height);
+        const frac = Math.max(0, Math.min(1, (clientX - rect.left - m.left) / m.pw));
+        state.progress = frac;
+        progressSlider.value = String(Math.round(frac * 1000));
+        draw();
+      }
+
+      // Événements
+      for (const btn of modeBtns) {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          syncModeUI();
+          draw();
+        });
+      }
+
+      playBtn.addEventListener('click', () => {
+        state.playing = !state.playing;
+        if (state.playing && state.progress >= 0.98) {
+          state.progress = 0;
+        }
+        state.lastTs = null;
+        syncPlayUI();
+      });
+
+      progressSlider.addEventListener('input', () => {
+        state.playing = false;
+        syncPlayUI();
+        state.progress = Number(progressSlider.value) / 1000;
+        draw();
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        state.dragging = true;
+        state.playing = false;
+        syncPlayUI();
+        canvas.setPointerCapture(e.pointerId);
+        updateFromPointer(e.clientX);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        updateFromPointer(e.clientX);
+      });
+
+      const stopDrag = () => {
+        state.dragging = false;
+      };
+      canvas.addEventListener('pointerup', stopDrag);
+      canvas.addEventListener('pointercancel', stopDrag);
+
+      function tick(ts) {
+        if (state.playing) {
+          if (state.lastTs !== null) {
+            const dt = Math.min(0.08, (ts - state.lastTs) / 1000);
+            state.progress = (state.progress + dt / TOTAL_CYCLE_SEC) % 1;
+            progressSlider.value = String(Math.round(state.progress * 1000));
+          }
+          state.lastTs = ts;
+          draw();
+        } else {
+          state.lastTs = null;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      const ro = new ResizeObserver(() => draw());
+      ro.observe(canvas);
+      window.addEventListener('themechange', draw);
+      new MutationObserver(() => draw()).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+      });
+
+      syncModeUI();
+      syncPlayUI();
+      draw();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

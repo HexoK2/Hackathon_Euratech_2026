@@ -1,7 +1,7 @@
 // Répertoire des cours : tiré UNIQUEMENT du PDF « M11 : Mathématiques élémentaires » (L1 PEIP, 2026-2027).
 // Titres, numéros et pages = table des matières du PDF. Heures = « répartition horaire » du PDF.
 // page = numéro imprimé dans le PDF ; page réelle du fichier = page + PDF_OFFSET.
-const PDF_URL = "cours/m11.pdf";
+const PDF_URL = ""; // le PDF n'est plus servi (retiré à la demande de l'équipe)
 const PDF_OFFSET = 3;
 const PDF_LAST = 43; // dernière page imprimée
 

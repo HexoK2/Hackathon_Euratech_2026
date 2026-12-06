@@ -4,27 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>aXio</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#4b2fc7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/mathjs@13/lib/browser/math.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="vitrine.css">
+<link rel="stylesheet" href="demo-accueil.css">
+<link rel="stylesheet" href="viz-anim.css">
+<link rel="stylesheet" href="ecran.css">
+<script src="ecran.js"></script>
+<script>(function(){var m=location.search.match(/theme=(a|b)/);if(m)localStorage.setItem("axio_maquette",m[1]==="b"?"tableau":"base");})();</script>
+<script src="maquettes/liste.js"></script>
+<script src="vendor/math-13.2.3.js" integrity="sha384-P1Eisg1eZurPwW5GPPxxaNongEvntJm7UFQ0eHdveXaaaK3SRHUkF78Y1OvBYwAY" crossorigin="anonymous"></script>
 </head>
 <body>
 <aside class="side">
-  <a class="brand" href="#/accueil"><span class="mark">↗</span><span class="bname">a<em>X</em>io</span></a>
+  <a class="brand" href="#/accueil" aria-label="aXio, accueil"><img class="blogo" src="logo-axio.png" alt="aXio" width="120" height="50"></a>
   <nav>
-    <a href="#/accueil" data-nav="accueil"><span>⌂</span>Accueil</a>
-    <a href="#/explorer" data-nav="explorer"><span>◎</span>Explorer</a>
-    <a href="#/scanner" data-nav="scanner"><span>⛶</span>Scanner</a>
-    <a href="#/favoris" data-nav="favoris"><span>♡</span>Favoris</a>
-    <a href="#/profil" data-nav="profil"><span>◯</span>Profil</a>
+    <a href="#/accueil" data-nav="accueil"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Accueil</a>
+    <a href="#/explorer" data-nav="explorer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg>Explorer</a>
+    <a href="#/scanner" data-nav="scanner"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>Scanner</a>
+    <a href="#/favoris" data-nav="favoris"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>Favoris</a>
+    <a href="#/profil" data-nav="profil"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profil</a>
+    <a href="#/plus" data-nav="plus" class="nav-soon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>Plus<em class="soon">Bientôt</em></a>
   </nav>
-  <a class="lvl" href="#/profil"><span id="lvlOwl"></span><span class="lvltxt"><small id="lvlNum">Niveau 1</small><b id="lvlName">Curieux</b><small id="lvlXp">0 XP</small></span></a>
+  <a class="lvl" href="#/profil"><span id="lvlOwl"></span><span class="lvltxt"><small id="lvlNum">Niveau 1</small><b id="lvlName">Curieux</b><small id="lvlXp">0 XP</small><span class="lvlin">Se connecter</span></span></a>
 </aside>
 
 <div class="main">
   <header class="top">
-    <label class="search"><span>⌕</span><input id="q" placeholder="Rechercher une notion, un cours…"></label>
+    <a class="toplogo" href="#/accueil" aria-label="aXio, accueil"><img src="logo-axio.png" alt="aXio" width="72" height="30"></a>
+    <label class="search"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="q" placeholder="Rechercher une notion, un cours…"></label>
     <span class="xp" id="xp">0 XP</span>
     <button class="btn ghost small" id="login" hidden>Se connecter avec Google</button>
     <a class="avatar" id="avatar" href="#/profil">É</a>
@@ -32,27 +45,46 @@
 
   <!-- Accueil -->
   <section class="view" data-view="accueil">
-    <div class="hero card">
-      <span class="pill">Bonjour 👋</span>
-      <h1>Qu'allez-vous comprendre <em>aujourd'hui</em> ?</h1>
-      <p class="lead">Ta copie ratée devient ton meilleur cours : scanne-la, comprends tes erreurs, corrige-toi, puis file au bon chapitre.</p>
+    <div class="hero2">
+      <div>
+        <p class="kicker" id="hello">Bonjour</p>
+        <h1>Ta copie ratée devient ton meilleur cours.</h1>
+        <p class="sub">Prends ta copie en photo. aXio trouve l'erreur, tu la corriges.</p>
+        <div class="ctas"><a class="btn" href="#/scanner">Scanner une copie</a><a class="btn ghost" href="#/scanner?demo=manuscrite-1">Voir un exemple corrigé</a></div>
+      </div>
+      <div class="copy-demo" aria-label="Exemple de copie corrigée">
+        <span class="l"><span class="num">1</span>x² − 4x = 1</span>
+        <span class="l"><span class="num">2</span>x(x − 4) = 1</span>
+        <span class="l"><span class="num">3</span><span class="bad">soit x = 1</span><span class="mk">✗</span></span>
+        <span class="l"><span class="num">4</span>ou x − 4 = 1 donc x = 5</span>
+        <span class="note"><b>Ligne 3.</b> Le produit vaut 1, pas 0 : la règle du produit nul ne s'applique pas. Trace x² − 4x et la droite y = 1 pour voir où elles se croisent.</span>
+      </div>
     </div>
-    <div class="grid3">
-      <a class="card tile" href="#/explorer"><span class="ico">◎</span><b>Explorer les cours</b><small>Les 8 chapitres de M11, section par section.</small></a>
-      <a class="card tile" href="#/favoris"><span class="ico">♡</span><b>Mes favoris</b><small>Reprends là où tu t'es arrêté.</small></a>
-      <a class="card tile dark" href="#/scanner"><span class="ico">⛶</span><b>Scanner une copie</b><small>Photographie ton DS ou DM, on trouve tes erreurs.</small></a>
+    <div class="balade" id="balade"></div>
+    <div class="grid3 tiles">
+      <a class="card tile" href="#/explorer"><span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg></span><b>Explorer les cours</b><small>Choisis ton niveau et ton parcours.</small></a>
+      <a class="card tile" href="#/explorer" id="resume"><span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8 11V6h5v5l-2.5-1.5z"/></svg></span><b>Mes cours</b><small>Reprends là où tu t'es arrêté.</small></a>
+      <a class="card tile dark" href="#/scanner"><span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></span><b>Scanner un exercice</b><small>Photographie ta copie, on trouve tes erreurs.</small></a>
     </div>
+    <h2 class="hsec">Mes favoris</h2>
+    <div id="homeFavs"></div>
+    <div class="grid3 stats" id="homeStats"></div>
+    <a class="card px-banner px-banner-soon" href="#/plus"><span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span><b>Bientôt sur aXio</b><small>Tuteurs à la demande, parcours sans prof, classes virtuelles et défis pour écoles et entreprises.</small></span><span class="px-go">Voir la feuille de route</span></a>
+    <div id="homeRecent"></div>
   </section>
 
   <!-- Explorer -->
   <section class="view" data-view="explorer">
     <h1>Explorer les cours</h1>
-    <p class="lead">M11 : Mathématiques élémentaires · L1 PEIP, semestre 1. Contenu tiré uniquement du polycopié.</p>
-    <div class="card filters">
-      <div><small>FILIÈRE</small><div class="chips" id="fFil"></div></div>
-      <div class="frow"><div><small>CATÉGORIE</small><div class="chips" id="fCat"></div></div><div><small>DIFFICULTÉ</small><div class="chips" id="fDiff"></div></div></div>
-      <div><small>AFFICHER</small><div class="chips" id="fShow"></div></div>
-    </div>
+    <p class="lead">Les maths de première année, chapitre par chapitre : nombres, complexes, fonctions, limites, dérivées, intégrales, DL, équations différentielles.</p>
+    <details class="fdet">
+      <summary class="btn ghost"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg> Filtres</summary>
+      <div class="card filters">
+        <div><small>FILIÈRE</small><div class="chips" id="fFil"></div></div>
+        <div class="frow"><div><small>CATÉGORIE</small><div class="chips" id="fCat"></div></div><div><small>DIFFICULTÉ</small><div class="chips" id="fDiff"></div></div></div>
+        <div><small>AFFICHER</small><div class="chips" id="fShow"></div></div>
+      </div>
+    </details>
     <p class="count" id="count"></p>
     <div class="grid3" id="chapters"></div>
   </section>
@@ -71,19 +103,23 @@
   <!-- Scanner -->
   <section class="view" data-view="scanner">
     <div id="scan">
-      <h1>Scanner une copie</h1>
-      <p class="lead">DS ou DM, fait ou pas fait. On repère tes erreurs sans te donner la réponse : c'est toi qui corriges.</p>
+      <h1>Scanner un exercice</h1>
+      <p class="lead">Photographie ta copie, ton DS ou ton DM. aXio repère tes erreurs sans te donner la réponse : c'est toi qui corriges.</p>
       <label class="drop card" id="drop">
         <input type="file" id="file" accept="image/*" hidden>
         <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-        <span class="ico big">⛶</span>
+        <span class="dropico"><svg class="ic lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></span>
         <b>Déposez une image ici</b>
-        <small>PNG, JPG ou photo de ta copie</small>
+        <small>PNG, JPG ou capture d'écran</small>
         <span class="row">
-          <button type="button" class="btn" id="camBtn">📷 Prendre une photo</button>
-          <button type="button" class="btn ghost" id="fileBtn">Importer une image</button>
+          <button type="button" class="btn" id="camBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg> Prendre une photo</button>
+          <button type="button" class="btn ghost" id="fileBtn"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg> Importer une image</button>
         </span>
-        <button type="button" class="linkbtn" id="demo">✦ Essayer avec la copie de démonstration</button>
+        <span class="demos">Essayer sans photo :
+          <button type="button" class="linkbtn" id="demo">copie de démonstration</button>
+          <button type="button" class="linkbtn demo2" data-demo="manuscrite-1">copie manuscrite 1</button>
+          <button type="button" class="linkbtn demo2" data-demo="manuscrite-2">copie manuscrite 2</button>
+        </span>
       </label>
       <p id="err" class="err" hidden></p>
     </div>
@@ -91,13 +127,23 @@
       <div class="copyhead">
         <p id="status" class="lead"></p>
         <span id="score" class="pill ok" hidden></span>
+        <button id="lire" class="btn" hidden>Lire la copie</button>
         <button id="again" class="btn ghost">Nouvelle copie</button>
       </div>
-      <div class="sheet" id="sheet">
-        <img id="img" alt="Ta copie">
-        <div id="boxes"></div>
-        <div id="scanbar" class="scanbar"></div>
-        <div id="pop" class="pop" hidden></div>
+      <div class="scanwrap">
+        <div class="sheet" id="sheet">
+          <img id="img" alt="Ta copie">
+          <div id="crop" class="crop" hidden></div>
+          <div id="boxes"></div>
+          <div id="scanbar" class="scanbar"></div>
+          <div id="pop" class="pop" hidden></div>
+        </div>
+        <aside id="numerique" class="numcopy card" hidden>
+          <div class="nchead"><b>Copie numérique</b><span id="times"></span></div>
+          <small>Vérifie la lecture : clique sur une ligne pour la corriger avant l'analyse.</small>
+          <ol id="lines"></ol>
+          <button type="button" class="btn" id="analyse">Analyser</button>
+        </aside>
       </div>
     </div>
   </section>
@@ -109,11 +155,64 @@
     <div id="favs"></div>
   </section>
 
+  <!-- Plus : la vision Éducation de demain -->
+  <section class="view" data-view="plus">
+    <span class="pill">Bientôt sur aXio</span>
+    <h1>Après le scan : apprendre sans limite de lieu ni d'horaire</h1>
+    <p class="lead">Aujourd'hui, aXio corrige tes erreurs sans te donner la réponse. Demain, ces erreurs deviennent un parcours sans professeur physique, un rendez-vous avec un tuteur quand il le faut, et des classes virtuelles pour les écoles et les entreprises.</p>
+    <div id="plus"></div>
+  </section>
+
   <!-- Profil -->
   <section class="view" data-view="profil">
     <h1>Profil</h1>
     <div id="profile"></div>
   </section>
+
+  <!-- Mentions légales -->
+  <section class="view legal" data-view="mentions">
+    <h1>Mentions légales</h1>
+    <p class="lead">aXio est un prototype créé pendant le Hackathon Euratech VibeCoding 2026 (thème « Éducation de demain »).</p>
+    <div class="card">
+      <h2>Éditeur du site</h2>
+      <p>Équipe aXio, Hackathon Euratech 2026.<br>
+      Responsable de la publication : <span class="todo">[nom et prénom à compléter]</span><br>
+      Contact : <span class="todo">[adresse e-mail à compléter]</span></p>
+      <h2>Hébergement</h2>
+      <p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis (Cloudflare Pages).</p>
+      <h2>Services tiers</h2>
+      <p>Connexion et sauvegarde de la progression : Google Firebase (Google Ireland Ltd.). Lecture et analyse des copies : API Google Gemini.</p>
+      <h2>Contenu pédagogique</h2>
+      <p>Les cours, exercices et numéros de pages s'appuient sur le polycopié « M11 : Mathématiques élémentaires » (L1 PEIP). La mascotte, les visualisations et le code sont des créations de l'équipe aXio.</p>
+      <h2>Cookies</h2>
+      <p>aXio n'utilise ni publicité, ni outil de mesure d'audience, ni traceur. Seules des données techniques sont gardées dans ton navigateur (stockage local) pour faire marcher le site : ta progression et le résultat de tes derniers scans. Aucun bandeau de consentement n'est donc nécessaire.</p>
+    </div>
+  </section>
+
+  <!-- Confidentialité -->
+  <section class="view legal" data-view="confidentialite">
+    <h1>Confidentialité</h1>
+    <p class="lead">Ce que deviennent tes données quand tu utilises aXio, en clair.</p>
+    <div class="card">
+      <h2>Qui est responsable ?</h2>
+      <p>L'équipe aXio (voir les <a href="#/mentions">mentions légales</a>). Contact : <span class="todo">[adresse e-mail à compléter]</span>.</p>
+      <h2>Connexion avec Google (facultative)</h2>
+      <p>Si tu te connectes, Firebase (Google) nous transmet ton nom, ton adresse e-mail et ta photo de profil. Nous enregistrons dans Firestore ta progression : XP, niveau, favoris, sections lues, mascotte. But : retrouver ta progression sur tous tes appareils. Base légale : ton consentement, que tu donnes en te connectant. Durée : tant que ton compte existe ; demande la suppression quand tu veux (voir « Supprimer tes données » plus bas). Sans connexion, rien ne quitte ton navigateur.</p>
+      <h2>Photos de copies</h2>
+      <p>Avant l'envoi, tu peux masquer ton nom (ou le haut de la page) : les zones masquées sont noircies dans l'image sur ton appareil, l'IA ne les reçoit pas. La consigne de lecture interdit aussi de recopier un nom, une classe ou un établissement. La photo (réduite, éventuellement recadrée) est ensuite envoyée à l'API Google Gemini pour être lue puis analysée. Nous ne stockons pas la photo. Nous gardons en cache le texte lu 24 heures et les erreurs trouvées 7 jours, rangés sous une empreinte de l'image et sans lien avec ton compte, puis ils expirent seuls. Google traite la photo selon les conditions de l'API Gemini.</p>
+      <h2>Dans ton navigateur</h2>
+      <p>Ta progression et tes derniers résultats de scan sont gardés dans le stockage local de ton navigateur. Les résultats de scan sont effacés automatiquement après 30 jours, et tout de suite avec le bouton « Effacer mes copies » de la page <a href="#/vitrine">Confiance et tarifs</a>.</p>
+      <h2>Supprimer tes données</h2>
+      <p><b>En invité</b> (sans compte) : le bouton « Supprimer mes données d'invité », sur les pages <a href="#/profil">Profil</a> et <a href="#/favoris">Favoris</a>, efface tout ce qu'aXio garde sur cet appareil : XP, niveau, favoris, sections lues, mascotte et copies scannées. C'est immédiat et définitif, rien n'est gardé ailleurs.</p>
+      <p><b>Avec un compte Google</b> : te déconnecter efface les données de cet appareil ; ta progression reste dans ton compte pour la retrouver ailleurs. Pour supprimer aussi ton compte et sa progression dans Firestore, écris à l'adresse de contact : nous l'effaçons sous 30 jours au plus.</p>
+      <h2>Tes droits</h2>
+      <p>Tu peux demander l'accès, la rectification ou la suppression de tes données, ou t'opposer à leur traitement, en écrivant à l'adresse de contact. Tu peux aussi saisir la CNIL (cnil.fr). Si tu as moins de 15 ans, la connexion avec Google demande l'accord d'un parent.</p>
+      <h2>Transferts hors de l'Union européenne</h2>
+      <p>Cloudflare et Google peuvent traiter des données aux États-Unis, encadrés par leurs clauses contractuelles et le cadre de protection des données UE–États-Unis.</p>
+      <p class="note">Dernière mise à jour : 6 décembre 2026.</p>
+    </div>
+  </section>
+  <footer class="foot"><span>© 2026 aXio · Hackathon Euratech</span><a href="#/mentions">Mentions légales</a><a href="#/confidentialite">Confidentialité</a></footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -126,9 +225,19 @@
 <script src="lessons4.js"></script>
 <script src="decouvertes.js"></script>
 <script src="drills.js"></script>
+<script src="drills2.js"></script>
+<script src="plus.js"></script>
 <script src="lesson.js"></script>
 <script src="nav.js"></script>
+<script src="viz-anim.js"></script>
+<script src="home.js"></script>
+<script src="visu.js"></script>
 <script src="app.js"></script>
+<script src="fond.js"></script>
+<script src="anonymat.js"></script>
+<script src="vitrine.js"></script>
+<script src="demo-accueil.js"></script>
+<script src="maquettes/selecteur.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module" src="auth.js"></script>
 </body>

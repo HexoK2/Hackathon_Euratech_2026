@@ -1,0 +1,41 @@
+# Banc de test du scan en 2 étapes (transcription rapide puis analyse du texte) : temps et reproductibilité.
+# Secret requis : GEMINI_API_KEY. Ne déploie rien.
+name: Banc de test du scan rapide
+on:
+  # Lancement manuel sans paramètres : les réglages viennent des variables du dépôt (Settings > Variables), sinon des valeurs par défaut.
+  workflow_dispatch:
+  push:
+    branches: ["claude/scan-*"]
+    paths: ["app/lib/**", "app/tools/eval-2etapes.mjs", "app/eval/copies/**", ".github/workflows/eval-2etapes.yml"]
+# Moindre privilège : lecture seule pour tout le workflow.
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save sharp@0.33 mathjs@13
+      - name: Lire puis analyser chaque copie plusieurs fois
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RUNS: ${{ vars.EVAL_RUNS || '3' }}
+          LIRE_MODELES: ${{ vars.EVAL_LIRE_MODELES || 'gemini-3.5-flash-lite' }}
+          LIRE_THINKING: ${{ vars.EVAL_LIRE_THINKING || 'minimal' }}
+          ANALYSE_MODELE: ${{ vars.EVAL_ANALYSE_MODELE || 'gemini-3.5-flash-lite' }}
+          ANALYSE_THINKING: ${{ vars.EVAL_ANALYSE_THINKING || 'low' }}
+        run: node tools/eval-2etapes.mjs eval/copies
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-2etapes
+          path: app/eval/out

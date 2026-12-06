@@ -1,0 +1,67 @@
+/* Maquette Juice « Camel » (designs.tryjuice.ai/light-camel-8926) : l'app posée comme une fenêtre
+   (barre latérale en carte flottante), boutons rayon 12, cartes rayon 24, ligne fausse surlignée en entier.
+   Original Juice complet : maquettes/juice/camel.html */
+@import url("_juice-commun.css");
+:root{--r:24px;--bg:#f7f4ff;--line:#e6e1f5;--mute:#524d6b;--hl:#f6d654;--shadow-sm:0 2px 6px rgba(23,20,43,.06);--shadow-card:0 4px 16px rgba(23,20,43,.05);--shadow-app:0 20px 50px rgba(75,47,199,.10)}
+body{background:var(--bg)}
+.card{border-radius:24px;border-color:var(--line);box-shadow:var(--shadow-card)}
+.btn{border-radius:12px;padding:0 20px;font-weight:600;font-size:14px;box-shadow:var(--shadow-sm)}
+.btn:hover{background:var(--pD)}
+.btn.ghost{border-radius:12px;border-color:var(--line);background:#fff;box-shadow:none}
+.btn.ghost:hover{border-color:var(--pL);background:var(--soft)}
+.search{border-radius:12px;border-color:var(--line);background:var(--bg);min-height:44px}
+.xp{border-radius:8px}
+.avatar{background:var(--p)}
+.top{background:rgba(247,244,255,.92);border-bottom:0}
+@media (min-width:901px){
+  .side{top:16px;bottom:16px;left:16px;width:224px;border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow-app);background:#fff}
+  .main{margin-left:256px;margin-right:8px}
+}
+.side nav a{border-radius:12px}
+.side nav a:hover{background:var(--soft)}
+.lvl{background:var(--soft);border-radius:16px}
+
+/* Accueil : le texte d'accueil dans sa propre carte, la copie à côté */
+.hero2{gap:24px;align-items:stretch;padding-top:8px}
+.hero2 > div:not(#fond):not(.copy-demo){background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;justify-content:center}
+.hero2 h1{font-size:clamp(30px,3vw,36px);font-weight:800;max-width:15ch;letter-spacing:-.025em}
+.hero2 .kicker{display:none}
+.copy-demo{transform:none;border-radius:24px;box-shadow:var(--shadow-card);border-color:var(--line);color:var(--ink);font-size:22px;margin-bottom:0;
+  background-image:none}
+.copy-demo .l:nth-child(3){background:var(--hl);border-radius:10px;margin:0 -10px 0 -44px;padding-left:44px}
+.copy-demo .bad{background:none;border-bottom:2px solid var(--red);padding:0;border-radius:0}
+.copy-demo .note{position:relative;left:auto;right:auto;bottom:auto;display:block;margin:16px -4px -4px -40px;max-width:none;background:var(--redS);border:0;border-left:3px solid var(--red);border-radius:10px;box-shadow:none;transform:none;color:var(--ink)}
+.copy-demo .note b{color:var(--red)}
+.balade{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-card)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:0;background:transparent;overflow:visible}
+.tiles .tile{border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:none;padding:18px;min-height:96px;align-content:end}
+.tiles .tile + .tile{border-left:1px solid var(--line)}
+.tiles .tile:hover{border-color:var(--pL);background:var(--soft)}
+.tiles .tile .ico{position:static;width:28px;height:28px;border-radius:8px;background:transparent;color:var(--p);margin-bottom:10px}
+.tiles .tile b{font-size:15px}
+.tiles .tile.dark{grid-column:1 / -1;order:-1;background:var(--p);border-color:var(--p);color:#fff;border-radius:24px;min-height:170px;padding:22px}
+.tiles .tile.dark b{font-size:22px}
+.tiles .tile.dark small{color:rgba(255,255,255,.86)}
+.tiles .tile.dark .ico{color:#fff;background:transparent}
+.tiles .tile.dark:hover{background:var(--pD)}
+.stats{gap:12px;border:0;background:transparent}
+.stats .stat{border:1px solid var(--line);border-radius:16px;background:var(--soft);box-shadow:none}
+.stats .stat + .stat{border-left:1px solid var(--line)}
+.bar{background:var(--pS);height:6px;border-radius:999px}.bar i{border-radius:999px}
+.px-banner,.px-banner-soon{background:var(--pS);border:0;border-radius:24px}
+
+/* Scanner */
+.drop{border:1.5px dashed var(--line2);background:var(--soft);border-radius:16px;box-shadow:none}
+.drop:hover,.drop.over{background:var(--pS);border-color:var(--p)}
+.dropico{background:#fff;color:var(--p);border-radius:12px;border:1px solid var(--line)}
+.numcopy{border-radius:24px}
+
+/* Plus : bandeau lavande, cartes blanches verrouillées */
+[data-view="plus"] > .pill{background:#fff;color:var(--p)}
+[data-view="plus"] > h1{font-size:clamp(26px,2.6vw,34px);font-weight:800}
+.px-road{background:var(--pS);border-radius:24px;padding:20px;gap:12px}
+.px-roadi{background:#fff;border:1px solid var(--line);border-radius:16px;color:var(--mute)}
+.px-roadi b{color:var(--ink);font-family:var(--fH)}
+.px-locked .card{background:#fff}
+.px-locked .card::after{content:"Verrouillé · Bientôt";display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:#6e6985;font-weight:600;font-size:14px}
+#fond{display:none}

@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualisation animée des fonctions — Cartons &amp; Porte (L1+)</title>
+  <link rel="stylesheet" href="viz.css">
+  <style>
+    .math-formula {
+      font-family: "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, serif;
+      letter-spacing: 0.01em;
+    }
+    .chapter-pill {
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 150ms ease;
+    }
+    .chapter-pill:active {
+      transform: scale(0.97);
+    }
+    canvas {
+      display: block;
+      touch-action: manipulation;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[var(--border)] pb-3">
+      <div>
+        <div class="inline-flex items-center gap-2 text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wider mb-1">
+          <span class="w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+          Mathématiques — Niveau L1+
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)]">
+          Fonctions, Injection, Surjection &amp; Bijection par la Porte aux Cartons
+        </h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <button id="btn-play" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition cursor-pointer">
+          <span id="play-icon">❚❚</span>
+          <span id="play-label">Pause</span>
+        </button>
+        <button id="btn-prev" title="Étape précédente" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">←</button>
+        <button id="btn-next" title="Étape suivante" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">→</button>
+        <button id="btn-replay" title="Rejouer cette scène" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">↻</button>
+        <button id="btn-speed" title="Vitesse de lecture" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono hover:text-[var(--foreground)] transition cursor-pointer">1×</button>
+      </div>
+    </header>
+
+    <!-- Chapter selector bar -->
+    <nav aria-label="Chapitres de l'animation" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <button data-step="0" class="chapter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer">1. Multivoque (Surface)</button>
+      <button data-step="1" class="chapter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer">2. Fonction / Application</button>
+      <span class="text-[var(--muted-foreground)] px-1 text-xs select-none">|</span>
+      <button data-step="2" class="chapter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer">3. Porte ×2 : f(x) = 2x</button>
+      <button data-step="3" class="chapter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer">4. Injective (Cartons)</button>
+      <button data-step="4" class="chapter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer">5. Surjective (Cartons)</button>
+      <button data-step="5" class="chapter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer">6. Bijective (Cartons)</button>
+    </nav>
+
+    <!-- Main Animation Card -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+      <!-- Canvas Stage -->
+      <div id="stage-wrap" class="relative w-full" style="height: 445px;">
+        <canvas id="stage" class="w-full h-full"></canvas>
+
+        <!-- Floating top-left badge -->
+        <div class="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
+          <span id="act-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold border backdrop-blur-sm"></span>
+          <span id="hint-badge" class="hidden md:inline-block px-2.5 py-1 rounded-md text-xs bg-[var(--card)]/85 border border-[var(--border)] text-[var(--muted-foreground)] backdrop-blur-sm"></span>
+        </div>
+
+        <!-- Portal x2 interactive mini-controls (only visible on Step 2: Porte x2) -->
+        <div id="portal-controls" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 flex-wrap items-center justify-between sm:justify-end gap-2 bg-[var(--card)]/92 border border-[var(--border)] backdrop-blur-md rounded-lg px-3 py-2 text-xs shadow-sm">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)]">Entrée :</span>
+            <button data-boxes="1" class="box-btn px-2 py-0.5 rounded border cursor-pointer font-mono">1</button>
+            <button data-boxes="2" class="box-btn px-2 py-0.5 rounded border cursor-pointer font-mono">2</button>
+            <button data-boxes="3" class="box-btn px-2 py-0.5 rounded border cursor-pointer font-mono">3</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)]">Porte :</span>
+            <button data-fn="2x" class="fn-btn px-2 py-0.5 rounded border cursor-pointer font-mono">×2</button>
+            <button data-fn="3x" class="fn-btn px-2 py-0.5 rounded border cursor-pointer font-mono">×3</button>
+            <button data-fn="x+1" class="fn-btn px-2 py-0.5 rounded border cursor-pointer font-mono">+1</button>
+          </div>
+          <button id="btn-replay-portal" class="px-2.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">↻ Relancer</button>
+        </div>
+      </div>
+
+      <!-- Progress Timeline Bar -->
+      <div class="px-4 py-2 border-t border-[var(--border)] bg-[var(--content)]/40 flex items-center gap-3">
+        <span id="time-step" class="text-xs font-mono text-[var(--muted-foreground)] tabular-nums shrink-0">4 / 6</span>
+        <div id="timeline-track" class="relative flex-1 h-2 rounded-full bg-[var(--border)] overflow-hidden cursor-pointer" title="Cliquer pour avancer dans la scène">
+          <div id="timeline-fill" class="h-full rounded-full bg-[var(--primary)] transition-none" style="width: 0%;"></div>
+        </div>
+        <label class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] shrink-0 cursor-pointer select-none">
+          <input id="chk-auto" type="checkbox" checked class="accent-[var(--primary)]" />
+          Enchaîner
+        </label>
+      </div>
+
+      <!-- Live L1+ Explanation Panel -->
+      <div class="p-4 sm:p-5 border-t border-[var(--border)] grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        <div class="md:col-span-7 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="info-title" class="text-base font-semibold text-[var(--foreground)]"></h2>
+            <span id="info-tag" class="px-2 py-0.5 rounded-full text-xs font-medium border"></span>
+          </div>
+          <p id="info-desc" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+        </div>
+        <div class="md:col-span-5 rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 space-y-1.5">
+          <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Formalisme L1+</div>
+          <div id="info-formula" class="math-formula text-sm sm:text-base text-[var(--foreground)] font-medium"></div>
+          <div id="info-card" class="text-xs text-[var(--muted-foreground)] leading-snug"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- L1+ Summary Cheat-Sheet Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Synthèse terminologique — Niveau L1+ (Cartons <span class="math-formula">E → F</span> par la porte <span class="math-formula">f</span>)</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">Cliquer sur une ligne pour l'animer</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-xs text-[var(--muted-foreground)] bg-[var(--content)]/40">
+              <th class="py-2.5 px-4 font-medium">Terme exact</th>
+              <th class="py-2.5 px-4 font-medium">Avec la porte &amp; les cartons</th>
+              <th class="py-2.5 px-4 font-medium">Caractérisation formelle</th>
+              <th class="py-2.5 px-4 font-medium">Point clé L1</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body" class="divide-y divide-[var(--border)]">
+            <tr data-jump="0" class="hover:bg-[var(--content)]/60 cursor-pointer transition">
+              <td class="py-2.5 px-4 font-medium text-[var(--foreground)] whitespace-nowrap">Relation multivoque <span class="text-xs text-[var(--error)] font-normal">(correspondance)</span></td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Un même point <span class="math-formula">x ∈ E</span> envoie <strong>plusieurs images</strong></td>
+              <td class="py-2.5 px-4 math-formula whitespace-nowrap">∃ x ∈ E, card(R(x)) ≥ 2</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Ce n'est <strong>pas</strong> une fonction</td>
+            </tr>
+            <tr data-jump="1" class="hover:bg-[var(--content)]/60 cursor-pointer transition">
+              <td class="py-2.5 px-4 font-medium text-[var(--foreground)] whitespace-nowrap">Fonction / Application</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Chaque <span class="math-formula">x ∈ E</span> a <strong>au plus 1</strong> (fonction) ou <strong>1</strong> (application) image</td>
+              <td class="py-2.5 px-4 math-formula whitespace-nowrap">∀ x ∈ E, ∃! y ∈ F, y = f(x)</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Application ⇔ <span class="math-formula">D_f = E</span></td>
+            </tr>
+            <tr data-jump="2" class="hover:bg-[var(--content)]/60 cursor-pointer transition">
+              <td class="py-2.5 px-4 font-medium text-[var(--foreground)] whitespace-nowrap">Transformation <span class="math-formula">f(x) = 2x</span></td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">1 carton glisse, traverse la porte <strong>×2</strong> → 2 cartons</td>
+              <td class="py-2.5 px-4 math-formula whitespace-nowrap">f : x ↦ 2x, f(1) = 2</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Bijective sur <span class="math-formula">ℝ→ℝ</span>, injective sur <span class="math-formula">ℕ→ℕ</span></td>
+            </tr>
+            <tr data-jump="3" class="hover:bg-[var(--content)]/60 cursor-pointer transition">
+              <td class="py-2.5 px-4 font-medium text-[var(--foreground)] whitespace-nowrap">Injective <span class="text-xs text-[var(--muted-foreground)] font-normal">(Injection)</span></td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Chaque élément de <span class="math-formula">F</span> reçoit <strong>au plus 1 carton</strong> (0 ou 1)</td>
+              <td class="py-2.5 px-4 math-formula whitespace-nowrap">∀ y ∈ F, card(f⁻¹({y})) ≤ 1</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Jamais 2 cartons sur le même <span class="math-formula">y</span></td>
+            </tr>
+            <tr data-jump="4" class="hover:bg-[var(--content)]/60 cursor-pointer transition">
+              <td class="py-2.5 px-4 font-medium text-[var(--foreground)] whitespace-nowrap">Surjective <span class="text-xs text-[var(--muted-foreground)] font-normal">(Surjection)</span></td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Chaque élément de <span class="math-formula">F</span> reçoit <strong>au moins 1 carton</strong> (≥ 1)</td>
+              <td class="py-2.5 px-4 math-formula whitespace-nowrap">∀ y ∈ F, card(f⁻¹({y})) ≥ 1</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Aucun emplacement vide dans <span class="math-formula">F</span></td>
+            </tr>
+            <tr data-jump="5" class="hover:bg-[var(--content)]/60 cursor-pointer transition">
+              <td class="py-2.5 px-4 font-medium text-[var(--foreground)] whitespace-nowrap">Bijective <span class="text-xs text-[var(--muted-foreground)] font-normal">(Bijection)</span></td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Chaque élément de <span class="math-formula">F</span> reçoit <strong>exactement 1 carton</strong></td>
+              <td class="py-2.5 px-4 math-formula whitespace-nowrap">∀ y ∈ F, ∃! x ∈ E, f(x) = y</td>
+              <td class="py-2.5 px-4 text-[var(--muted-foreground)]">Injective + Surjective ⇔ <span class="math-formula">∃ f⁻¹</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+(() => {
+  // =========================================================
+  // 1. STEP DEFINITIONS (SURFACES + CARDBOARD BOXES & PORTAL)
+  // =========================================================
+  const STEPS = [
+    {
+      id: 'multivoque',
+      mode: 'surface',
+      act: 'ACTE 1 · SURFACES E → F',
+      title: 'Relation multivoque (correspondance)',
+      tag: 'Pas une fonction !',
+      tone: 'error',
+      duration: 6.0,
+      hint: 'Survolez un point sur E ou F',
+      desc: "On part d'1 point x₀ sur la surface E renvoyé simultanément vers plusieurs images (y₁, y₂, y₃) sur F. Un même antécédent ayant plusieurs images, ce n'est pas une fonction mais une relation binaire (application multivoque / correspondance).",
+      formula: '∃ x₀ ∈ E,  card({ y ∈ F | x₀ R y }) ≥ 2',
+      cardNote: "En L1, une fonction interdit qu'un élément x ∈ E possède 2 images ou plus."
+    },
+    {
+      id: 'fonction_app',
+      mode: 'surface',
+      act: 'ACTE 1 · SURFACES E → F',
+      title: 'Fonction (≤ 1 image) vs Application (= 1 image)',
+      tag: 'Unicité de l\'image',
+      tone: 'primary',
+      duration: 6.2,
+      hint: 'Survolez un point sur E ou F',
+      desc: "Une fonction associe à chaque x ∈ E au plus une image (x₄ reste sans image, hors de D_f). Si tout x ∈ E a exactement une image (D_f = E), on parle d'application : c'est le cadre pour définir injection, surjection et bijection.",
+      formula: 'Fonction : card(f(x)) ≤ 1   |   Application : ∀ x ∈ E, ∃! y ∈ F, y = f(x)',
+      cardNote: "Dans les scènes suivantes, chaque carton antécédent x ∈ E passe par la porte f pour donner une unique image f(x) ∈ F."
+    },
+    {
+      id: 'portal_2x',
+      mode: 'portal_x2',
+      act: 'ACTE 2 · LA PORTE f(x) = 2x',
+      title: 'La porte transformatrice : f(x) = 2x',
+      tag: '1 carton → porte ×2 → 2 cartons',
+      tone: 'success',
+      duration: 8.2,
+      hint: 'Changez le nombre de cartons ou la porte en bas à droite',
+      desc: "Une boîte en carton glisse sur le sol (entrée x = 1), traverse la porte lumineuse « ×2 » (f(x) = 2x), et il en ressort exactement 2 cartons (f(1) = 2).",
+      formula: 'f : x ↦ 2x    |    f(1) = 2',
+      cardNote: "Subtilité L1 : f(x) = 2x est bijective de ℝ → ℝ, mais seulement injective (non surjective) de ℕ → ℕ."
+    },
+    {
+      id: 'box_injective',
+      mode: 'portal_map',
+      act: 'ACTE 2 · CARTONS & PORTE f',
+      title: 'Fonction injective (Injection)',
+      tag: 'Au plus 1 antécédent par élément de F',
+      tone: 'primary',
+      duration: 9.2,
+      hint: 'Observez les compteurs sur chaque emplacement de F (0 ou 1 carton)',
+      desc: "Une fonction est injective si chaque élément de l'ensemble d'arrivée F a au plus un antécédent. Les 3 cartons antécédents (x₁, x₂, x₃) passent par la porte f et occupent 3 emplacements distincts (y₁, y₂, y₃) ; y₄ reste vide (0 antécédent ≤ 1). Aucun emplacement ne reçoit 2 cartons.",
+      formula: '∀ y ∈ F,  card(f⁻¹({y})) ≤ 1    ⇔    f(x₁) = f(x₂) ⇒ x₁ = x₂',
+      cardNote: "Injective : ✓ (chaque y ∈ F a 0 ou 1 carton)  ·  Surjective : ✕ (y₄ n'a aucun antécédent)  ·  Bijective : ✕."
+    },
+    {
+      id: 'box_surjective',
+      mode: 'portal_map',
+      act: 'ACTE 2 · CARTONS & PORTE f',
+      title: 'Fonction surjective (Surjection)',
+      tag: 'Au moins 1 antécédent par élément de F',
+      tone: 'warning',
+      duration: 10.2,
+      hint: 'Observez y₂ : 2 cartons s\'y empilent, et aucun emplacement de F n\'est vide',
+      desc: "Une fonction est surjective si chaque élément de l'ensemble d'arrivée F a au moins un antécédent. Les 4 cartons (x₁, x₂, x₃, x₄) traversent la porte f et remplissent TOUS les emplacements de F (y₁, y₂, y₃). L'emplacement y₂ reçoit 2 cartons empilés (x₂ et x₃) : c'est autorisé car 2 ≥ 1 !",
+      formula: '∀ y ∈ F,  card(f⁻¹({y})) ≥ 1    ⇔    ∀ y ∈ F, ∃ x ∈ E, f(x) = y',
+      cardNote: "Injective : ✕ (y₂ possède 2 antécédents)  ·  Surjective : ✓ (tous les y ∈ F ont ≥ 1 carton)  ·  Bijective : ✕."
+    },
+    {
+      id: 'box_bijective',
+      mode: 'portal_map',
+      act: 'ACTE 2 · CARTONS & PORTE f',
+      title: 'Fonction bijective (Bijection)',
+      tag: 'Injective ET Surjective (= 1 antécédent)',
+      tone: 'success',
+      duration: 10.8,
+      hint: 'En fin de scène, la porte s\'inverse en f⁻¹ pour renvoyer chaque carton',
+      desc: "Une fonction est bijective si elle est à la fois injective et surjective : chaque élément de l'ensemble d'arrivée F a exactement un (unique) antécédent. Les 3 cartons (x₁, x₂, x₃) traversent la porte f vers (y₁, y₂, y₃) : ni vide, ni empilement — la porte est donc inversible (réciproque f⁻¹) !",
+      formula: '∀ y ∈ F,  ∃! x ∈ E,  f(x) = y    ⇔    card(f⁻¹({y})) = 1',
+      cardNote: "Injective (≤ 1) : ✓  +  Surjective (≥ 1) : ✓  ⇒  Bijective (= 1) : ✓  et il existe une unique réciproque f⁻¹ : F → E."
+    }
+  ];
+
+  // Surface graph configs for Act 1
+  const SURFACE_CONFIGS = {
+    multivoque: {
+      E: [{ u: 0.48, v: 0.50, label: 'x₀', highlight: 'error' }],
+      F: [
+        { u: 0.45, v: 0.18, label: 'y₁' },
+        { u: 0.58, v: 0.52, label: 'y₂' },
+        { u: 0.42, v: 0.84, label: 'y₃' }
+      ],
+      edges: [
+        { from: 0, to: 0, color: 'error' },
+        { from: 0, to: 1, color: 'error' },
+        { from: 0, to: 2, color: 'error' }
+      ],
+      calloutE: { idx: 0, text: '3 images ! (non-fonction)', tone: 'error' }
+    },
+    fonction_app: {
+      E: [
+        { u: 0.42, v: 0.16, label: 'x₁' },
+        { u: 0.56, v: 0.42, label: 'x₂' },
+        { u: 0.42, v: 0.66, label: 'x₃' },
+        { u: 0.56, v: 0.88, label: 'x₄', unmapped: true }
+      ],
+      F: [
+        { u: 0.46, v: 0.22, label: 'y₁' },
+        { u: 0.56, v: 0.52, label: 'y₂' },
+        { u: 0.46, v: 0.82, label: 'y₃' }
+      ],
+      edges: [
+        { from: 0, to: 0, color: 'primary' },
+        { from: 1, to: 1, color: 'primary' },
+        { from: 2, to: 2, color: 'primary' }
+      ],
+      calloutE: { idx: 3, text: '0 image (∉ D_f)', tone: 'muted' }
+    }
+  };
+
+  // Portal-mapping configs for Act 2 (Injective, Surjective, Bijective with cardboard boxes)
+  const BOX_COLORS = [
+    { tag: '#2563eb', tagLight: '#dbeafe', name: 'x₁' }, // blue
+    { tag: '#7c3aed', tagLight: '#ede9fe', name: 'x₂' }, // violet
+    { tag: '#059669', tagLight: '#d1fae5', name: 'x₃' }, // emerald
+    { tag: '#d97706', tagLight: '#fef3c7', name: 'x₄' }  // amber
+  ];
+
+  const PORTAL_MAP_CONFIGS = {
+    box_injective: {
+      signBig: 'f',
+      signSub: 'Injective (≤ 1)',
+      inputs: ['x₁', 'x₂', 'x₃'],
+      outputs: ['y₁', 'y₂', 'y₃', 'y₄'],
+      // mapping[i] = destination index in outputs
+      mapping: [0, 1, 2],
+      isInjective: true,
+      isSurjective: false,
+      isBijective: false,
+      failReasonInj: '',
+      failReasonSurj: 'y₄ vide (0)',
+      showInverse: false
+    },
+    box_surjective: {
+      signBig: 'f',
+      signSub: 'Surjective (≥ 1)',
+      inputs: ['x₁', 'x₂', 'x₃', 'x₄'],
+      outputs: ['y₁', 'y₂', 'y₃'],
+      mapping: [0, 1, 1, 2], // x₂ and x₃ BOTH land on y₂!
+      isInjective: false,
+      isSurjective: true,
+      isBijective: false,
+      failReasonInj: 'y₂ a 2 cartons',
+      failReasonSurj: '',
+      showInverse: false
+    },
+    box_bijective: {
+      signBig: 'f',
+      signSub: 'Bijective (= 1)',
+      inputs: ['x₁', 'x₂', 'x₃'],
+      outputs: ['y₁', 'y₂', 'y₃'],
+      mapping: [0, 1, 2],
+      isInjective: true,
+      isSurjective: true,
+      isBijective: true,
+      failReasonInj: '',
+      failReasonSurj: '',
+      showInverse: true
+    }
+  };
+
+  // =========================================================
+  // 2. STATE & DOM REFERENCES
+  // =========================================================
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stage-wrap');
+
+  const elPlayBtn = document.getElementById('btn-play');
+  const elPlayIcon = document.getElementById('play-icon');
+  const elPlayLabel = document.getElementById('play-label');
+  const elPrevBtn = document.getElementById('btn-prev');
+  const elNextBtn = document.getElementById('btn-next');
+  const elReplayBtn = document.getElementById('btn-replay');
+  const elSpeedBtn = document.getElementById('btn-speed');
+  const elChkAuto = document.getElementById('chk-auto');
+  const elTimelineTrack = document.getElementById('timeline-track');
+  const elTimelineFill = document.getElementById('timeline-fill');
+  const elTimeStep = document.getElementById('time-step');
+
+  const elActBadge = document.getElementById('act-badge');
+  const elHintBadge = document.getElementById('hint-badge');
+  const elPortalControls = document.getElementById('portal-controls');
+  const elInfoTitle = document.getElementById('info-title');
+  const elInfoTag = document.getElementById('info-tag');
+  const elInfoDesc = document.getElementById('info-desc');
+  const elInfoFormula = document.getElementById('info-formula');
+  const elInfoCard = document.getElementById('info-card');
+
+  const chapterBtns = Array.from(document.querySelectorAll('.chapter-pill'));
+  const summaryRows = Array.from(document.querySelectorAll('#summary-body tr'));
+  const boxBtns = Array.from(document.querySelectorAll('.box-btn'));
+  const fnBtns = Array.from(document.querySelectorAll('.fn-btn'));
+  const btnReplayPortal = document.getElementById('btn-replay-portal');
+
+  const SPEEDS = [0.75, 1, 1.5];
+  let speedIdx = 1;
+
+  const state = {
+    stepIndex: 3, // Starts directly on "4. Injective (Cartons)" so the new metaphor plays immediately!
+    stepTime: 0,
+    playing: true,
+    autoAdvance: true,
+    hoverNode: null,
+    portalInput: 1,
+    portalFn: '2x',
+    width: 800,
+    height: 445,
+    dpr: 1,
+    renderedNodes: { E: [], F: [] },
+    lastTs: 0
+  };
+
+  // =========================================================
+  // 3. LIVE THEME PALETTE
+  // =========================================================
+  let theme = {};
+  function refreshTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    const get = (v, fb) => {
+      const val = cs.getPropertyValue(v).trim();
+      return val || fb;
+    };
+    const isLight = document.documentElement.classList.contains('light');
+    let lightMode = isLight;
+    const bgRaw = get('--background', '');
+    if (!isLight && bgRaw) {
+      const m = bgRaw.match(/\d+/g);
+      if (m && m.length >= 3) {
+        const lum = 0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2];
+        lightMode = lum > 140;
+      }
+    }
+
+    theme = {
+      light: lightMode,
+      bg: get('--background', lightMode ? '#f8fafc' : '#0f172a'),
+      card: get('--card', lightMode ? '#ffffff' : '#1e293b'),
+      border: get('--border', lightMode ? '#cbd5e1' : '#334155'),
+      fg: get('--foreground', lightMode ? '#0f172a' : '#f1f5f9'),
+      muted: get('--muted-foreground', lightMode ? '#475569' : '#94a3b8'),
+      primary: get('--primary', lightMode ? '#2563eb' : '#60a5fa'),
+      success: get('--success', lightMode ? '#059669' : '#34d399'),
+      warning: get('--warning', lightMode ? '#d97706' : '#fbbf24'),
+      error: get('--error', lightMode ? '#dc2626' : '#f87171'),
+      accent: get('--accent', lightMode ? '#7c3aed' : '#a78bfa'),
+      surfaceFillE: lightMode ? 'rgba(37, 99, 235, 0.08)' : 'rgba(96, 165, 250, 0.10)',
+      surfaceStrokeE: lightMode ? 'rgba(37, 99, 235, 0.45)' : 'rgba(96, 165, 250, 0.55)',
+      surfaceFillF: lightMode ? 'rgba(124, 58, 237, 0.08)' : 'rgba(167, 139, 250, 0.10)',
+      surfaceStrokeF: lightMode ? 'rgba(124, 58, 237, 0.45)' : 'rgba(167, 139, 250, 0.55)',
+      gridLine: lightMode ? 'rgba(15, 23, 42, 0.07)' : 'rgba(241, 245, 249, 0.08)',
+      floorTop: lightMode ? '#f1f5f9' : '#111827',
+      floorBot: lightMode ? '#e2e8f0' : '#0b1120',
+      floorGrid: lightMode ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.11)',
+      skyTop: lightMode ? '#f8fafc' : '#0d1526',
+      skyBot: lightMode ? '#eef2ff' : '#131d33',
+      padFillE: lightMode ? 'rgba(37, 99, 235, 0.08)' : 'rgba(96, 165, 250, 0.12)',
+      padStrokeE: lightMode ? 'rgba(37, 99, 235, 0.40)' : 'rgba(96, 165, 250, 0.45)',
+      padFillF: lightMode ? 'rgba(124, 58, 237, 0.08)' : 'rgba(167, 139, 250, 0.12)',
+      padStrokeF: lightMode ? 'rgba(124, 58, 237, 0.42)' : 'rgba(167, 139, 250, 0.48)',
+      boxTop: lightMode ? '#e5b884' : '#dfa96e',
+      boxFront: lightMode ? '#cc9459' : '#c2884b',
+      boxSide: lightMode ? '#a8733d' : '#96612d',
+      boxStroke: lightMode ? '#6f471f' : '#583514',
+      boxTape: lightMode ? '#f3ddc0' : '#ebd0ab',
+      boxTapeShade: lightMode ? '#d9ba91' : '#cba679',
+      shadow: lightMode ? 'rgba(15, 23, 42, 0.18)' : 'rgba(0, 0, 0, 0.48)'
+    };
+  }
+
+  function toneColor(tone) {
+    if (tone === 'error') return theme.error;
+    if (tone === 'warning') return theme.warning;
+    if (tone === 'success') return theme.success;
+    if (tone === 'info') return theme.accent;
+    if (tone === 'muted') return theme.muted;
+    return theme.primary;
+  }
+
+  // =========================================================
+  // 4. UI UPDATES & CONTROLS
+  // =========================================================
+  function computePortalOutput(x, fn) {
+    if (fn === '2x') return 2 * x;
+    if (fn === '3x') return 3 * x;
+    if (fn === 'x+1') return x + 1;
+    return 2 * x;
+  }
+
+  function portalSignText(fn) {
+    if (fn === '2x') return { big: '×2', sub: 'f(x) = 2x', expr: 'f : x ↦ 2x' };
+    if (fn === '3x') return { big: '×3', sub: 'f(x) = 3x', expr: 'f : x ↦ 3x' };
+    return { big: '+1', sub: 'f(x) = x + 1', expr: 'f : x ↦ x + 1' };
+  }
+
+  function updateUIForStep() {
+    const step = STEPS[state.stepIndex];
+    elTimeStep.textContent = `${state.stepIndex + 1} / ${STEPS.length}`;
+    elActBadge.textContent = step.act;
+    elHintBadge.textContent = step.hint;
+
+    const c = toneColor(step.tone);
+    elActBadge.style.borderColor = c;
+    elActBadge.style.color = c;
+    elActBadge.style.backgroundColor = theme.light ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.80)';
+    elInfoTag.style.borderColor = c;
+    elInfoTag.style.color = c;
+
+    if (step.mode === 'portal_x2') {
+      const x = state.portalInput;
+      const y = computePortalOutput(x, state.portalFn);
+      const sign = portalSignText(state.portalFn);
+      elInfoTitle.textContent = `La porte transformatrice : ${sign.sub}`;
+      elInfoTag.textContent = `${x} carton${x > 1 ? 's' : ''} → porte ${sign.big} → ${y} cartons`;
+      elInfoDesc.textContent = `${x === 1 ? 'Une boîte en carton glisse' : x + ' boîtes en carton glissent'} sur le sol (x = ${x}), traverse${x > 1 ? 'nt' : ''} la porte « ${sign.big} » (${sign.sub}), et il en ressort exactement ${y} carton${y > 1 ? 's' : ''} (f(${x}) = ${y}).`;
+      elInfoFormula.textContent = `${sign.expr}    |    f(${x}) = ${y}`;
+      if (state.portalFn === '2x') {
+        elInfoCard.textContent = "Subtilité L1 : f(x) = 2x est bijective de ℝ → ℝ (réciproque y ↦ y/2), mais seulement injective (non surjective) de ℕ → ℕ car les entiers impairs n'ont aucun antécédent !";
+      } else if (state.portalFn === '3x') {
+        elInfoCard.textContent = "Subtilité L1 : f(x) = 3x est bijective de ℝ → ℝ, mais non surjective de ℤ → ℤ.";
+      } else {
+        elInfoCard.textContent = "Subtilité L1 : f(x) = x + 1 est bijective de ℤ → ℤ, mais non surjective de ℕ → ℕ car 0 n'a aucun antécédent dans ℕ !";
+      }
+      elPortalControls.classList.remove('hidden');
+      elPortalControls.classList.add('flex');
+    } else {
+      elInfoTitle.textContent = step.title;
+      elInfoTag.textContent = step.tag;
+      elInfoDesc.textContent = step.desc;
+      elInfoFormula.textContent = step.formula;
+      elInfoCard.textContent = step.cardNote;
+      elPortalControls.classList.add('hidden');
+      elPortalControls.classList.remove('flex');
+    }
+
+    chapterBtns.forEach((btn, i) => {
+      const active = i === state.stepIndex;
+      btn.style.backgroundColor = active ? 'var(--primary)' : 'var(--card)';
+      btn.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    });
+
+    summaryRows.forEach((row) => {
+      const idx = Number(row.dataset.jump);
+      row.style.backgroundColor = idx === state.stepIndex
+        ? (theme.light ? 'rgba(37,99,235,0.08)' : 'rgba(96,165,250,0.12)')
+        : '';
+    });
+
+    boxBtns.forEach((b) => {
+      const active = Number(b.dataset.boxes) === state.portalInput;
+      b.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+      b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+      b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    });
+    fnBtns.forEach((b) => {
+      const active = b.dataset.fn === state.portalFn;
+      b.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+      b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+      b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    });
+  }
+
+  function goToStep(idx, resetTime = true) {
+    state.stepIndex = (idx + STEPS.length) % STEPS.length;
+    if (resetTime) state.stepTime = 0;
+    state.hoverNode = null;
+    updateUIForStep();
+    const activePill = chapterBtns[state.stepIndex];
+    if (activePill && activePill.scrollIntoView) {
+      activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }
+
+  function updatePlayButton() {
+    elPlayIcon.textContent = state.playing ? '❚❚' : '▶';
+    elPlayLabel.textContent = state.playing ? 'Pause' : 'Lecture';
+  }
+
+  elPlayBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    updatePlayButton();
+  });
+  elPrevBtn.addEventListener('click', () => goToStep(state.stepIndex - 1));
+  elNextBtn.addEventListener('click', () => goToStep(state.stepIndex + 1));
+  elReplayBtn.addEventListener('click', () => {
+    state.stepTime = 0;
+    state.playing = true;
+    updatePlayButton();
+  });
+  elSpeedBtn.addEventListener('click', () => {
+    speedIdx = (speedIdx + 1) % SPEEDS.length;
+    elSpeedBtn.textContent = `${SPEEDS[speedIdx]}×`;
+  });
+  elChkAuto.addEventListener('change', (e) => {
+    state.autoAdvance = e.target.checked;
+  });
+
+  chapterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => goToStep(Number(btn.dataset.step)));
+  });
+
+  summaryRows.forEach((row) => {
+    row.addEventListener('click', () => {
+      goToStep(Number(row.dataset.jump));
+      stageWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+
+  boxBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.portalInput = Number(btn.dataset.boxes);
+      state.stepTime = 0;
+      state.playing = true;
+      updatePlayButton();
+      updateUIForStep();
+    });
+  });
+
+  fnBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.portalFn = btn.dataset.fn;
+      state.stepTime = 0;
+      state.playing = true;
+      updatePlayButton();
+      updateUIForStep();
+    });
+  });
+
+  btnReplayPortal.addEventListener('click', () => {
+    state.stepTime = 0;
+    state.playing = true;
+    updatePlayButton();
+  });
+
+  elTimelineTrack.addEventListener('click', (e) => {
+    const rect = elTimelineTrack.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    state.stepTime = frac * STEPS[state.stepIndex].duration;
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (STEPS[state.stepIndex].mode !== 'surface') {
+      state.hoverNode = null;
+      canvas.style.cursor = 'default';
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    let found = null;
+    for (const side of ['E', 'F']) {
+      for (const n of state.renderedNodes[side]) {
+        if (Math.hypot(mx - n.x, my - n.y) < 22) {
+          found = { side, idx: n.idx };
+          break;
+        }
+      }
+      if (found) break;
+    }
+    state.hoverNode = found;
+    canvas.style.cursor = found ? 'pointer' : 'default';
+  });
+  canvas.addEventListener('mouseleave', () => { state.hoverNode = null; });
+
+  // =========================================================
+  // 5. MATH & DRAWING PRIMITIVES
+  // =========================================================
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOutCubic = (t) => {
+    t = clamp01(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const easeOutBack = (t) => {
+    t = clamp01(t);
+    const c1 = 1.4;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  function quadPoint(p0, p1, p2, t) {
+    const mt = 1 - t;
+    return {
+      x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+      y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y
+    };
+  }
+  function quadTangent(p0, p1, p2, t) {
+    return {
+      x: 2 * (1 - t) * (p1.x - p0.x) + 2 * t * (p2.x - p1.x),
+      y: 2 * (1 - t) * (p1.y - p0.y) + 2 * t * (p2.y - p1.y)
+    };
+  }
+
+  function drawRoundedRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function drawCalloutPill(x, y, text, tone, align = 'center', fontSize = 12) {
+    ctx.save();
+    ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    const padX = 9;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + padX * 2;
+    const bh = fontSize + 10;
+    let bx = x - bw / 2;
+    if (align === 'left') bx = x;
+    if (align === 'right') bx = x - bw;
+    bx = Math.max(8, Math.min(state.width - bw - 8, bx));
+    const by = Math.max(8, Math.min(state.height - bh - 8, y - bh / 2));
+
+    drawRoundedRect(bx, by, bw, bh, 6);
+    ctx.fillStyle = theme.card;
+    ctx.fill();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = toneColor(tone);
+    ctx.stroke();
+
+    ctx.fillStyle = toneColor(tone);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+    ctx.restore();
+  }
+
+  // Draws a 2.5D cardboard box with optional colored identity ribbon (to track antecedents -> images!)
+  function drawCardboardBox(cx, baseY, size, opts = {}) {
+    const {
+      tilt = 0,
+      scaleX = 1,
+      scaleY = 1,
+      label = '',
+      alpha = 1,
+      glow = 0,
+      ribbonColor = null,
+      drawShadow = true
+    } = opts;
+
+    const w = size * 1.04;
+    const h = size * 0.84;
+    const dx = size * 0.34;
+    const dy = -size * 0.23;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (drawShadow) {
+      ctx.save();
+      ctx.translate(cx + dx * 0.32, baseY + 2);
+      ctx.scale(scaleX, 1);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w * 0.66, h * 0.17, 0, 0, Math.PI * 2);
+      ctx.fillStyle = theme.shadow;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.translate(cx, baseY);
+    ctx.rotate(tilt);
+    ctx.scale(scaleX, scaleY);
+
+    const x0 = -w / 2;
+    const y0 = -h;
+
+    if (glow > 0.02) {
+      ctx.shadowColor = ribbonColor || theme.primary;
+      ctx.shadowBlur = 16 * glow;
+    }
+
+    // 1. Front face
+    ctx.beginPath();
+    ctx.rect(x0, y0, w, h);
+    ctx.fillStyle = theme.boxFront;
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = theme.boxStroke;
+    ctx.stroke();
+
+    // 2. Right side face
+    ctx.beginPath();
+    ctx.moveTo(x0 + w, y0);
+    ctx.lineTo(x0 + w + dx, y0 + dy);
+    ctx.lineTo(x0 + w + dx, y0 + h + dy);
+    ctx.lineTo(x0 + w, y0 + h);
+    ctx.closePath();
+    ctx.fillStyle = theme.boxSide;
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. Top face
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + dx, y0 + dy);
+    ctx.lineTo(x0 + w + dx, y0 + dy);
+    ctx.lineTo(x0 + w, y0);
+    ctx.closePath();
+    ctx.fillStyle = theme.boxTop;
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    // 4. Packing tape (or colored identity tape!) across top & down right side
+    const t1 = 0.37;
+    const t2 = 0.63;
+    ctx.beginPath();
+    ctx.moveTo(x0 + dx * t1, y0 + dy * t1);
+    ctx.lineTo(x0 + w + dx * t1, y0 + dy * t1);
+    ctx.lineTo(x0 + w + dx * t2, y0 + dy * t2);
+    ctx.lineTo(x0 + dx * t2, y0 + dy * t2);
+    ctx.closePath();
+    ctx.fillStyle = ribbonColor || theme.boxTape;
+    ctx.globalAlpha = ribbonColor ? alpha * 0.85 : alpha;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(x0 + w + dx * t1, y0 + dy * t1);
+    ctx.lineTo(x0 + w + dx * t2, y0 + dy * t2);
+    ctx.lineTo(x0 + w + dx * t2, y0 + dy * t2 + h * 0.30);
+    ctx.lineTo(x0 + w + dx * t1, y0 + dy * t1 + h * 0.30);
+    ctx.closePath();
+    ctx.fillStyle = ribbonColor || theme.boxTapeShade;
+    ctx.globalAlpha = ribbonColor ? alpha * 0.65 : alpha;
+    ctx.fill();
+    ctx.globalAlpha = alpha;
+
+    // Flap seam
+    ctx.beginPath();
+    ctx.moveTo(x0 + dx * 0.5, y0 + dy * 0.5);
+    ctx.lineTo(x0 + w + dx * 0.5, y0 + dy * 0.5);
+    ctx.strokeStyle = 'rgba(88, 53, 20, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Front label badge
+    if (label) {
+      const bw = Math.max(w * 0.72, 28);
+      const bh = h * 0.48;
+      drawRoundedRect(-bw / 2, y0 + (h - bh) / 2, bw, bh, 4);
+      ctx.fillStyle = 'rgba(255, 252, 245, 0.92)';
+      ctx.fill();
+      if (ribbonColor) {
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = ribbonColor;
+        ctx.stroke();
+      }
+      ctx.font = `700 ${Math.max(11, Math.round(size * 0.25))}px "Cambria Math", system-ui, sans-serif`;
+      ctx.fillStyle = ribbonColor || '#3b2109';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, y0 + h / 2 + 0.5);
+    }
+
+    ctx.restore();
+  }
+
+  // Draws the shared 2.5D warehouse floor + horizon
+  function drawFloorBackground(horizonY) {
+    const W = state.width;
+    const H = state.height;
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, theme.skyTop);
+    skyGrad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, horizonY);
+
+    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+    floorGrad.addColorStop(0, theme.floorTop);
+    floorGrad.addColorStop(1, theme.floorBot);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    ctx.save();
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(W, horizonY);
+    ctx.stroke();
+
+    const vpX = W * 0.5;
+    ctx.strokeStyle = theme.floorGrid;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 6; i++) {
+      const fy = horizonY + Math.pow(i / 6, 1.5) * (H - horizonY);
+      ctx.beginPath();
+      ctx.moveTo(0, fy);
+      ctx.lineTo(W, fy);
+      ctx.stroke();
+    }
+    for (let i = -8; i <= 8; i++) {
+      const bx = vpX + i * (W * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(vpX + i * 24, horizonY);
+      ctx.lineTo(bx, H);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draws a 2.5D perspective floor pad (for antecedent x_i or arrival element y_j)
+  function drawFloorPad(cx, cy, rx, ry, opts = {}) {
+    const {
+      fill = theme.padFillE,
+      stroke = theme.padStrokeE,
+      dashed = false,
+      label = '',
+      labelPos = 'bottom',
+      highlightTone = null
+    } = opts;
+
+    ctx.save();
+    // Slanted parallelogram pad on floor
+    const skew = rx * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx + skew, cy - ry);
+    ctx.lineTo(cx + rx + skew, cy - ry);
+    ctx.lineTo(cx + rx - skew, cy + ry);
+    ctx.lineTo(cx - rx - skew, cy + ry);
+    ctx.closePath();
+
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = highlightTone ? 2 : 1.4;
+    ctx.strokeStyle = highlightTone ? toneColor(highlightTone) : stroke;
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (label) {
+      ctx.font = '700 12px "Cambria Math", system-ui, sans-serif';
+      ctx.fillStyle = highlightTone ? toneColor(highlightTone) : theme.fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const ly = labelPos === 'bottom' ? cy + ry + 11 : cy - ry - 11;
+      ctx.fillText(label, cx - skew * 0.3, ly);
+    }
+    ctx.restore();
+  }
+
+  // Shared 2.5D Portal geometry helper & painters (Back, Curtain, Front+Sign)
+  function drawPortalBack(geom) {
+    const { backX, backBaseY, backTopY, portalH, pillarW, portalMidX, floorCenterY } = geom;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(portalMidX, floorCenterY, 46, 13, -0.25, 0, Math.PI * 2);
+    ctx.fillStyle = theme.shadow;
+    ctx.fill();
+
+    ctx.fillStyle = theme.light ? '#334155' : '#475569';
+    ctx.strokeStyle = theme.light ? '#1e293b' : '#94a3b8';
+    ctx.lineWidth = 1.4;
+    drawRoundedRect(backX - pillarW / 2, backTopY, pillarW, portalH, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPortalCurtain(geom, t, pulseEase, accentTone = 'primary') {
+    const { frontX, frontTopY, frontBaseY, backX, backTopY, backBaseY, portalH, depthY } = geom;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(frontX, frontTopY + 10);
+    ctx.lineTo(backX, backTopY + 10);
+    ctx.lineTo(backX, backBaseY);
+    ctx.lineTo(frontX, frontBaseY);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(frontX, frontTopY, backX, frontBaseY);
+    const eAlpha = 0.22 + pulseEase * 0.42;
+    if (accentTone === 'info') {
+      grad.addColorStop(0, `rgba(124, 58, 237, ${eAlpha})`);
+      grad.addColorStop(1, `rgba(5, 150, 105, ${eAlpha})`);
+    } else {
+      grad.addColorStop(0, theme.light ? `rgba(37, 99, 235, ${eAlpha})` : `rgba(96, 165, 250, ${eAlpha})`);
+      grad.addColorStop(0.5, theme.light ? `rgba(124, 58, 237, ${eAlpha + 0.1})` : `rgba(167, 139, 250, ${eAlpha + 0.1})`);
+      grad.addColorStop(1, theme.light ? `rgba(5, 150, 105, ${eAlpha})` : `rgba(52, 211, 153, ${eAlpha})`);
+    }
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.clip();
+    for (let w = 0; w < 5; w++) {
+      const waveY = frontTopY + ((t * 52 + w * 40) % (portalH + 28)) - 14;
+      ctx.strokeStyle = `rgba(255,255,255,${0.25 + pulseEase * 0.45})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(frontX - 10, waveY);
+      ctx.lineTo(backX + 10, waveY + depthY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPortalFrontAndSign(geom, pulseEase, signBig, signSub, signTone = 'primary') {
+    const { frontX, frontTopY, backX, backTopY, portalH, pillarW } = geom;
+    const activeCol = pulseEase > 0.12 ? theme.success : toneColor(signTone);
+
+    ctx.save();
+    // Front pillar
+    ctx.fillStyle = theme.light ? '#1e293b' : '#334155';
+    ctx.strokeStyle = theme.light ? '#0f172a' : '#94a3b8';
+    ctx.lineWidth = 1.6;
+    drawRoundedRect(frontX - pillarW / 2, frontTopY, pillarW, portalH, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // LED strip
+    ctx.fillStyle = activeCol;
+    ctx.fillRect(frontX - 2, frontTopY + 14, 4, portalH - 28);
+
+    // Top lintel
+    ctx.beginPath();
+    ctx.moveTo(frontX - pillarW / 2 - 4, frontTopY + 12);
+    ctx.lineTo(frontX - pillarW / 2 - 4, frontTopY - 8);
+    ctx.lineTo(backX + pillarW / 2 + 4, backTopY - 8);
+    ctx.lineTo(backX + pillarW / 2 + 4, backTopY + 12);
+    ctx.closePath();
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+    ctx.strokeStyle = activeCol;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Signboard
+    const signW = 136;
+    const signH = 54;
+    const signCx = (frontX + backX) / 2;
+    const signCy = Math.max(40, (frontTopY + backTopY) / 2 - 34);
+
+    ctx.save();
+    ctx.translate(signCx, signCy);
+    const s = 1 + pulseEase * 0.08;
+    ctx.scale(s, s);
+    ctx.shadowColor = activeCol;
+    ctx.shadowBlur = 10 + pulseEase * 16;
+    drawRoundedRect(-signW / 2, -signH / 2, signW, signH, 10);
+    ctx.fillStyle = theme.card;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = activeCol;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 20px "Cambria Math", system-ui, sans-serif';
+    ctx.fillStyle = activeCol;
+    ctx.fillText(signBig, 0, -9);
+
+    ctx.font = '600 12px "Cambria Math", system-ui, sans-serif';
+    ctx.fillStyle = theme.fg;
+    ctx.fillText(signSub, 0, 13);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawPortalSparkles(cx, cy, pulse, pulseEase) {
+    if (pulseEase <= 0.01) return;
+    ctx.save();
+    const ringR = 14 + (1 - pulse) * 72;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, ringR * 0.42, ringR, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = theme.success;
+    ctx.globalAlpha = pulseEase * 0.72;
+    ctx.lineWidth = 2.8 * pulseEase;
+    ctx.stroke();
+
+    for (let s = 0; s < 8; s++) {
+      const ang = -Math.PI * 0.4 + (s / 7) * Math.PI * 0.8;
+      const dist = (1 - pulse) * (42 + (s % 3) * 24);
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 2.6 * pulseEase, 0, Math.PI * 2);
+      ctx.fillStyle = s % 2 === 0 ? theme.success : theme.primary;
+      ctx.globalAlpha = pulseEase;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // =========================================================
+  // 6. ACT 1 RENDERER — SURFACES E -> F (STEPS 0 & 1)
+  // =========================================================
+  function projectOnSurface(quad, u, v) {
+    const topX = lerp(quad[0].x, quad[1].x, u);
+    const topY = lerp(quad[0].y, quad[1].y, u);
+    const botX = lerp(quad[3].x, quad[2].x, u);
+    const botY = lerp(quad[3].y, quad[2].y, u);
+    return { x: lerp(topX, botX, v), y: lerp(topY, botY, v) };
+  }
+
+  function drawSurfacePlane(quad, fillStyle, strokeStyle, headerText, subText, side) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(quad[0].x, quad[0].y + 18);
+    ctx.lineTo(quad[1].x, quad[1].y + 18);
+    ctx.lineTo(quad[2].x, quad[2].y + 18);
+    ctx.lineTo(quad[3].x, quad[3].y + 18);
+    ctx.closePath();
+    ctx.fillStyle = theme.light ? 'rgba(15, 23, 42, 0.06)' : 'rgba(0, 0, 0, 0.28)';
+    ctx.filter = 'blur(8px)';
+    ctx.fill();
+    ctx.restore();
+
+    const thickness = 8;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(quad[3].x, quad[3].y);
+    ctx.lineTo(quad[2].x, quad[2].y);
+    ctx.lineTo(quad[2].x, quad[2].y + thickness);
+    ctx.lineTo(quad[3].x, quad[3].y + thickness);
+    ctx.closePath();
+    ctx.fillStyle = strokeStyle;
+    ctx.globalAlpha = 0.28;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(quad[0].x, quad[0].y);
+    ctx.lineTo(quad[1].x, quad[1].y);
+    ctx.lineTo(quad[2].x, quad[2].y);
+    ctx.lineTo(quad[3].x, quad[3].y);
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = strokeStyle;
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.gridLine;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const f = i / 5;
+      const a = projectOnSurface(quad, f, 0);
+      const b = projectOnSurface(quad, f, 1);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const c = projectOnSurface(quad, 0, f);
+      const d = projectOnSurface(quad, 1, f);
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    const topCenter = projectOnSurface(quad, 0.5, 0);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = theme.fg;
+    ctx.fillText(headerText, topCenter.x, topCenter.y - 24);
+    ctx.font = '12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = theme.muted;
+    ctx.fillText(subText, topCenter.x, topCenter.y - 8);
+    ctx.restore();
+  }
+
+  function drawPartialQuadBezier(p0, p1, p2, frac, color, width, dashed = false) {
+    if (frac <= 0.001) return;
+    const steps = 40;
+    const maxStep = Math.max(1, Math.floor(steps * frac));
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    for (let i = 1; i <= maxStep; i++) {
+      const pt = quadPoint(p0, p1, p2, (i / maxStep) * frac);
+      ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    if (dashed) ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.restore();
+
+    const tip = quadPoint(p0, p1, p2, frac);
+    const tan = quadTangent(p0, p1, p2, frac);
+    const ang = Math.atan2(tan.y, tan.x);
+    const headLen = 9;
+    ctx.save();
+    ctx.translate(tip.x, tip.y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-headLen, -headLen * 0.45);
+    ctx.lineTo(-headLen * 0.72, 0);
+    ctx.lineTo(-headLen, headLen * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderSurfaceScene(step, t) {
+    const W = state.width;
+    const H = state.height;
+    const cfg = SURFACE_CONFIGS[step.id];
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, theme.skyTop);
+    bgGrad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const compact = W < 560;
+    const marginX = compact ? 22 : Math.max(46, W * 0.08);
+    const planeW = compact ? W * 0.31 : Math.min(230, W * 0.25);
+    const skewX = compact ? 18 : 34;
+    const topY = 98;
+    const botY = H - 46;
+
+    const quadE = [
+      { x: marginX + skewX, y: topY },
+      { x: marginX + skewX + planeW, y: topY + 18 },
+      { x: marginX + planeW, y: botY },
+      { x: marginX, y: botY - 18 }
+    ];
+    const rightX = W - marginX - planeW;
+    const quadF = [
+      { x: rightX - skewX, y: topY + 18 },
+      { x: rightX - skewX + planeW, y: topY },
+      { x: rightX + planeW, y: botY - 18 },
+      { x: rightX, y: botY }
+    ];
+
+    const bob = Math.sin(t * 1.4) * 2.5;
+    quadE.forEach(p => p.y += bob);
+    quadF.forEach(p => p.y -= bob);
+
+    drawSurfacePlane(quadE, theme.surfaceFillE, theme.surfaceStrokeE, 'Surface E', 'Ensemble de départ', 'E');
+    drawSurfacePlane(quadF, theme.surfaceFillF, theme.surfaceStrokeF, 'Surface F', "Ensemble d'arrivée", 'F');
+
+    const nodesE = cfg.E.map((n, idx) => ({ ...n, idx, ...projectOnSurface(quadE, n.u, n.v) }));
+    const nodesF = cfg.F.map((n, idx) => ({ ...n, idx, ...projectOnSurface(quadF, n.u, n.v) }));
+    state.renderedNodes = { E: nodesE, F: nodesF };
+
+    const isEdgeHighlighted = (edge) => {
+      if (!state.hoverNode) return true;
+      return state.hoverNode.side === 'E' ? edge.from === state.hoverNode.idx : edge.to === state.hoverNode.idx;
+    };
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'italic 600 16px "Cambria Math", Georgia, serif';
+    ctx.fillStyle = toneColor(step.tone);
+    ctx.fillText(step.id === 'multivoque' ? 'R (relation multivoque)' : 'f : E → F', W / 2, topY - 12);
+    ctx.restore();
+
+    const edgeArrivals = new Array(nodesF.length).fill(0);
+    cfg.edges.forEach((edge, i) => {
+      const p0 = nodesE[edge.from];
+      const p2 = nodesF[edge.to];
+      const delay = 0.45 + i * 0.45;
+      const drawDur = 1.0;
+      const progress = easeOutCubic((t - delay) / drawDur);
+      if (progress >= 0.96) {
+        edgeArrivals[edge.to] = Math.max(edgeArrivals[edge.to], clamp01((t - (delay + drawDur * 0.9)) / 0.85));
+      }
+      const midX = (p0.x + p2.x) / 2;
+      const p1 = { x: midX, y: (p0.y + p2.y) / 2 - 36 - (i % 3) * 14 };
+      const col = toneColor(edge.color);
+      const hi = isEdgeHighlighted(edge);
+
+      ctx.save();
+      ctx.globalAlpha = hi ? 1 : 0.22;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = hi ? 10 : 0;
+      drawPartialQuadBezier(p0, p1, p2, progress, col, hi ? 2.6 : 1.8, false);
+      ctx.shadowBlur = 0;
+
+      if (progress >= 1 && hi) {
+        const pt = quadPoint(p0, p1, p2, (t * 0.55 + i * 0.31) % 1);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = col;
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    const drawNodeDisc = (pt, side, arrivedFrac) => {
+      const hovered = state.hoverNode && state.hoverNode.side === side && state.hoverNode.idx === pt.idx;
+      const r = hovered ? 9.5 : 7.5;
+      const col = pt.highlight === 'error' ? theme.error : (side === 'E' ? theme.primary : theme.accent);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y + 5, r * 1.15, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fillStyle = theme.shadow;
+      ctx.fill();
+
+      if (arrivedFrac > 0 && arrivedFrac < 1) {
+        const ripR = r + arrivedFrac * 24;
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, ripR, ripR * 0.52, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = toneColor(step.tone);
+        ctx.lineWidth = 2 * (1 - arrivedFrac);
+        ctx.globalAlpha = 1 - arrivedFrac;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+      if (pt.unmapped) {
+        ctx.fillStyle = theme.card;
+        ctx.fill();
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = theme.muted;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = theme.card;
+        ctx.stroke();
+      }
+
+      ctx.font = '600 12px "Cambria Math", Georgia, serif';
+      ctx.fillStyle = theme.fg;
+      ctx.textAlign = side === 'E' ? 'right' : 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pt.label, side === 'E' ? pt.x - 14 : pt.x + 14, pt.y);
+      ctx.restore();
+    };
+
+    nodesE.forEach((n) => drawNodeDisc(n, 'E', 0));
+    nodesF.forEach((n, idx) => drawNodeDisc(n, 'F', edgeArrivals[idx]));
+
+    const ca = easeOutCubic((t - 1.3) / 0.55);
+    if (ca > 0.01 && cfg.calloutE) {
+      ctx.save();
+      ctx.globalAlpha = ca;
+      const n = nodesE[cfg.calloutE.idx];
+      drawCalloutPill(n.x, n.y + 30, cfg.calloutE.text, cfg.calloutE.tone);
+      ctx.restore();
+    }
+  }
+
+  // =========================================================
+  // 7. ACT 2A RENDERER — PORTAL f(x) = 2x (STEP 2)
+  // =========================================================
+  function renderPortalX2Scene(step, t) {
+    const W = state.width;
+    const H = state.height;
+    const xCount = state.portalInput;
+    const yCount = computePortalOutput(xCount, state.portalFn);
+    const sign = portalSignText(state.portalFn);
+
+    const horizonY = H * 0.46;
+    const floorY = H * 0.74;
+    drawFloorBackground(horizonY);
+
+    // Subtle track guide strip
+    ctx.save();
+    const stripGrad = ctx.createLinearGradient(0, floorY - 22, 0, floorY + 26);
+    stripGrad.addColorStop(0, theme.light ? 'rgba(37,99,235,0.03)' : 'rgba(96,165,250,0.05)');
+    stripGrad.addColorStop(0.5, theme.light ? 'rgba(37,99,235,0.11)' : 'rgba(96,165,250,0.13)');
+    stripGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = stripGrad;
+    ctx.fillRect(0, floorY - 22, W, 48);
+    ctx.restore();
+
+    const portalX = W * 0.48;
+    const portalH = Math.min(185, H * 0.43);
+    const depthX = 36;
+    const depthY = -26;
+    const geom = {
+      frontX: portalX - 10,
+      frontBaseY: floorY + 14,
+      frontTopY: floorY + 14 - portalH,
+      backX: portalX + depthX,
+      backBaseY: floorY + depthY,
+      backTopY: floorY + depthY - portalH,
+      portalH,
+      pillarW: 16,
+      depthY,
+      portalMidX: (portalX - 10 + portalX + depthX) / 2,
+      floorCenterY: floorY - 6
+    };
+
+    const enterStart = 0.25;
+    const enterDur = 2.4;
+    const crossTime = enterStart + enterDur;
+    const exitStart = crossTime - 0.1;
+    const exitDur = 2.5;
+    const pulse = Math.max(0, 1 - Math.abs(t - crossTime) / 0.85);
+    const pulseEase = pulse * pulse;
+    const boxSize = W < 540 ? 40 : 50;
+
+    drawPortalBack(geom);
+
+    // Input boxes (clipped left of portalMidX)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, geom.portalMidX, H);
+    ctx.clip();
+    const startLeftX = -boxSize * 1.4;
+    const stopPortalX = geom.portalMidX + boxSize * 0.9;
+    for (let i = 0; i < xCount; i++) {
+      const stagger = i * 0.16;
+      const f = easeInOutCubic((t - enterStart - stagger) / (enterDur - stagger * 0.4));
+      if (f <= 0) continue;
+      const bx = lerp(startLeftX - i * (boxSize * 1.35), stopPortalX, f);
+      const vel = (f > 0.05 && f < 0.95) ? Math.sin(f * Math.PI) : 0;
+      if (vel > 0.15) {
+        ctx.save();
+        ctx.strokeStyle = theme.primary;
+        ctx.globalAlpha = 0.24 * vel;
+        ctx.lineWidth = 2;
+        for (let l = 0; l < 3; l++) {
+          const ly = floorY - 8 - l * 14;
+          ctx.beginPath();
+          ctx.moveTo(bx - boxSize * 0.65 - l * 6, ly);
+          ctx.lineTo(bx - boxSize * 0.65 - l * 6 - (18 + l * 10) * vel, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      drawCardboardBox(bx, floorY + 2, boxSize, {
+        tilt: vel * 0.045,
+        label: xCount === 1 ? 'x = 1' : `#${i + 1}`,
+        glow: f > 0.78 ? (f - 0.78) * 4 : 0
+      });
+    }
+    ctx.restore();
+
+    drawPortalCurtain(geom, t, pulseEase, 'primary');
+
+    // Output boxes (clipped right of portalMidX)
+    if (t >= exitStart) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(geom.portalMidX, 0, W - geom.portalMidX, H);
+      ctx.clip();
+
+      const availRight = W - (portalX + 74) - boxSize * 0.8;
+      const outBoxes = [];
+      for (let i = 0; i < yCount; i++) {
+        let targetX, targetY;
+        if (yCount <= 3) {
+          const frac = yCount === 1 ? 0.5 : i / (yCount - 1);
+          const span = Math.min(availRight, yCount * boxSize * 1.48);
+          targetX = portalX + 82 + (availRight - span) * 0.35 + frac * span;
+          targetY = floorY + (i % 2 === 0 ? -6 : 12);
+        } else {
+          const cols = Math.ceil(yCount / 2);
+          const row = Math.floor(i / cols);
+          const col = i % cols;
+          const colStep = Math.min(boxSize * 1.18, availRight / Math.max(1, cols - 0.4));
+          targetX = portalX + 76 + col * colStep + row * 12;
+          targetY = floorY + (row === 0 ? -16 : 18);
+        }
+        outBoxes.push({ i, targetX, targetY });
+      }
+      outBoxes.sort((a, b) => a.targetY - b.targetY);
+      const outBoxSize = boxSize * (yCount > 4 ? 0.78 : 1);
+
+      outBoxes.forEach(({ i, targetX, targetY }) => {
+        const rawF = clamp01((t - exitStart - i * 0.14) / (exitDur - 0.35));
+        if (rawF <= 0) return;
+        const moveF = easeOutCubic(rawF);
+        const pop = rawF < 0.25 ? lerp(0.75, 1.04, easeOutBack(rawF / 0.25)) : lerp(1.04, 1.0, clamp01((rawF - 0.25) / 0.25));
+        const bx = lerp(geom.portalMidX - outBoxSize * 0.65, targetX, moveF);
+        const by = lerp(floorY + 2, targetY, moveF);
+        const vel = (1 - moveF) * Math.sin(Math.min(1, rawF * 2.2) * Math.PI);
+        drawCardboardBox(bx, by, outBoxSize, {
+          tilt: vel * 0.055,
+          scaleX: pop,
+          scaleY: 2 - pop,
+          label: yCount <= 4 ? `${i + 1}/${yCount}` : `${i + 1}`,
+          glow: Math.max(0, 1 - rawF * 1.8)
+        });
+      });
+      ctx.restore();
+    }
+
+    drawPortalFrontAndSign(geom, pulseEase, sign.big, sign.sub, 'primary');
+    drawPortalSparkles(geom.portalMidX + 4, floorY - 26, pulse, pulseEase);
+
+    const la = easeOutCubic((t - 0.3) / 0.45);
+    if (la > 0.01) {
+      ctx.save(); ctx.globalAlpha = la;
+      drawCalloutPill(Math.max(92, portalX * 0.42), horizonY - 24, `Entrée : ${xCount} carton${xCount > 1 ? 's' : ''} (x = ${xCount})`, 'primary');
+      ctx.restore();
+    }
+    const ra = easeOutCubic((t - (exitStart + 0.6)) / 0.45);
+    if (ra > 0.01) {
+      ctx.save(); ctx.globalAlpha = ra;
+      drawCalloutPill(Math.min(W - 96, portalX + (W - portalX) * 0.54), horizonY - 24, `Sortie : ${yCount} carton${yCount > 1 ? 's' : ''} (f(${xCount}) = ${yCount})`, 'success');
+      ctx.restore();
+    }
+  }
+
+  // =========================================================
+  // 8. ACT 2B RENDERER — INJECTIVE / SURJECTIVE / BIJECTIVE
+  //    WITH CARDBOARD BOXES PASSING THROUGH THE DOOR f!
+  // =========================================================
+  function computePadPositions(count, xLeft, xRight, yTop, yBot) {
+    // Clean staggered 2-column isometric arrangement (back to front)
+    const pads = [];
+    if (count === 3) {
+      pads.push({ x: xLeft, y: yTop + 14 });
+      pads.push({ x: xRight, y: (yTop + yBot) / 2 });
+      pads.push({ x: xLeft + 6, y: yBot - 10 });
+    } else {
+      // 4 pads cleanly staggered
+      const dy = (yBot - yTop) / 3;
+      pads.push({ x: xLeft, y: yTop });
+      pads.push({ x: xRight, y: yTop + dy * 1.0 });
+      pads.push({ x: xLeft - 4, y: yTop + dy * 2.05 });
+      pads.push({ x: xRight - 4, y: yBot });
+    }
+    return pads;
+  }
+
+  function renderPortalMapScene(step, t) {
+    const W = state.width;
+    const H = state.height;
+    const cfg = PORTAL_MAP_CONFIGS[step.id];
+
+    const horizonY = H * 0.35; // generous floor area below
+    drawFloorBackground(horizonY);
+
+    const compact = W < 560;
+    const boxSize = compact ? 31 : 40;
+    const boxH = boxSize * 0.84;
+    const padRx = compact ? 25 : 32;
+    const padRy = compact ? 11 : 14;
+
+    // Floor zone column coordinates
+    const portalX = W * 0.49;
+    const portalH = Math.min(185, H * 0.42);
+    const floorMidY = horizonY + (H - horizonY) * 0.54;
+    const depthX = compact ? 26 : 36;
+    const depthY = compact ? -22 : -30;
+
+    const geom = {
+      frontX: portalX - 10,
+      frontBaseY: floorMidY + 26,
+      frontTopY: floorMidY + 26 - portalH,
+      backX: portalX + depthX,
+      backBaseY: floorMidY + 26 + depthY,
+      backTopY: floorMidY + 26 + depthY - portalH,
+      portalH,
+      pillarW: compact ? 13 : 16,
+      depthY,
+      portalMidX: (portalX - 10 + portalX + depthX) / 2,
+      floorCenterY: floorMidY + 12
+    };
+
+    const yPadTop = horizonY + 58;
+    const yPadBot = H - 46;
+    const leftPads = computePadPositions(
+      cfg.inputs.length,
+      Math.max(46, W * 0.11),
+      Math.max(96, W * 0.26),
+      yPadTop,
+      yPadBot
+    );
+    const rightPads = computePadPositions(
+      cfg.outputs.length,
+      Math.min(W - 96, W * 0.72),
+      Math.min(W - 50, W * 0.87),
+      yPadTop,
+      yPadBot
+    );
+
+    // Zone titles on the horizon
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = theme.primary;
+    ctx.fillText('Ensemble de départ E', W * 0.185, horizonY - 22);
+    ctx.font = '12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = theme.muted;
+    ctx.fillText('Antécédents (cartons)', W * 0.185, horizonY - 7);
+
+    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = theme.accent;
+    ctx.fillText("Ensemble d'arrivée F", W * 0.795, horizonY - 22);
+    ctx.font = '12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = theme.muted;
+    ctx.fillText('Images reçues (emplacements)', W * 0.795, horizonY - 7);
+    ctx.restore();
+
+    // Per-box animation timeline
+    // Each antecedent box i launches sequentially, glides into portal, emerges, and lands on rightPads[mapping[i]]
+    const perBoxStagger = cfg.inputs.length === 4 ? 1.35 : 1.55;
+    const startDelay = 0.55;
+    const travelDur = 2.05;
+    const crossFrac = 0.48; // fraction of travelDur when box crosses portalMidX
+
+    // Precompute stack index (0 for first box on a y_j, 1 for second box stacking on top of y_j)
+    const destSeenCounts = new Array(cfg.outputs.length).fill(0);
+    const boxInfos = cfg.inputs.map((name, i) => {
+      const destIdx = cfg.mapping[i];
+      const stackIdx = destSeenCounts[destIdx]++;
+      const tStart = startDelay + i * perBoxStagger;
+      const tCross = tStart + travelDur * crossFrac;
+      const tEnd = tStart + travelDur;
+      const rawU = (t - tStart) / travelDur;
+      const u = clamp01(rawU);
+      return {
+        i,
+        name,
+        destIdx,
+        destName: cfg.outputs[destIdx],
+        stackIdx,
+        color: BOX_COLORS[i % BOX_COLORS.length].tag,
+        tStart,
+        tCross,
+        tEnd,
+        started: t >= tStart,
+        crossed: t >= tCross,
+        landed: t >= tEnd,
+        u
+      };
+    });
+
+    const allLandedTime = boxInfos[boxInfos.length - 1].tEnd;
+    const allLanded = t >= allLandedTime;
+
+    // Live arrived count per output element y_j
+    const arrivedCount = new Array(cfg.outputs.length).fill(0);
+    boxInfos.forEach((b) => {
+      if (b.landed) arrivedCount[b.destIdx]++;
+    });
+
+    // Portal energy surge from whichever box is closest to crossing right now
+    let maxPulse = 0;
+    boxInfos.forEach((b) => {
+      const p = Math.max(0, 1 - Math.abs(t - b.tCross) / 0.42);
+      if (p > maxPulse) maxPulse = p;
+    });
+    const pulseEase = maxPulse * maxPulse;
+
+    // Bijective reverse-arrow phase after all boxes land
+    const inversePhase = cfg.showInverse && t > allLandedTime + 1.1;
+    const inverseT = inversePhase ? clamp01((t - (allLandedTime + 1.1)) / 2.2) : 0;
+
+    // ---- FLOOR RAILS (SUBTLE GUIDES FROM PADS TO PORTAL) ----
+    ctx.save();
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 5]);
+    boxInfos.forEach((b) => {
+      const sp = leftPads[b.i];
+      const dp = rightPads[b.destIdx];
+      // Left rail
+      ctx.strokeStyle = b.started ? b.color : theme.floorGrid;
+      ctx.globalAlpha = b.started ? 0.35 : 0.45;
+      ctx.beginPath();
+      ctx.moveTo(sp.x + padRx * 0.5, sp.y);
+      ctx.quadraticCurveTo((sp.x + geom.portalMidX) * 0.55, sp.y, geom.portalMidX - 6, geom.floorCenterY);
+      ctx.stroke();
+
+      // Right rail (lights up once box crosses)
+      ctx.strokeStyle = b.crossed ? b.color : theme.floorGrid;
+      ctx.globalAlpha = b.crossed ? 0.42 : 0.35;
+      ctx.beginPath();
+      ctx.moveTo(geom.portalMidX + 6, geom.floorCenterY);
+      ctx.quadraticCurveTo((dp.x + geom.portalMidX) * 0.48, dp.y, dp.x - padRx * 0.4, dp.y);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // ---- DRAW ALL FLOOR PADS (E on left, F on right) ----
+    leftPads.forEach((p, idx) => {
+      const b = boxInfos[idx];
+      drawFloorPad(p.x, p.y, padRx, padRy, {
+        fill: theme.padFillE,
+        stroke: b.color,
+        dashed: b.started,
+        label: b.name,
+        labelPos: 'bottom'
+      });
+    });
+
+    rightPads.forEach((p, j) => {
+      const cnt = arrivedCount[j];
+      let padTone = null;
+      if (allLanded) {
+        if (cnt === 0) padTone = cfg.isSurjective ? 'error' : 'muted';
+        else if (cnt === 1) padTone = 'success';
+        else padTone = cfg.isInjective ? 'error' : 'warning';
+      } else if (cnt > 0) {
+        padTone = cnt === 1 ? 'success' : 'warning';
+      }
+      drawFloorPad(p.x, p.y, padRx, padRy, {
+        fill: cnt > 0 ? (theme.light ? 'rgba(5,150,105,0.08)' : 'rgba(52,211,153,0.10)') : theme.padFillF,
+        stroke: theme.padStrokeF,
+        dashed: cnt === 0,
+        label: cfg.outputs[j],
+        labelPos: 'bottom',
+        highlightTone: padTone
+      });
+    });
+
+    // ---- LAYER A: PORTAL BACK PILLAR ----
+    drawPortalBack(geom);
+
+    // ---- LAYER B: LEFT-SIDE BOXES (WAITING OR ENTERING PORTAL, CLIPPED LEFT) ----
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, geom.portalMidX, H);
+    ctx.clip();
+
+    const leftDrawList = [];
+    boxInfos.forEach((b) => {
+      const sp = leftPads[b.i];
+      if (!b.started) {
+        // Resting on starting pad x_i
+        leftDrawList.push({
+          y: sp.y,
+          draw: () => drawCardboardBox(sp.x, sp.y + 1, boxSize, {
+            label: b.name,
+            ribbonColor: b.color
+          })
+        });
+      } else if (b.u < crossFrac + 0.14) {
+        // Sliding from pad into portal
+        const f = easeInOutCubic(b.u / (crossFrac + 0.08));
+        const bx = lerp(sp.x, geom.portalMidX + boxSize * 0.85, f);
+        const by = lerp(sp.y, geom.floorCenterY + 6, f);
+        const vel = Math.sin(clamp01(f) * Math.PI);
+        leftDrawList.push({
+          y: by,
+          draw: () => drawCardboardBox(bx, by, boxSize, {
+            tilt: vel * 0.05,
+            label: b.name,
+            ribbonColor: b.color,
+            glow: f > 0.72 ? (f - 0.72) * 3.5 : 0
+          })
+        });
+      }
+    });
+    leftDrawList.sort((a, b) => a.y - b.y);
+    leftDrawList.forEach(item => item.draw());
+    ctx.restore();
+
+    // ---- LAYER C: PORTAL ENERGY CURTAIN ----
+    drawPortalCurtain(geom, t, pulseEase, inversePhase ? 'info' : 'primary');
+
+    // ---- LAYER D: RIGHT-SIDE BOXES (EMERGING FROM PORTAL & LANDING ON F, CLIPPED RIGHT) ----
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(geom.portalMidX, 0, W - geom.portalMidX, H);
+    ctx.clip();
+
+    const rightDrawList = [];
+    boxInfos.forEach((b) => {
+      if (b.u < crossFrac - 0.04) return;
+      const dp = rightPads[b.destIdx];
+      const outU = clamp01((b.u - (crossFrac - 0.04)) / (1 - (crossFrac - 0.04)));
+      const moveF = easeOutCubic(outU);
+
+      const bx = lerp(geom.portalMidX - boxSize * 0.6, dp.x, moveF);
+      const baseFloorY = lerp(geom.floorCenterY + 6, dp.y + 1, moveF);
+
+      // If this is the 2nd box landing on the SAME y_j (surjective!), hop cleanly ON TOP of box 1!
+      let liftY = 0;
+      if (b.stackIdx > 0) {
+        const stackTargetH = boxH * b.stackIdx;
+        if (outU > 0.45) {
+          const hopF = clamp01((outU - 0.45) / 0.55);
+          liftY = stackTargetH * easeOutCubic(hopF) + Math.sin(hopF * Math.PI) * 20;
+        }
+      }
+
+      const pop = outU < 0.22
+        ? lerp(0.76, 1.05, easeOutBack(outU / 0.22))
+        : lerp(1.05, 1.0, clamp01((outU - 0.22) / 0.22));
+      const vel = (1 - moveF) * Math.sin(Math.min(1, outU * 2.2) * Math.PI);
+
+      // Sort key: ground y primary, then stackIdx secondary so upper box draws AFTER lower box!
+      rightDrawList.push({
+        sortKey: baseFloorY * 10 + b.stackIdx,
+        draw: () => drawCardboardBox(bx, baseFloorY - liftY, boxSize, {
+          tilt: vel * 0.055,
+          scaleX: pop,
+          scaleY: 2 - pop,
+          label: `f(${b.name})`,
+          ribbonColor: b.color,
+          glow: Math.max(0, 1 - outU * 2.0),
+          drawShadow: b.stackIdx === 0
+        })
+      });
+    });
+    rightDrawList.sort((a, b) => a.sortKey - b.sortKey);
+    rightDrawList.forEach(item => item.draw());
+    ctx.restore();
+
+    // ---- LAYER E: PORTAL FRONT PILLAR & SIGNBOARD ----
+    const signBig = inversePhase ? 'f⁻¹' : cfg.signBig;
+    const signSub = inversePhase ? 'Réciproque F → E' : cfg.signSub;
+    const signTone = inversePhase ? 'info' : step.tone;
+    drawPortalFrontAndSign(geom, pulseEase, signBig, signSub, signTone);
+    drawPortalSparkles(geom.portalMidX + 4, geom.floorCenterY - 22, maxPulse, pulseEase);
+
+    // ---- LAYER F: BIJECTIVE REVERSE RETURN ARCS (f^-1) ----
+    if (inversePhase) {
+      boxInfos.forEach((b, idx) => {
+        const dp = rightPads[b.destIdx];
+        const sp = leftPads[b.i];
+        const p0 = { x: dp.x, y: dp.y - boxH * 0.65 };
+        const p2 = { x: sp.x, y: sp.y - 6 };
+        const p1 = { x: geom.portalMidX, y: Math.min(p0.y, p2.y) - 52 - idx * 8 };
+        const frac = easeOutCubic(clamp01((inverseT - idx * 0.14) / 0.65));
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        drawPartialQuadBezier(p0, p1, p2, frac, b.color, 2.2, true);
+        ctx.restore();
+      });
+    }
+
+    // ---- LAYER G: LIVE ANTECEDENT COUNTERS ABOVE EACH ELEMENT OF F ----
+    rightPads.forEach((p, j) => {
+      const cnt = arrivedCount[j];
+      // Show badge once either a box has arrived here OR all boxes have landed (to clearly show 0 antécédent!)
+      if (cnt === 0 && !allLanded) return;
+
+      const stackHeightPx = cnt * boxH;
+      const badgeY = p.y - stackHeightPx - (cnt > 0 ? 22 : 16);
+      let badgeText = '';
+      let badgeTone = 'muted';
+
+      if (cnt === 0) {
+        badgeText = '0 antécédent';
+        badgeTone = 'muted';
+      } else if (cnt === 1) {
+        badgeText = '1 antécédent ✓';
+        badgeTone = 'success';
+      } else {
+        badgeText = `${cnt} antécédents`;
+        badgeTone = 'warning';
+      }
+
+      drawCalloutPill(p.x + 6, badgeY, badgeText, badgeTone, 'center', 11);
+    });
+
+    // ---- LAYER H: SIMPLE SUMMARY CARD (TOP RIGHT) ----
+    const cardW = compact ? 222 : 288;
+    const cardH = 94;
+    const cardX = W - cardW - 10;
+    const cardY = 10;
+    ctx.save();
+    drawRoundedRect(cardX, cardY, cardW, cardH, 8);
+    ctx.fillStyle = theme.light ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.88)';
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = theme.border;
+    ctx.stroke();
+
+    const rows = [
+      {
+        name: 'Injective',
+        def: compact ? 'max 1 / case' : 'au plus 1 carton / case',
+        ok: allLanded ? cfg.isInjective : null,
+        active: step.id === 'box_injective'
+      },
+      {
+        name: 'Non injective',
+        def: compact ? '≥ 2 sur même case' : '≥ 2 cartons sur 1 case',
+        ok: allLanded ? !cfg.isInjective : null,
+        active: step.id === 'box_surjective'
+      },
+      {
+        name: 'Surjective',
+        def: compact ? 'aucune vide' : 'au moins 1 (0 vide)',
+        ok: allLanded ? cfg.isSurjective : null,
+        active: step.id === 'box_surjective'
+      },
+      {
+        name: 'Bijective',
+        def: compact ? 'pile 1 / case' : 'exactement 1 / case',
+        ok: allLanded ? cfg.isBijective : null,
+        active: step.id === 'box_bijective'
+      }
+    ];
+
+    rows.forEach((r, idx) => {
+      const ry = cardY + 16 + idx * 21;
+      if (r.active) {
+        drawRoundedRect(cardX + 4, ry - 9, cardW - 8, 18, 5);
+        ctx.fillStyle = theme.light ? 'rgba(37,99,235,0.08)' : 'rgba(96,165,250,0.14)';
+        ctx.fill();
+      }
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 11.5px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = theme.fg;
+      const nameTxt = `${r.name} : `;
+      ctx.fillText(nameTxt, cardX + 10, ry);
+      const nw = ctx.measureText(nameTxt).width;
+
+      ctx.font = '400 11.5px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = theme.muted;
+      ctx.fillText(r.def, cardX + 10 + nw, ry);
+
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+      if (r.ok === null) {
+        ctx.fillStyle = theme.muted;
+        ctx.fillText('…', cardX + cardW - 10, ry);
+      } else if (r.ok) {
+        ctx.fillStyle = theme.success;
+        ctx.fillText('✓', cardX + cardW - 10, ry);
+      } else {
+        ctx.fillStyle = theme.error;
+        ctx.fillText('✕', cardX + cardW - 10, ry);
+      }
+    });
+    ctx.restore();
+  }
+
+  // =========================================================
+  // 9. RESIZE & MAIN LOOP
+  // =========================================================
+  function resizeCanvas() {
+    const rect = stageWrap.getBoundingClientRect();
+    state.width = Math.max(300, Math.floor(rect.width));
+    state.height = Math.max(360, Math.floor(rect.height));
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(state.width * state.dpr);
+    canvas.height = Math.floor(state.height * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  }
+
+  function renderFrame() {
+    ctx.clearRect(0, 0, state.width, state.height);
+    const step = STEPS[state.stepIndex];
+    if (step.mode === 'surface') {
+      renderSurfaceScene(step, state.stepTime);
+    } else if (step.mode === 'portal_x2') {
+      renderPortalX2Scene(step, state.stepTime);
+    } else {
+      renderPortalMapScene(step, state.stepTime);
+    }
+    elTimelineFill.style.width = `${(clamp01(state.stepTime / step.duration) * 100).toFixed(1)}%`;
+  }
+
+  function tick(ts) {
+    if (!state.lastTs) state.lastTs = ts;
+    const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+
+    if (state.playing) {
+      const step = STEPS[state.stepIndex];
+      state.stepTime += dt * SPEEDS[speedIdx];
+      if (state.stepTime >= step.duration) {
+        if (state.autoAdvance) {
+          goToStep(state.stepIndex + 1, true);
+        } else {
+          state.stepTime = 0;
+        }
+      }
+    }
+
+    renderFrame();
+    requestAnimationFrame(tick);
+  }
+
+  refreshTheme();
+  resizeCanvas();
+  updateUIForStep();
+  updatePlayButton();
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      resizeCanvas();
+      renderFrame();
+    }).observe(stageWrap);
+  } else {
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      renderFrame();
+    });
+  }
+
+  window.addEventListener('themechange', () => {
+    refreshTheme();
+    updateUIForStep();
+    renderFrame();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      state.playing = !state.playing;
+      updatePlayButton();
+    } else if (e.code === 'ArrowRight') {
+      goToStep(state.stepIndex + 1);
+    } else if (e.code === 'ArrowLeft') {
+      goToStep(state.stepIndex - 1);
+    }
+  });
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

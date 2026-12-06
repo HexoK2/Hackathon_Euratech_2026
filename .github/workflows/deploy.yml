@@ -1,0 +1,32 @@
+# Déploie app/ sur Cloudflare Pages (projet axio-school) à chaque push sur main.
+# Secrets GitHub requis : CLOUDFLARE_API_TOKEN (droit "Cloudflare Pages: Edit") et CLOUDFLARE_ACCOUNT_ID.
+# GEMINI_API_KEY reste un secret du projet Pages, déjà en place : rien à faire ici.
+name: Déploiement Cloudflare Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+# Moindre privilège : lecture seule pour tout le workflow.
+permissions:
+  contents: read
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Déployer
+        working-directory: app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Secrets Cloudflare absents : déploiement ignoré."; exit 0; fi
+          npx --yes wrangler@4 pages deploy public --project-name axio-school --branch main --commit-dirty=true

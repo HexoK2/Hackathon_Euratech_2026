@@ -16,11 +16,11 @@ function renderLesson(sec, blocN, fromScan) {
   const f = findSection(sec);
   qs("#lesson").innerHTML = `
     <a class="back" href="#/cours/${f.chap.id}/${sec}">← ${sec} ${esc(f.sec.titre)}</a>
-    ${fromScan ? `<div class="banner">🎯 Tu viens de corriger cette erreur sur ta copie : voici le bloc qui t'entraîne dessus.</div>` : ""}
+    ${fromScan ? `<div class="banner">Tu viens de corriger cette erreur sur ta copie : voici le bloc qui t'entraîne dessus.</div>` : ""}
     <div class="blocs">${les.blocs.map((bl, i) => {
       const k = i + 1, done = blocsDone(sec) >= k;
       return `<a class="bloc ${k === b ? "on" : ""} ${done ? "done" : ""} ${open(k) ? "" : "locked"}" ${open(k) ? `href="${lessonHref(sec, k)}"` : ""}>
-        <small>Bloc ${k} · ${bl.niveau}</small><b>${done ? "✓ " : open(k) ? "" : "🔒 "}${esc(bl.titre)}</b></a>`;
+        <small>Bloc ${k} · ${bl.niveau}</small><b>${done ? "✓ " : open(k) ? "" : '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '}${esc(bl.titre)}</b></a>`;
     }).join("")}</div>
     <div class="bar big"><i id="lprog"></i></div>
     <div id="lstep"></div>`;
@@ -45,12 +45,11 @@ function renderStep() {
       ${st.reveals ? revealHtml(st.reveals) : ""}
       ${st.html2 ? `<div class="sbody">${st.html2}</div>` : ""}
       ${st.quiz || st.questions ? `<div class="lquiz" ${st.kind === "decouverte" ? "hidden" : ""}></div>` : ""}
-      ${st.analogie ? `<div class="analogie" hidden><b>💡 Pour bien comprendre</b><p>${st.analogie}</p></div>` : ""}
+      ${st.analogie ? `<div class="analogie" hidden><b>Pour bien comprendre</b><p>${st.analogie}</p></div>` : ""}
     </article>
     <div class="lnav">
       ${L.step > 0 ? `<button class="btn ghost" id="prev">← Retour</button>` : "<span></span>"}
-      <a class="linkbtn" href="${PDF_URL}#page=${(st.source || [findSection(L.sec).sec.page])[0] + PDF_OFFSET}" target="_blank">Voir le cours complet (PDF)</a>
-      <button class="btn" id="next">${L.step + 1 < bl.steps.length ? "Continuer →" : "Terminer le bloc ✓"}</button>
+      <button class="btn" id="next">${L.step + 1 < bl.steps.length ? "Continuer" : "Terminer le bloc"}</button>
     </div>`;
   if (st.widget) plotWidget(qs(".widget", box), st.widget);
   box.querySelectorAll(".reveal").forEach((r) => (r.onclick = () => r.classList.add("open")));
@@ -88,9 +87,9 @@ function nextStep() {
   const nb = LESSONS[L.sec].blocs.length, f = findSection(L.sec);
   qs("#lprog").style.width = "100%";
   qs("#lstep").innerHTML = `<article class="card step done">
-      <div class="big-emoji">🎉</div><h2>Bloc ${L.bloc} réussi !</h2>
+      <div class="big-done">✓</div><h2>Bloc ${L.bloc} réussi !</h2>
       <p>${L.bloc < nb ? `Le bloc ${L.bloc + 1} (${LESSONS[L.sec].blocs[L.bloc].niveau.toLowerCase()}) est débloqué.` : "Tu as terminé toute la leçon."}</p>
-      <div class="lnav">${L.bloc < nb ? `<a class="btn" href="${lessonHref(L.sec, L.bloc + 1)}">Bloc suivant →</a>` : `<a class="btn" href="#/cours/${f.chap.id}/${L.sec}">Retour à la section</a>`}</div>
+      <div class="lnav">${L.bloc < nb ? `<a class="btn" href="${lessonHref(L.sec, L.bloc + 1)}">Bloc suivant</a>` : `<a class="btn" href="#/cours/${f.chap.id}/${L.sec}">Retour à la section</a>`}</div>
     </article>`;
   if (L.bloc === nb) Store.markDone(L.sec);
   document.querySelectorAll(".bloc")[L.bloc - 1].classList.add("done");
@@ -125,7 +124,7 @@ function drillQuiz(box, st) {
   if (st.questions.every((q) => xpDone(`${L.sec}|${L.bloc}|drill|${q.q}`))) L.solved = true;
   const run = () => {
     if (i >= st.questions.length) {
-      box.innerHTML = `<p class="drilldone">🏁 <b>Série terminée !</b> Tu as la formule en tête, place à l'exercice.</p>`;
+      box.innerHTML = `<p class="drilldone"><b>Série terminée !</b> Tu as la formule en tête, place à l'exercice.</p>`;
       L.solved = true; qs("#next").disabled = false; return;
     }
     box.innerHTML = `<div class="dots">${st.questions.map((_, k) => `<i class="${k < i ? "ok" : k === i ? "on" : ""}"></i>`).join("")}<span>Question ${i + 1}/${st.questions.length}</span></div><div class="dq"></div>`;
@@ -144,20 +143,20 @@ function lessonQuiz(box, q, xp, key, pieces, onOk) {
   const tag = () => (already ? "déjà gagné" : `+${gain} XP`);
   box.innerHTML = `<p class="qq"><b>${esc(q.q)}</b> <span class="tag soft xpt">${tag()}</span></p>
     <p class="aide">${esc(q.aide || AIDE[q.type] || "")}</p>${body}<p class="msg"></p>
-    ${pieces && pieces.length ? `<div class="help"><button class="btn ghost small" type="button">💡 Je bloque : montre-moi la formule (−3 XP)</button><ol></ol></div>` : ""}`;
+    ${pieces && pieces.length ? `<div class="help"><button class="btn ghost small" type="button">Je bloque : montre-moi la formule (−3 XP)</button><ol></ol></div>` : ""}`;
   const msg = qs(".msg", box);
-  if (already && !onOk) { L.solved = true; msg.innerHTML = "✓ Déjà réussi : tu peux continuer ou t'entraîner encore."; }
+  if (already && !onOk) { L.solved = true; msg.textContent = "✓ Déjà réussi : tu peux continuer ou t'entraîner encore."; }
   const help = qs(".help button", box);
   if (help) help.onclick = () => {
-    qs(".help ol", box).insertAdjacentHTML("beforeend", `<li>${esc(pieces[shown])}</li>`);
+    const li = document.createElement("li"); li.textContent = pieces[shown]; qs(".help ol", box).appendChild(li);
     shown++; gain = Math.max(1, gain - 3); qs(".xpt", box).textContent = tag();
     if (shown >= pieces.length) help.hidden = true;
-    else help.textContent = "💡 Encore un morceau (−3 XP)";
+    else help.textContent = "Encore un morceau (−3 XP)";
   };
   let tries = 0;
   const answer = (val, el) => {
     if (checkQuiz(q, val)) {
-      msg.innerHTML = "✅ <b>Juste !</b>";
+      msg.innerHTML = "<b>Juste.</b>";
       box.classList.add("ok");
       box.querySelectorAll("button, input").forEach((b) => { b.disabled = true; b.classList.remove("bad"); });
       if (key) xpOnce(key, gain, "bonne réponse");
@@ -166,7 +165,7 @@ function lessonQuiz(box, q, xp, key, pieces, onOk) {
       if (L.onSolve) L.onSolve();
     } else {
       tries++;
-      msg.innerHTML = tries >= 2 && q.hint ? `Pas encore. 💡 <b>Indice :</b> ${esc(q.hint)}` : "Pas encore, réessaie.";
+      msg.innerHTML = tries >= 2 && q.hint ? `Pas encore. <b>Indice :</b> ${esc(q.hint)}` : "Pas encore, réessaie.";
       if (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); }
     }
   };

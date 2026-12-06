@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suites en escalier — Paliers uₙ</title>
+  <link rel="stylesheet" href="viz.css">
+  <style>
+    button:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+    canvas {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Barre de contrôle unique et compacte -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <select
+          id="presetSelect"
+          aria-label="Choisir une suite"
+          class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1 text-xs font-medium min-w-0 max-w-full cursor-pointer"
+        >
+          <option value="arith">Arithmétique : uₙ = 1 + 0,8n</option>
+          <option value="conv">Convergente : uₙ = 6 − 5/(n+1)</option>
+          <option value="geom_up">Géométrique (q &gt; 1) : uₙ = 0,6 × 1,38ⁿ</option>
+          <option value="geom_down">Géométrique (0 &lt; q &lt; 1) : uₙ = 7 × 0,72ⁿ</option>
+          <option value="osc">Oscillante : uₙ = 4 + 3 × (−0,72)ⁿ</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="btnPlay"
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium text-xs cursor-pointer hover:opacity-90 transition-opacity"
+          title="Lecture / Pause"
+        >
+          <span id="playIcon">⏸</span>
+          <span id="playLabel">Pause</span>
+        </button>
+        <button
+          id="btnPrev"
+          type="button"
+          class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium cursor-pointer hover:opacity-85 transition-opacity"
+          title="Palier précédent"
+        >−1</button>
+        <button
+          id="btnNext"
+          type="button"
+          class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium cursor-pointer hover:opacity-85 transition-opacity"
+          title="Palier suivant"
+        >+1</button>
+        <button
+          id="btnReset"
+          type="button"
+          class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-medium cursor-pointer hover:opacity-85 transition-opacity"
+          title="Recommencer"
+        >↺</button>
+      </div>
+    </div>
+
+    <!-- Zone d'animation Canvas -->
+    <div id="canvasWrap" class="relative w-full h-[300px] min-w-0 select-none">
+      <canvas id="stairCanvas" class="block w-full h-full cursor-pointer"></canvas>
+    </div>
+
+    <!-- Bandeau d'état et légende compacte -->
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-1.5 border-t border-[var(--card-border)] text-xs">
+      <div id="readout" class="font-mono tabular-nums text-[var(--foreground)] flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span id="rdStep" class="font-semibold text-[var(--primary)]">n = 0</span>
+        <span id="rdVal">u₀ = 1,00</span>
+        <span id="rdDelta" class="text-[var(--muted-foreground)]">Δ = +0,80</span>
+      </div>
+      <div class="flex items-center gap-3 text-[var(--muted-foreground)] shrink-0">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-3.5 h-1 rounded-full bg-[var(--primary)]"></span>
+          <span>Palier (uₙ)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-1 h-3 rounded-full bg-[var(--success)]"></span>
+          <span>Contremarche (uₙ₊₁−uₙ)</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SUBSCRIPTS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+      function sub(n) {
+        return String(n).split('').map(d => SUBSCRIPTS[Number(d)] ?? d).join('');
+      }
+      function fmt(val) {
+        return val.toFixed(2).replace('.', ',');
+      }
+      function fmtSigned(val) {
+        const s = val >= 0 ? '+' : '−';
+        return s + Math.abs(val).toFixed(2).replace('.', ',');
+      }
+
+      const PRESETS = {
+        arith: {
+          name: 'Arithmétique',
+          count: 9,
+          yMin: 0,
+          yMax: 8.5,
+          limit: null,
+          fn: (n) => 1 + 0.8 * n
+        },
+        conv: {
+          name: 'Convergente',
+          count: 9,
+          yMin: 0,
+          yMax: 7.2,
+          limit: 6,
+          fn: (n) => 6 - 5 / (n + 1)
+        },
+        geom_up: {
+          name: 'Géométrique (q > 1)',
+          count: 9,
+          yMin: 0,
+          yMax: 9.2,
+          limit: null,
+          fn: (n) => 0.6 * Math.pow(1.38, n)
+        },
+        geom_down: {
+          name: 'Géométrique (0 < q < 1)',
+          count: 9,
+          yMin: 0,
+          yMax: 8.0,
+          limit: 0,
+          fn: (n) => 7 * Math.pow(0.72, n)
+        },
+        osc: {
+          name: 'Oscillante',
+          count: 9,
+          yMin: 0,
+          yMax: 8.0,
+          limit: 4,
+          fn: (n) => 4 + 3 * Math.pow(-0.72, n)
+        }
+      };
+
+      const canvas = document.getElementById('stairCanvas');
+      const wrap = document.getElementById('canvasWrap');
+      const ctx = canvas.getContext('2d');
+
+      const presetSelect = document.getElementById('presetSelect');
+      const btnPlay = document.getElementById('btnPlay');
+      const playIcon = document.getElementById('playIcon');
+      const playLabel = document.getElementById('playLabel');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnReset = document.getElementById('btnReset');
+      const rdStep = document.getElementById('rdStep');
+      const rdVal = document.getElementById('rdVal');
+      const rdDelta = document.getElementById('rdDelta');
+
+      let currentKey = 'arith';
+      let values = [];
+      let playing = true;
+      // progress in [0, N - 1 + FLAT_FRAC]
+      // For each step k:
+      //   [k, k + FLAT_FRAC]       -> gliding along horizontal palier u_k (x: k -> k+1)
+      //   [k + FLAT_FRAC, k + 1]   -> climbing/descending vertical riser at x = k+1 (y: u_k -> u_{k+1})
+      const FLAT_FRAC = 0.60;
+      const SPEED = 0.72; // steps per second
+      const END_PAUSE_SEC = 1.8;
+
+      let progress = 0;
+      let endPauseTimer = 0;
+      let hoverStep = -1;
+      let lastTime = null;
+      let dpr = window.devicePixelRatio || 1;
+      let width = 600;
+      let height = 300;
+
+      // Layout metrics
+      const PAD = { left: 46, right: 18, top: 24, bottom: 34 };
+
+      function computeValues() {
+        const p = PRESETS[currentKey];
+        values = [];
+        for (let i = 0; i < p.count; i++) {
+          values.push(p.fn(i));
+        }
+      }
+
+      function getThemeColors() {
+        const cs = getComputedStyle(document.documentElement);
+        const get = (v, fb) => {
+          const val = cs.getPropertyValue(v).trim();
+          return val || fb;
+        };
+        const isLight = document.documentElement.classList.contains('light');
+        return {
+          fg: get('--foreground', isLight ? '#111827' : '#f3f4f6'),
+          muted: get('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+          border: get('--card-border', get('--border', isLight ? '#e5e7eb' : '#374151')),
+          primary: get('--primary', get('--chart-1', '#3b82f6')),
+          success: get('--success', get('--chart-2', '#10b981')),
+          warning: get('--warning', get('--chart-4', '#f59e0b')),
+          accent: get('--chart-3', get('--accent', '#8b5cf6')),
+          card: get('--card', isLight ? '#ffffff' : '#1f2937'),
+          isLight
+        };
+      }
+
+      function maxProgress() {
+        return values.length - 1 + FLAT_FRAC;
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function toX(xVal) {
+        const plotW = width - PAD.left - PAD.right;
+        return PAD.left + (xVal / values.length) * plotW;
+      }
+
+      function toY(yVal) {
+        const p = PRESETS[currentKey];
+        const plotH = height - PAD.top - PAD.bottom;
+        const ratio = (yVal - p.yMin) / (p.yMax - p.yMin);
+        return PAD.top + plotH * (1 - ratio);
+      }
+
+      function updatePlayButton() {
+        playIcon.textContent = playing ? '⏸' : '▶';
+        playLabel.textContent = playing ? 'Pause' : 'Lire';
+      }
+
+      function updateReadout(activeIdx) {
+        const k = Math.max(0, Math.min(values.length - 1, activeIdx));
+        const val = values[k];
+        rdStep.textContent = `n = ${k}`;
+        rdVal.textContent = `u${sub(k)} = ${fmt(val)}`;
+        if (k < values.length - 1) {
+          const d = values[k + 1] - val;
+          rdDelta.textContent = `u${sub(k + 1)} − u${sub(k)} = ${fmtSigned(d)}`;
+        } else {
+          const p = PRESETS[currentKey];
+          rdDelta.textContent = p.limit !== null ? `Limite L = ${fmt(p.limit)}` : 'Dernier palier affiché';
+        }
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        ctx.lineTo(x + rr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
+
+      function draw() {
+        const C = getThemeColors();
+        const p = PRESETS[currentKey];
+        const N = values.length;
+        const plotW = width - PAD.left - PAD.right;
+        const plotH = height - PAD.top - PAD.bottom;
+        const stepW = plotW / N;
+        const baseY = toY(0);
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.textBaseline = 'middle';
+
+        // 1. Horizontal grid lines & Y axis labels
+        const yStep = p.yMax <= 8 ? 2 : 2;
+        ctx.font = '12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        for (let yv = 0; yv <= Math.floor(p.yMax); yv += yStep) {
+          const py = toY(yv);
+          ctx.save();
+          ctx.strokeStyle = C.border;
+          ctx.globalAlpha = yv === 0 ? 0.9 : 0.45;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(PAD.left, py);
+          ctx.lineTo(width - PAD.right, py);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = C.muted;
+          ctx.fillText(String(yv), PAD.left - 8, py);
+        }
+
+        // Y-axis title
+        ctx.save();
+        ctx.fillStyle = C.muted;
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('uₙ', 10, PAD.top - 10);
+        ctx.restore();
+
+        // 2. Axes lines
+        ctx.save();
+        ctx.strokeStyle = C.muted;
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        // Y axis
+        ctx.moveTo(PAD.left, PAD.top - 4);
+        ctx.lineTo(PAD.left, baseY);
+        // X axis
+        ctx.lineTo(width - PAD.right + 4, baseY);
+        ctx.stroke();
+        ctx.restore();
+
+        // X axis ticks (n = 0, 1, ...)
+        ctx.font = '12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < N; i++) {
+          const cx = toX(i + 0.5);
+          ctx.fillStyle = C.muted;
+          ctx.fillText(String(i), cx, baseY + 16);
+        }
+        ctx.save();
+        ctx.fillStyle = C.muted;
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('n', width - PAD.right + 6, baseY + 16);
+        ctx.restore();
+
+        // 3. Limit line (if sequence converges)
+        if (p.limit !== null) {
+          const ly = toY(p.limit);
+          ctx.save();
+          ctx.strokeStyle = C.accent;
+          ctx.globalAlpha = 0.75;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(PAD.left, ly);
+          ctx.lineTo(width - PAD.right, ly);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Limit pill label (placed on the left, away from converging steps on the right)
+          const lbl = `Limite L = ${p.limit}`;
+          ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+          const tw = ctx.measureText(lbl).width;
+          const bx = PAD.left + 8;
+          const by = ly - 22 < PAD.top ? ly + 6 : ly - 22;
+          ctx.fillStyle = C.card;
+          ctx.globalAlpha = 0.92;
+          drawRoundedRect(bx, by, tw + 12, 18, 4);
+          ctx.fill();
+          ctx.strokeStyle = C.accent;
+          ctx.globalAlpha = 0.6;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = C.accent;
+          ctx.textAlign = 'left';
+          ctx.fillText(lbl, bx + 6, by + 9.5);
+          ctx.restore();
+        }
+
+        // 4. Ghost blueprint of the full staircase (subtle preview)
+        ctx.save();
+        ctx.strokeStyle = C.muted;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          const x0 = toX(i);
+          const x1 = toX(i + 1);
+          const py = toY(values[i]);
+          if (i === 0) ctx.moveTo(x0, py);
+          else ctx.lineTo(x0, py);
+          ctx.lineTo(x1, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Compute current orb state from progress
+        const stepIdx = Math.min(N - 1, Math.floor(progress));
+        const localT = progress - stepIdx;
+        const onFlat = localT <= FLAT_FRAC || stepIdx === N - 1;
+        const flatFrac = Math.min(1, localT / FLAT_FRAC);
+        const riserFrac = onFlat ? 0 : easeInOutCubic(Math.min(1, (localT - FLAT_FRAC) / (1 - FLAT_FRAC)));
+
+        let orbX, orbY;
+        if (onFlat) {
+          orbX = toX(stepIdx + flatFrac);
+          orbY = toY(values[stepIdx]);
+        } else {
+          orbX = toX(stepIdx + 1);
+          const yFrom = toY(values[stepIdx]);
+          const yTo = toY(values[stepIdx + 1]);
+          orbY = yFrom + (yTo - yFrom) * riserFrac;
+        }
+
+        const inspectedIdx = hoverStep >= 0 ? hoverStep : stepIdx;
+
+        // 5. Built staircase steps (solid architectural landings + risers)
+        for (let i = 0; i <= stepIdx; i++) {
+          const x0 = toX(i);
+          const isCurrentFlat = (i === stepIdx && onFlat);
+          const xEnd = isCurrentFlat ? orbX : toX(i + 1);
+          const py = toY(values[i]);
+          const isFocused = (i === inspectedIdx);
+
+          // Step body (shaded column underneath the landing)
+          ctx.save();
+          ctx.fillStyle = C.primary;
+          ctx.globalAlpha = isFocused ? 0.22 : 0.10;
+          ctx.fillRect(x0, py, Math.max(0, xEnd - x0), baseY - py);
+          ctx.restore();
+
+          // Subtle vertical left edge of each step block
+          if (i > 0) {
+            ctx.save();
+            ctx.strokeStyle = C.primary;
+            ctx.globalAlpha = 0.22;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x0, Math.min(py, toY(values[i - 1])));
+            ctx.lineTo(x0, baseY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Top horizontal tread: the PALIER u_i
+          ctx.save();
+          ctx.strokeStyle = C.primary;
+          ctx.lineWidth = isFocused ? 4.5 : 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x0 + 1, py);
+          ctx.lineTo(Math.max(x0 + 1, xEnd - 1), py);
+          ctx.stroke();
+          ctx.restore();
+
+          // Left anchor dot at (i, u_i)
+          ctx.save();
+          ctx.fillStyle = C.primary;
+          ctx.beginPath();
+          ctx.arc(x0 + 1, py, isFocused ? 4 : 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Label u_i above the landing (once landing is at least 35% drawn)
+          if (!isCurrentFlat || flatFrac > 0.35) {
+            const cx = toX(i + 0.5);
+            const labelY = py - 12 < PAD.top ? py + 15 : py - 12;
+            ctx.save();
+            ctx.font = (isFocused ? '700 ' : '500 ') + '12px system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = isFocused ? C.primary : C.fg;
+            ctx.globalAlpha = isFocused ? 1 : 0.78;
+            ctx.fillText(`u${sub(i)}`, cx, labelY);
+            ctx.restore();
+          }
+
+          // Vertical riser (contremarche) from i to i+1
+          const hasRiser = (i < stepIdx) || (i === stepIdx && !onFlat && i < N - 1);
+          if (hasRiser) {
+            const rx = toX(i + 1);
+            const yStart = toY(values[i]);
+            const yTarget = toY(values[i + 1]);
+            const yCurr = (i === stepIdx) ? orbY : yTarget;
+            const delta = values[i + 1] - values[i];
+            const riserColor = delta >= 0 ? C.success : C.warning;
+            const isActiveRiser = (i === stepIdx && !onFlat) || (hoverStep === i && i < N - 1);
+
+            ctx.save();
+            ctx.strokeStyle = riserColor;
+            ctx.globalAlpha = isActiveRiser ? 1 : 0.65;
+            ctx.lineWidth = isActiveRiser ? 2.5 : 1.75;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(rx, yStart);
+            ctx.lineTo(rx, yCurr);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Small arrowhead showing up or down step
+            if (Math.abs(yCurr - yStart) > 8) {
+              const dir = yCurr < yStart ? -1 : 1;
+              ctx.fillStyle = riserColor;
+              ctx.beginPath();
+              ctx.moveTo(rx, yCurr);
+              ctx.lineTo(rx - 4, yCurr - dir * 6);
+              ctx.lineTo(rx + 4, yCurr - dir * 6);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Show delta pill only for active riser or hovered step to prevent overlap
+            if (isActiveRiser && Math.abs(yCurr - yStart) > 4) {
+              const dText = fmtSigned(delta);
+              ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+              const tw = ctx.measureText(dText).width;
+              const midY = (yStart + yCurr) / 2;
+              const placeLeft = rx + tw + 18 > width - PAD.right;
+              const bx = placeLeft ? rx - tw - 16 : rx + 7;
+              const by = Math.max(PAD.top, Math.min(baseY - 20, midY - 9));
+
+              ctx.fillStyle = C.card;
+              ctx.globalAlpha = 0.94;
+              drawRoundedRect(bx, by, tw + 10, 18, 4);
+              ctx.fill();
+              ctx.strokeStyle = riserColor;
+              ctx.globalAlpha = 0.7;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = riserColor;
+              ctx.textAlign = 'left';
+              ctx.fillText(dText, bx + 5, by + 9.5);
+            }
+            ctx.restore();
+          }
+        }
+
+        // 6. Hover highlight for future (unbuilt) step if user hovers ahead
+        if (hoverStep > stepIdx && hoverStep < N) {
+          const x0 = toX(hoverStep);
+          const x1 = toX(hoverStep + 1);
+          const py = toY(values[hoverStep]);
+          ctx.save();
+          ctx.fillStyle = C.primary;
+          ctx.globalAlpha = 0.08;
+          ctx.fillRect(x0, py, x1 - x0, baseY - py);
+          ctx.strokeStyle = C.primary;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(x0 + 1, py);
+          ctx.lineTo(x1 - 1, py);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 7. Horizontal projection guide from inspected/active palier to Y-axis
+        const projIdx = inspectedIdx;
+        const projY = toY(values[projIdx]);
+        const projX = toX(projIdx);
+        ctx.save();
+        ctx.strokeStyle = C.primary;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(PAD.left, projY);
+        ctx.lineTo(projX, projY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Value badge on Y-axis
+        const valText = fmt(values[projIdx]);
+        ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const vtw = ctx.measureText(valText).width;
+        const vbx = Math.max(2, PAD.left - vtw - 10);
+        const vby = Math.max(2, Math.min(baseY - 18, projY - 9));
+        ctx.fillStyle = C.primary;
+        ctx.globalAlpha = 1;
+        drawRoundedRect(vbx, vby, vtw + 8, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = C.isLight ? '#ffffff' : '#0b0f19';
+        // Read --primary-foreground if set
+        const pfg = getComputedStyle(document.documentElement).getPropertyValue('--primary-foreground').trim();
+        if (pfg) ctx.fillStyle = pfg;
+        ctx.textAlign = 'center';
+        ctx.fillText(valText, vbx + (vtw + 8) / 2, vby + 9.5);
+        ctx.restore();
+
+        // 8. Animated glowing orb moving along paliers & risers
+        ctx.save();
+        // Outer halo
+        ctx.fillStyle = C.primary;
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // Core orb
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = C.primary;
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Inner crisp highlight
+        ctx.fillStyle = C.card;
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        updateReadout(inspectedIdx);
+      }
+
+      function resize() {
+        const rect = wrap.getBoundingClientRect();
+        width = Math.max(260, Math.floor(rect.width));
+        height = Math.max(220, Math.floor(rect.height));
+        dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function tick(ts) {
+        if (lastTime === null) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        if (playing) {
+          const maxP = maxProgress();
+          if (progress < maxP) {
+            progress = Math.min(maxP, progress + dt * SPEED);
+          } else {
+            endPauseTimer += dt;
+            if (endPauseTimer >= END_PAUSE_SEC) {
+              endPauseTimer = 0;
+              progress = 0;
+            }
+          }
+          draw();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function stepFromPointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const plotW = width - PAD.left - PAD.right;
+        if (mx < PAD.left || mx > width - PAD.right) return -1;
+        const idx = Math.floor(((mx - PAD.left) / plotW) * values.length);
+        return Math.max(0, Math.min(values.length - 1, idx));
+      }
+
+      // Controls
+      presetSelect.addEventListener('change', () => {
+        currentKey = presetSelect.value;
+        computeValues();
+        progress = 0;
+        endPauseTimer = 0;
+        playing = true;
+        updatePlayButton();
+        draw();
+      });
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        if (playing && progress >= maxProgress()) {
+          progress = 0;
+          endPauseTimer = 0;
+        }
+        updatePlayButton();
+        draw();
+      });
+
+      btnPrev.addEventListener('click', () => {
+        playing = false;
+        updatePlayButton();
+        const curr = Math.floor(progress);
+        const target = Math.max(0, curr - 1);
+        progress = target + FLAT_FRAC;
+        endPauseTimer = 0;
+        draw();
+      });
+
+      btnNext.addEventListener('click', () => {
+        playing = false;
+        updatePlayButton();
+        const curr = Math.floor(progress);
+        const target = Math.min(values.length - 1, curr + 1);
+        progress = target + FLAT_FRAC;
+        endPauseTimer = 0;
+        draw();
+      });
+
+      btnReset.addEventListener('click', () => {
+        progress = 0;
+        endPauseTimer = 0;
+        playing = true;
+        updatePlayButton();
+        draw();
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        const idx = stepFromPointer(e);
+        if (idx !== hoverStep) {
+          hoverStep = idx;
+          draw();
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (hoverStep !== -1) {
+          hoverStep = -1;
+          draw();
+        }
+      });
+
+      canvas.addEventListener('click', (e) => {
+        const idx = stepFromPointer(e);
+        if (idx >= 0) {
+          playing = false;
+          updatePlayButton();
+          progress = idx + FLAT_FRAC;
+          endPauseTimer = 0;
+          draw();
+        }
+      });
+
+      window.addEventListener('themechange', draw);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(resize).observe(wrap);
+      } else {
+        window.addEventListener('resize', resize);
+      }
+
+      computeValues();
+      updatePlayButton();
+      resize();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+/* =====================================================================
+   aXio · style par défaut (Atelier revisité, 6/12)
+   Fond menthe très pâle (personne n'a ce fond dans l'edtech), violet éclairci, jaune pour l'XP.
+   Contours d'encre et ombres pleines d'Atelier, adoucis. Rouge seulement pour l'erreur.
+   ===================================================================== */
+:root{
+  --bg:#eef5ef; --soft:#e2ede4; --surface:#fff;
+  --p:#6a50f0; --pD:#563bdc; --pS:#efebff;
+  --ink:#1c1934; --mute:#55526a; --line:#1c1934; --line2:#1c1934;
+  --sun:#ffd25a; --mint:#c9ecd5;
+  --side:#fff; --sh:0 3px 0 #1c1934;
+}
+html,body{background:var(--bg)}
+#grille{opacity:.25}
+.top{background:rgba(238,245,239,.94)}
+
+/* Logo plus petit */
+.brand .blogo{height:36px}
+.toplogo img{height:26px;width:auto}
+
+/* Barre du haut : ni XP ni lettre, la mascotte ; pas de recherche hors Explorer/Favoris/cours */
+.top .xp{display:none!important}
+.avatar{background:var(--pS)!important;border:2px solid var(--ink);border-radius:999px!important;width:44px;height:44px;display:grid;place-items:center;overflow:hidden;padding:0}
+.avatar svg{width:34px;height:34px}
+.sans-recherche .top .search{visibility:hidden}
+
+/* Barre latérale plus large, profil en bas façon carte */
+@media (min-width:901px){
+  .side{width:280px!important;padding:28px 22px!important}
+  .main{margin-left:280px!important}
+  .side nav a{min-height:50px;font-size:16.5px;padding-left:16px}
+  .lvl{background:var(--pS)!important;border:0!important;box-shadow:none!important;border-radius:20px!important;padding:18px!important;gap:14px}
+  .lvl #lvlName{font-size:20px}
+  .lvl #lvlXp{color:var(--p);font-weight:700}
+}
+
+/* Accueil : titre plus court, raccourcis gros et visibles dès l'arrivée */
+.hero2 h1{font-size:clamp(36px,4vw,58px)}
+.hero2{padding-top:4px}
+.dm-dom{display:none!important}
+.tiles{margin-top:22px!important}
+.tiles .tile{min-height:132px!important;padding:24px 24px 24px 92px!important}
+.tiles .tile .ico{width:52px!important;height:52px!important;margin-top:-26px!important;left:22px!important;border-radius:14px!important}
+.tiles .tile .ico svg{width:26px;height:26px}
+.tiles .tile b{font-size:21px!important}
+.tiles .tile small{font-size:15px!important}
+.tiles .tile.dark{background:var(--p)!important;color:#fff!important}
+.tiles .tile.dark b,.tiles .tile.dark small{color:#fff!important}
+.tiles .tile.dark .ico{background:var(--sun)!important;color:var(--ink)!important}
+/* Favoris après le statut et l'expérience */
+[data-view="accueil"] .hsec{order:6}
+#homeFavs{order:7}
+#homeStats{order:4}
+.px-banner{order:8}
+#homeRecent{order:9}
+
+/* Boutons plus ronds (scanner en tête) */
+.btn,.btn.ghost{border-radius:999px}
+.sg-steps li,.drop{border-radius:22px!important}
+
+/* Cœur des favoris : une vraie pastille */
+.heart{width:40px;height:40px;border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font-size:18px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 0 var(--ink);transition:transform .1s}
+.heart.on{background:var(--p);color:#fff}
+.heart:hover{background:var(--pS)}
+.heart.on:hover{background:var(--pD)}
+.heart:active{transform:translateY(2px);box-shadow:none}
+
+.xp,.dm-xp{background:var(--sun)}
+.sg-eyebrow{background:#fff}
+.chip.on{background:var(--p);border-color:var(--ink)}
+.side nav a.on{background:var(--pS);color:var(--p)}
+@media (max-width:980px){.tiles .tile{min-height:96px!important}}
+@media (max-width:900px){.side{background:#fff}}
+/* Profil : cartes Atelier */
+.pf-acc-c,.pf-stats div,.pf-b{border:2px solid var(--ink);box-shadow:var(--sh)}
+.pf-acc-c.on{box-shadow:var(--sh);background:var(--pS)}
+.pf-head,.pf-row{border-color:#cfd9d1}
+.owlc.on{border:2px solid var(--ink);border-radius:16px;background:var(--pS)}
+.heart{width:48px!important;height:48px!important;font-size:24px!important}
+/* Scanner : tout tient dans un écran (dépôt à gauche, les 3 étapes à droite) */
+@media (min-width:1000px){
+  [data-view="scanner"] #scan{max-width:1120px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);column-gap:22px;align-items:stretch}
+  #scan > :not(.drop):not(.sg-steps){grid-column:1 / -1}
+  #scan .sg-eyebrow{justify-self:start;margin-bottom:12px}
+  #scan h1{margin-bottom:8px}
+  #scan .lead{margin:0 0 20px}
+  #scan .drop{grid-column:1;padding:30px 20px;min-height:0}
+  #scan .sg-steps{grid-column:2;margin:0;max-width:none;grid-template-columns:1fr;grid-auto-rows:1fr;gap:12px}
+  #scan .sg-steps li{grid-template-columns:34px 1fr;column-gap:12px;row-gap:2px;align-content:center;padding:12px 16px}
+  #scan .sg-steps b{grid-row:span 2}
+}
+/* Copie analysée : la page entière tient dans l'écran, toutes les erreurs visibles d'un coup */
+@media (min-width:1000px){
+  .scanwrap .sheet{width:fit-content;max-width:100%;justify-self:center}
+  .scanwrap .sheet img{width:auto;max-width:100%;max-height:calc(100vh - 150px);margin:0 auto}
+  [data-view="scanner"] .copyhead{margin-bottom:10px}
+}

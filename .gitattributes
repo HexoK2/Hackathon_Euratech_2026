@@ -1,0 +1,2 @@
+# Bibliothèques tierces servies avec une empreinte SRI : jamais de conversion des fins de ligne
+app/public/vendor/** -text

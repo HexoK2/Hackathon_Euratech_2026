@@ -1,4 +1,4 @@
-// Navigation (#/vue/...), répertoire des cours, page de cours (vraies pages du PDF), défis, favoris, profil.
+// Navigation (#/vue/...), répertoire des cours, page de cours, défis, favoris, profil.
 const qs = (s, r = document) => r.querySelector(s);
 const ALL_SECTIONS = CHAPTERS.flatMap((c) => c.sections.map((s) => ({ ...s, chap: c })));
 let filter = "tous", fCat = "Tous", fDiff = "Tous", fFil = null;
@@ -39,12 +39,13 @@ const heart = (id) => `<button class="heart ${Store.isFav(id) ? "on" : ""}" data
 function chapterCard(c, matches) {
   const p = Math.round(chapProgress(c) * 100);
   const nQuiz = QUIZ.filter((q) => q.sec.split(".")[0] === c.id).length;
-  return `<article class="card course">
-    <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
-    <h3>${esc(c.titre)}</h3>
-    <p class="desc">${(matches || c.sections).map((s) => `<a href="#/cours/${c.id}/${s.id}">${s.id} ${esc(s.titre)}</a>`).join("")}</p>
-    <small class="meta">▤ ${c.sections.length} sections · ${nQuiz} défis · p. ${c.sections[0].page}</small>
-    <div class="bar"><i style="width:${p}%"></i></div><small class="pct">${p}%</small>
+  const book = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
+  return `<article class="card course cc">
+    <div class="tags"><span class="tag">Chap. ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span>${heart("ch:" + c.id)}</div>
+    <h3><a href="#/cours/${c.id}">${esc(c.titre)}</a></h3>
+    <p class="cc-desc">${(matches || c.sections).map((s) => `<a href="#/cours/${c.id}/${s.id}">${esc(s.titre)}</a>`).join(" · ")}</p>
+    <small class="meta">${book} ${c.sections.length} notions · ${nQuiz} défis · ${c.heures} h</small>
+    <div class="cc-prog"><div class="bar"><i style="width:${p}%"></i></div><small>${p}%</small></div>
     <a class="go" href="#/cours/${c.id}">Accéder au cours →</a>
   </article>`;
 }
@@ -82,7 +83,7 @@ function renderCourse(chapId, secId, fromScan) {
   const sec = c.sections.find((s) => s.id === secId) || c.sections[0];
   const quiz = QUIZ.map((q, i) => ({ ...q, i })).filter((q) => q.sec === sec.id);
   qs("#course").innerHTML = `
-    ${fromScan ? `<div class="banner">🎯 Tu viens de corriger une erreur : voici la partie du cours qui en parle.</div>` : ""}
+    ${fromScan ? `<div class="banner">Tu viens de corriger une erreur : voici la partie du cours qui en parle.</div>` : ""}
     <div class="card chead">
       <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
       <h1>${esc(c.titre)}</h1>
@@ -92,60 +93,36 @@ function renderCourse(chapId, secId, fromScan) {
       <div>
         <div class="sechead"><h2>${sec.id} ${esc(sec.titre)}</h2>${heart("sec:" + sec.id)}</div>
         ${LESSONS[sec.id] ? lessonPanel(sec.id) : ""}
-        <details class="pdfbox" ${LESSONS[sec.id] ? "" : "open"}><summary>Voir le cours complet (PDF, p. ${sectionPages(sec.id).join(", ")})</summary>
-        <p class="note">Extrait du polycopié M11. Contenu d'origine, sans ajout.</p>
-        <div id="pages" class="pages"><p class="note">Chargement des pages…</p></div></details>
-        <button class="btn ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "J'ai lu cette section (+5 XP)"}</button>
+        ${LESSONS[sec.id] ? "" : `<p class="note">La leçon interactive de cette section arrive bientôt. En attendant, entraîne-toi avec les défis.</p>`}
+        <p class="readst ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "Reste quelques secondes sur la section : +5 XP automatiquement."}</p>
       </div>
       <aside class="quizcol">
-        <h2>Défis ⚡</h2>
+        <h2>Défis</h2>
         <p class="note">Chaque défi est tiré d'un passage précis du cours. Ta réponse est vérifiée par calcul, pas par l'IA.</p>
         ${quiz.length ? quiz.map(quizCard).join("") : `<div class="card q"><p class="note">Pas encore de défi pour cette section. Les défis existent pour : ${[...new Set(QUIZ.map((q) => q.sec))].map((s) => `<a href="#/cours/${s.split(".")[0]}/${s}">${s}</a>`).join(", ")}.</p></div>`}
       </aside>
     </div>`;
-  qs("#doneBtn").onclick = () => { Store.markDone(sec.id); renderCourse(chapId, sec.id, fromScan); };
+  // XP gagnée toute seule : après 8 s passées sur la section, elle compte comme lue.
+  clearTimeout(window.__readTimer);
+  if (!Store.isDone(sec.id)) window.__readTimer = setTimeout(() => {
+    if (!location.hash.startsWith("#/cours/" + c.id) || Store.isDone(sec.id)) return;
+    Store.markDone(sec.id);
+    const d = qs("#doneBtn"); if (d) { d.classList.add("ok"); d.textContent = "✓ Section lue"; }
+    qs("#course").querySelectorAll(".chips .chip.on").forEach((a) => { if (!a.textContent.startsWith("✓")) a.textContent = "✓ " + a.textContent; });
+  }, 8000);
   quiz.forEach((q) => wireQuiz(q));
-  const pdfBox = qs(".pdfbox");
-  if (pdfBox.open) renderPages(sectionPages(sec.id));
-  else pdfBox.addEventListener("toggle", () => pdfBox.open && !qs(".pg") && renderPages(sectionPages(sec.id)));
+
 }
 
-// Rendu des vraies pages du PDF avec pdf.js
-let pdfDoc;
-async function renderPages(pages) {
-  const box = qs("#pages");
-  try {
-    if (!pdfDoc) {
-      const lib = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-      lib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-      pdfDoc = await lib.getDocument(PDF_URL).promise;
-    }
-    box.innerHTML = "";
-    for (const p of pages) {
-      const page = await pdfDoc.getPage(p + PDF_OFFSET);
-      const w = box.clientWidth || 700, vp0 = page.getViewport({ scale: 1 });
-      const vp = page.getViewport({ scale: (w / vp0.width) * (devicePixelRatio || 1) });
-      const cv = document.createElement("canvas");
-      cv.width = vp.width; cv.height = vp.height; cv.id = "page-" + p;
-      cv.dataset.page = "p. " + p;
-      const wrap = document.createElement("div"); wrap.className = "pg"; wrap.dataset.page = "p. " + p; wrap.appendChild(cv);
-      box.appendChild(wrap);
-      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
-    }
-  } catch (e) {
-    console.error(e);
-    box.innerHTML = `<p class="note">Impossible d'afficher le PDF ici. <a href="${PDF_URL}#page=${pages[0] + PDF_OFFSET}" target="_blank">Ouvrir le polycopié à la page ${pages[0]}</a></p>`;
-  }
-}
 
 function lessonPanel(sec) {
   const les = LESSONS[sec], done = blocsDone(sec);
   return `<div class="card lpanel"><p><b>Leçon interactive</b> · 3 blocs de difficulté croissante, une étape à la fois.</p>
     <div class="blocs">${les.blocs.map((b, i) => {
       const k = i + 1, open = k <= done + 1;
-      return `<a class="bloc ${k <= done ? "done" : ""} ${open ? "" : "locked"}" ${open ? `href="#/lecon/${sec}/${k}"` : ""}><small>Bloc ${k} · ${b.niveau}</small><b>${k <= done ? "✓ " : open ? "" : "🔒 "}${esc(b.titre)}</b></a>`;
+      return `<a class="bloc ${k <= done ? "done" : ""} ${open ? "" : "locked"}" ${open ? `href="#/lecon/${sec}/${k}"` : ""}><small>Bloc ${k} · ${b.niveau}</small><b>${k <= done ? "✓ " : open ? "" : '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '}${esc(b.titre)}</b></a>`;
     }).join("")}</div>
-    <a class="btn" href="#/lecon/${sec}/${Math.min(done + 1, les.blocs.length)}">${done ? (done >= les.blocs.length ? "Revoir la leçon" : "Continuer la leçon →") : "Commencer la leçon →"}</a></div>`;
+    <a class="btn" href="#/lecon/${sec}/${Math.min(done + 1, les.blocs.length)}">${done ? (done >= les.blocs.length ? "Revoir la leçon" : "Continuer la leçon") : "Commencer la leçon"}</a></div>`;
 }
 
 /* ---------- Défis ---------- */
@@ -161,9 +138,19 @@ function quizCard(q) {
     <div class="src" ${solved ? "" : "hidden"}>✓ Vérifié dans le cours, p. ${q.source.page} : « ${esc(q.source.extrait)} » <a href="#" data-goto="${q.source.page}">voir la page</a></div>
   </div>`;
 }
+// Remplace la variable du quiz (ex. « t ») par x quand c'est un mot isolé, sans expression régulière.
+function renommerVar(txt, v) {
+  const lettre = (c) => c >= "a" && c <= "z";
+  let out = "";
+  for (let i = 0; i < txt.length; ) {
+    if (txt.startsWith(v, i) && !lettre(txt[i - 1] || "") && !lettre(txt[i + v.length] || "")) { out += "x"; i += v.length; }
+    else out += txt[i++];
+  }
+  return out;
+}
 function checkQuiz(q, val) {
   try {
-    if (q.var) val = String(val).replace(new RegExp("(^|[^a-z])" + q.var + "(?![a-z])", "g"), "$1x");
+    if (q.var) val = renommerVar(String(val).slice(0, 200), q.var);
     if (q.type === "choix") return Number(val) === q.rep;
     if (q.type === "nombre") return Math.abs(math.evaluate(normalize(val)) - math.evaluate(q.rep)) < 1e-9;
     const f = compile(val), g = compile(q.rep);
@@ -198,8 +185,30 @@ function wireQuiz(q) {
   if (form) form.onsubmit = (ev) => { ev.preventDefault(); answer(qs("input", form).value, qs("input", form)); };
 }
 
+/* ---------- Demande de connexion (Profil, Favoris) ---------- */
+const GOOGLE_G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+// Sans compte Google, Profil et Favoris affichent une invitation à se connecter (l'app reste utilisable en invité).
+function needLogin() { return !!window.FIREBASE_CONFIG && !window.snapUser; }
+function loginGate(titre) {
+  return `<div class="gate">
+    <h2>${titre}</h2>
+    <p>Connecte-toi pour retrouver ta progression, tes favoris et ton Axio sur tous tes appareils.</p>
+    <div class="gate-owl">${typeof myOwl === "function" ? myOwl(120) : ""}</div>
+    <button class="gate-g" onclick="document.getElementById('login').click()">${GOOGLE_G}<span>Continuer avec Google</span></button>
+    <button class="gate-del" id="gateDel">Supprimer mes données d'invité</button>
+  </div>`;
+}
+function wireGateDel() {
+  const b = qs("#gateDel"); if (b) b.onclick = resetGuest;
+}
+function resetGuest() {
+  if (confirm("Supprimer toutes tes données gardées sur cet appareil (XP, favoris, progression, copies) ?")) { if (window.effacerCopies) window.effacerCopies(); localStorage.removeItem("snap:state"); location.reload(); }
+}
+
 /* ---------- Favoris ---------- */
 function renderFavs() {
+  qs('[data-view="favoris"]').classList.toggle("gated", needLogin());
+  if (needLogin()) { qs("#favs").innerHTML = loginGate("Retrouvez vos favoris"); wireGateDel(); return; }
   const chaps = CHAPTERS.filter((c) => Store.isFav("ch:" + c.id));
   const secs = ALL_SECTIONS.filter((s) => Store.isFav("sec:" + s.id));
   qs("#favs").innerHTML = !chaps.length && !secs.length
@@ -210,52 +219,56 @@ function renderFavs() {
 
 /* ---------- Profil ---------- */
 function renderProfile() {
+  qs('[data-view="profil"]').classList.toggle("gated", needLogin());
+  if (needLogin()) { qs("#profile").innerHTML = loginGate("Bienvenue sur Axio"); wireGateDel(); return; }
   const l = Store.level(), s = Store.s;
   const badges = [
-    ["🎯", "Premier déclic", "Corriger une erreur de ta copie", s.fixed >= 1],
-    ["🔍", "Chasseur d'erreurs", "Corriger 4 erreurs", s.fixed >= 4],
-    ["⚡", "Défieur", "Réussir 5 défis", s.quiz.length >= 5],
-    ["📘", "Chapitre bouclé", "Lire toutes les sections d'un chapitre", CHAPTERS.some((c) => chapProgress(c) === 1)],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>', "Premier déclic", "Corriger une erreur de ta copie", s.fixed >= 1],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>', "Chasseur d'erreurs", "Corriger 4 erreurs", s.fixed >= 4],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>', "Défieur", "Réussir 5 défis", s.quiz.length >= 5],
+    ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>', "Chapitre bouclé", "Lire toutes les sections d'un chapitre", CHAPTERS.some((c) => chapProgress(c) === 1)],
   ];
   const u = window.snapUser;
+  const ICON_OUT = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>';
+  const ICON_PEN = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>';
+  const ICON_LOCK = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const cats = {};
+  CHAPTERS.forEach((c) => { const k = (CHAP_META[c.id] || {}).cat || "Autres"; (cats[k] = cats[k] || []).push(chapProgress(c)); });
+  const prog = Object.entries(cats).slice(0, 5).map(([k, v]) => [k, Math.round(100 * v.reduce((x, y) => x + y, 0) / v.length)]);
+  const fini = CHAPTERS.filter((c) => chapProgress(c) === 1).length;
+  const acc = ((s.owl || {}).acc || "aucun"), col = ((s.owl || {}).color || "violet");
   qs("#profile").innerHTML = `
-    <div class="card account">${u
-      ? `<span>Connecté : <b>${esc(u.displayName || "")}</b> ${esc(u.email || "")} · progression synchronisée</span><button class="btn ghost small" onclick="snapSignOut()">Se déconnecter</button>`
-      : window.FIREBASE_CONFIG ? `<span>Connecte-toi pour retrouver ta progression sur tous tes appareils.</span><button class="btn small" onclick="document.getElementById('login').click()">Se connecter avec Google</button>`
-      : `<span>Mode local : ta progression est gardée sur cet appareil.</span>`}</div>
-    <div class="card phead">
-      <div class="owlbig">${myOwl(120)}</div>
-      <div>
+    <div class="pf-head">
+      <div class="pf-owl">${myOwl(96)}</div>
+      <div class="pf-id">
         <h2>${esc((u && u.displayName) || "Invité")}</h2>
-        <p class="note">${esc(s.filiere || "Filière non choisie")} · Niveau ${l.n} — ${l.name}</p>
-        <div class="bar big"><i style="width:${l.pct}%"></i></div>
-        <small class="note">Encore ${100 - l.pct} XP pour faire grandir Axio${OWL_ACC.find((a) => a.lvl === l.n + 1) ? " et débloquer : " + OWL_ACC.find((a) => a.lvl === l.n + 1).label.toLowerCase() : ""}.</small>
+        <p class="note">Niveau ${l.n} · ${l.name}</p>
+        <div class="pf-xp"><div class="bar"><i style="width:${l.pct}%"></i></div><b>${s.xp || 0} XP</b></div>
+        <a class="pf-link" href="#/profil" onclick="document.getElementById('pfStatuts').hidden=!document.getElementById('pfStatuts').hidden;return false">Voir les statuts</a>
       </div>
+      <div class="pf-act">${u
+        ? `<button class="btn ghost" onclick="snapSignOut()">${ICON_OUT} Se déconnecter</button>`
+        : window.FIREBASE_CONFIG ? `<button class="btn ghost" onclick="document.getElementById('login').click()">Se connecter avec Google</button>` : `<small class="note">Mode local</small>`}</div>
     </div>
-    <div class="grid2">
-      <div class="card">
-        <h3>Personnaliser Axio</h3>
-        <p class="note">Ta chouette évolue avec toi : chaque niveau débloque un accessoire.</p>
-        <small class="lbl">COULEUR</small>
-        <div class="owlpick">${OWL_COLORS.map((c) => `<button class="owlc ${((s.owl || {}).color || "violet") === c.id ? "on" : ""}" data-owlc="${c.id}" title="${c.id}">${owlSVG(c.id, "aucun", 44)}</button>`).join("")}</div>
-        <small class="lbl">ACCESSOIRE</small>
-        <div class="chips">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="chip ${((s.owl || {}).acc || "aucun") === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${ok ? "" : "🔒 "}${a.label}${ok || a.lvl === 1 ? "" : " · niv " + a.lvl}</button>`; }).join("")}</div>
-      </div>
-      <div class="card">
-        <h3>Ma filière</h3>
-        <p class="note">Elle sert à te conseiller les bons chapitres dans Explorer.</p>
-        <div class="chips">${FILIERES.map((f) => `<button class="chip ${s.filiere === f ? "on" : ""}" data-fil="${esc(f)}">${esc(f)}</button>`).join("")}</div>
-      </div>
+    <div class="pf-statuts" id="pfStatuts" hidden>${OWL_ACC.map((a) => `<span class="${a.lvl <= l.n ? "ok" : ""}">Niveau ${a.lvl}</span>`).join("")}<small class="note">Encore ${100 - l.pct} XP pour le niveau suivant.</small></div>
+    <div class="pf-row">
+      <div><h3>Mes préférences</h3><p class="pf-fil">${esc(s.filiere || "Filière non choisie")}</p></div>
+      <button class="btn ghost" onclick="document.getElementById('pfFil').hidden=!document.getElementById('pfFil').hidden">${ICON_PEN} Modifier</button>
     </div>
-    <div class="grid3 stats">
-      <div class="card"><b>${s.fixed}</b><small>erreurs corrigées par toi</small></div>
-      <div class="card"><b>${s.quiz.length}/${QUIZ.length}</b><small>défis réussis</small></div>
-      <div class="card"><b>${s.done.length}/${ALL_SECTIONS.length}</b><small>sections lues</small></div>
+    <div class="chips pf-filchips" id="pfFil" hidden>${FILIERES.map((f) => `<button class="chip ${s.filiere === f ? "on" : ""}" data-fil="${esc(f)}">${esc(f)}</button>`).join("")}</div>
+    <h2 class="pf-h">Personnaliser Axio</h2>
+    <h3 class="pf-sub">Couleur</h3>
+    <div class="owlpick">${OWL_COLORS.map((c) => `<button class="owlc ${col === c.id ? "on" : ""}" data-owlc="${c.id}" title="${c.id}" aria-label="Couleur ${c.id}">${owlSVG(c.id, "aucun", 48)}</button>`).join("")}</div>
+    <h3 class="pf-sub">Accessoires</h3>
+    <div class="pf-acc">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="pf-acc-c ${acc === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${owlSVG(col, a.id, 64)}<b>${a.label}</b><small>${ok ? "Disponible" : ICON_LOCK + " " + (a.lvl - 1) * 100 + " XP · niv. " + a.lvl}</small></button>`; }).join("")}</div>
+    <div class="pf-2">
+      <div><h3 class="pf-sub">Progression par matière</h3>${prog.map(([k, v]) => `<div class="pf-p"><span>${esc(k)}</span><span>${v}%</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}<small class="note">${fini} cours terminé${fini > 1 ? "s" : ""}</small></div>
+      <div><h3 class="pf-sub">Mon activité</h3><div class="pf-stats"><div><b>${s.fixed}</b><small>erreurs corrigées par toi</small></div><div><b>${s.quiz.length}/${QUIZ.length}</b><small>défis réussis</small></div><div><b>${s.done.length}/${ALL_SECTIONS.length}</b><small>sections lues</small></div></div></div>
     </div>
-    <h2>Badges</h2>
-    <div class="grid3">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "" : "locked"}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-    <button class="btn ghost" id="resetAll">Remettre à zéro</button>`;
-  qs("#resetAll").onclick = () => { if (confirm("Effacer XP, favoris et progression ?")) { localStorage.removeItem("snap:state"); location.reload(); } };
+    <h2 class="pf-h">Badges</h2>
+    <div class="pf-badges">${badges.map(([i, t, d, ok]) => `<div class="pf-b ${ok ? "ok" : "locked"}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+    <button class="btn ghost pf-reset" id="resetAll">${u ? "Supprimer mes données de cet appareil" : "Supprimer mes données (invité)"}</button>`;
+  qs("#resetAll").onclick = resetGuest;
 }
 
 /* ---------- Clics globaux ---------- */
@@ -276,5 +289,5 @@ document.addEventListener("click", (ev) => {
   const f = ev.target.closest("[data-filter]");
   if (f) { filter = f.dataset.filter; renderExplorer(); return; }
   const g = ev.target.closest("[data-goto]");
-  if (g) { ev.preventDefault(); const el = qs("#page-" + g.dataset.goto); el ? el.scrollIntoView({ behavior: "smooth" }) : window.open(`${PDF_URL}#page=${+g.dataset.goto + PDF_OFFSET}`); }
+  if (g) { ev.preventDefault(); const el = qs("#page-" + g.dataset.goto); if (el) el.scrollIntoView({ behavior: "smooth" }); }
 });

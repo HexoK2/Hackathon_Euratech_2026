@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comprendre les Intégrales — ∫ f(x) dx</title>
+  <link rel="stylesheet" href="viz.css">
+  <style>
+    .math-var {
+      font-style: italic;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .step-pill {
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 150ms ease;
+    }
+    .step-pill:active {
+      transform: scale(0.96);
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Barre de contrôle compacte -->
+    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-play" type="button" title="Lecture / Pause"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg id="icon-play" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <span id="play-label">Pause</span>
+        </button>
+        <button id="btn-replay" type="button" title="Rejouer depuis le début"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] hover:opacity-90 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          <span class="hidden sm:inline">Rejouer</span>
+        </button>
+      </div>
+
+      <!-- Navigation par étape -->
+      <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="Étapes de l'animation">
+        <button data-step="0" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">1. Aire</button>
+        <button data-step="1" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">2. Rect.</button>
+        <button data-step="2" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">3. Limite</button>
+        <button data-step="3" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">4. ∫</button>
+        <button data-step="4" type="button" class="step-pill px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer">5. F(b)−F(a)</button>
+      </div>
+    </div>
+
+    <!-- Barre de progression fine -->
+    <div class="w-full h-1 rounded-full bg-[var(--secondary)] overflow-hidden">
+      <div id="progress-bar" class="h-full rounded-full transition-none" style="width: 0%;"></div>
+    </div>
+
+    <!-- Bandeau explicatif et formule mathématique -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-[40px] px-1">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="stage-badge" class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded text-xs font-bold shrink-0">f</span>
+        <span id="stage-title" class="text-xs sm:text-sm font-semibold text-[var(--foreground)] truncate">Aire sous la courbe</span>
+      </div>
+      <div id="stage-formula" class="text-xs sm:text-sm font-medium text-[var(--muted-foreground)] tabular-nums">
+        <span class="math-var">f</span>(<span class="math-var">x</span>) = <span class="math-var">x</span>²/3 + 1 sur [0 ; 3]
+      </div>
+    </div>
+
+    <!-- Scène d'animation Canvas -->
+    <div id="canvas-wrap" class="relative w-full rounded-lg border border-[var(--card-border)] overflow-hidden">
+      <canvas id="stage" class="w-full" style="height: 300px;"></canvas>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('stage');
+      const wrap = document.getElementById('canvas-wrap');
+      const ctx = canvas.getContext('2d');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnReplay = document.getElementById('btn-replay');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const playLabel = document.getElementById('play-label');
+      const progressBar = document.getElementById('progress-bar');
+      const stageBadge = document.getElementById('stage-badge');
+      const stageTitle = document.getElementById('stage-title');
+      const stageFormula = document.getElementById('stage-formula');
+      const stepButtons = Array.from(document.querySelectorAll('[data-step]'));
+
+      // Fonction mathématique : f(x) = x²/3 + 1 sur [0, 3], primitive F(x) = x³/9 + x
+      // Intégrale exacte sur [0, 3] = F(3) - F(0) = 6 exactement !
+      const A = 0;
+      const B = 3;
+      const f = (x) => (x * x) / 3 + 1;
+      const F = (x) => (x * x * x) / 9 + x;
+
+      const STAGES = [
+        {
+          id: 'CURVE',
+          duration: 4.0,
+          badge: 'f',
+          title: 'Aire sous la courbe',
+          formulaHTML: '<span class="math-var">f</span>(<span class="math-var">x</span>) = <span class="math-var">x</span>²/3 + 1 sur [<span class="math-var">a</span> ; <span class="math-var">b</span>] = [0 ; 3]',
+          colorKey: 'curve'
+        },
+        {
+          id: 'RECTS',
+          duration: 5.4,
+          badge: '∑',
+          title: 'Découpage en rectangles (Riemann)',
+          formulaHTML: 'Sₙ = ∑ <span class="math-var">f</span>(<span class="math-var">x</span>ₖ)·Δ<span class="math-var">x</span> — approximation avec erreur en rouge',
+          colorKey: 'rect'
+        },
+        {
+          id: 'LIMIT',
+          duration: 6.0,
+          badge: '→∞',
+          title: 'Raffinement : n → +∞ (Δx → 0)',
+          formulaHTML: 'Plus <span class="math-var">n</span> grandit, plus l’erreur disparaît : Sₙ → <strong>6,00</strong>',
+          colorKey: 'limit'
+        },
+        {
+          id: 'EXACT',
+          duration: 4.5,
+          badge: '∫',
+          title: 'L’intégrale exacte',
+          formulaHTML: '<strong>∫₀³ <span class="math-var">f</span>(<span class="math-var">x</span>) d<span class="math-var">x</span> = 6</strong> — somme continue de tranches d<span class="math-var">x</span>',
+          colorKey: 'exact'
+        },
+        {
+          id: 'FTC',
+          duration: 6.0,
+          badge: 'F',
+          title: 'Théorème fondamental (glissez x)',
+          formulaHTML: '<strong>∫₀ˣ <span class="math-var">f</span>(<span class="math-var">t</span>) d<span class="math-var">t</span> = F(<span class="math-var">x</span>) − F(0)</strong>',
+          colorKey: 'ftc'
+        }
+      ];
+
+      const TOTAL_DURATION = STAGES.reduce((acc, s) => acc + s.duration, 0);
+      const STAGE_STARTS = [];
+      let accum = 0;
+      for (const s of STAGES) {
+        STAGE_STARTS.push(accum);
+        accum += s.duration;
+      }
+
+      // État d'animation
+      let elapsed = 0;
+      let playing = true;
+      let lastTs = null;
+      let currentStageIdx = -1;
+
+      // État interactif étape 5 (glisser la borne x)
+      let userX = null; // null tant que l'utilisateur n'a pas saisi le curseur
+      let dragging = false;
+      let stage5Panels = null; // { left: {x0, x1, y0, y1}, right: {x0, x1, y0, y1} }
+
+      let W = 640;
+      let H = 300;
+      let DPR = window.devicePixelRatio || 1;
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const clamp01 = (v) => clamp(v, 0, 1);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+      const easeInOutCubic = (t) => {
+        t = clamp01(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const fmtFr = (v, d = 2) => v.toFixed(d).replace('.', ',');
+
+      function getTheme() {
+        const root = document.documentElement;
+        const style = getComputedStyle(root);
+        const isLight = root.classList.contains('light');
+        const fg = style.getPropertyValue('--foreground').trim() || (isLight ? '#18181b' : '#f4f4f5');
+        const muted = style.getPropertyValue('--muted-foreground').trim() || (isLight ? '#52525b' : '#a1a1aa');
+        const card = style.getPropertyValue('--card').trim() || (isLight ? '#ffffff' : '#18181b');
+        const border = style.getPropertyValue('--card-border').trim() || (isLight ? '#e4e4e7' : '#27272a');
+
+        return {
+          isLight,
+          fg,
+          muted,
+          card,
+          border,
+          surfaceBg: isLight ? 'rgba(0, 0, 0, 0.025)' : 'rgba(255, 255, 255, 0.03)',
+          grid: isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(244, 244, 245, 0.08)',
+          axis: isLight ? 'rgba(24, 24, 27, 0.42)' : 'rgba(244, 244, 245, 0.42)',
+          pillBg: isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(24, 24, 27, 0.88)',
+          colors: {
+            curve: {
+              main: isLight ? '#2563eb' : '#3b82f6',
+              soft: isLight ? 'rgba(37, 99, 235, 0.14)' : 'rgba(59, 130, 246, 0.18)',
+              glow: isLight ? 'rgba(37, 99, 235, 0.34)' : 'rgba(59, 130, 246, 0.48)',
+              text: isLight ? '#1d4ed8' : '#60a5fa',
+              badgeBg: isLight ? 'rgba(37, 99, 235, 0.14)' : 'rgba(59, 130, 246, 0.22)'
+            },
+            rect: {
+              main: isLight ? '#059669' : '#10b981',
+              soft: isLight ? 'rgba(5, 150, 105, 0.22)' : 'rgba(16, 185, 129, 0.26)',
+              glow: isLight ? 'rgba(5, 150, 105, 0.32)' : 'rgba(16, 185, 129, 0.45)',
+              text: isLight ? '#047857' : '#34d399',
+              badgeBg: isLight ? 'rgba(5, 150, 105, 0.14)' : 'rgba(16, 185, 129, 0.22)'
+            },
+            err: {
+              main: isLight ? '#dc2626' : '#ef4444',
+              soft: isLight ? 'rgba(220, 38, 38, 0.24)' : 'rgba(239, 68, 68, 0.30)',
+              text: isLight ? '#b91c1c' : '#f87171'
+            },
+            limit: {
+              main: isLight ? '#d97706' : '#f59e0b',
+              soft: isLight ? 'rgba(217, 119, 6, 0.22)' : 'rgba(245, 158, 11, 0.26)',
+              glow: isLight ? 'rgba(217, 119, 6, 0.34)' : 'rgba(245, 158, 11, 0.46)',
+              text: isLight ? '#b45309' : '#fbbf24',
+              badgeBg: isLight ? 'rgba(217, 119, 6, 0.14)' : 'rgba(245, 158, 11, 0.22)'
+            },
+            exact: {
+              main: isLight ? '#059669' : '#10b981',
+              soft: isLight ? 'rgba(5, 150, 105, 0.24)' : 'rgba(16, 185, 129, 0.28)',
+              glow: isLight ? 'rgba(5, 150, 105, 0.36)' : 'rgba(16, 185, 129, 0.50)',
+              text: isLight ? '#047857' : '#34d399',
+              badgeBg: isLight ? 'rgba(5, 150, 105, 0.14)' : 'rgba(16, 185, 129, 0.22)'
+            },
+            ftc: {
+              main: isLight ? '#7c3aed' : '#a78bfa',
+              soft: isLight ? 'rgba(124, 58, 237, 0.16)' : 'rgba(167, 139, 250, 0.20)',
+              glow: isLight ? 'rgba(124, 58, 237, 0.35)' : 'rgba(167, 139, 250, 0.50)',
+              text: isLight ? '#6d28d9' : '#c4b5fd',
+              badgeBg: isLight ? 'rgba(124, 58, 237, 0.14)' : 'rgba(167, 139, 250, 0.22)'
+            }
+          }
+        };
+      }
+
+      function roundRectPath(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawPill(x, y, text, opts) {
+        const {
+          font = '600 12px system-ui, -apple-system, sans-serif',
+          bg,
+          border,
+          color,
+          padX = 10,
+          padY = 4,
+          alpha = 1,
+          align = 'center'
+        } = opts;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = font;
+        const tw = ctx.measureText(text).width;
+        const pw = tw + padX * 2;
+        const ph = 14 + padY * 2;
+        const left = align === 'center' ? x - pw / 2 : align === 'right' ? x - pw : x;
+        const top = y - ph / 2;
+
+        roundRectPath(left, top, pw, ph, ph / 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        if (border) {
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, left + pw / 2, top + ph / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function getStageInfo(t) {
+        const clamped = clamp(t, 0, TOTAL_DURATION);
+        for (let i = 0; i < STAGES.length; i++) {
+          const start = STAGE_STARTS[i];
+          const end = start + STAGES[i].duration;
+          if (clamped < end || i === STAGES.length - 1) {
+            return {
+              index: i,
+              stage: STAGES[i],
+              localT: Math.max(0, clamped - start),
+              p: clamp01((clamped - start) / STAGES[i].duration)
+            };
+          }
+        }
+        return { index: 0, stage: STAGES[0], localT: 0, p: 0 };
+      }
+
+      function getStage5X(p) {
+        if (userX !== null) return userX;
+        // Animation progressive de x de 0 -> 3 dans l'étape 5
+        return 3 * easeInOutCubic(clamp01((p - 0.12) / 0.72));
+      }
+
+      function syncUI(info, theme) {
+        const pct = (elapsed / TOTAL_DURATION) * 100;
+        progressBar.style.width = pct.toFixed(2) + '%';
+        const c = theme.colors[info.stage.colorKey];
+        progressBar.style.backgroundColor = c.main;
+
+        if (currentStageIdx !== info.index) {
+          stageBadge.style.backgroundColor = c.badgeBg;
+          stageBadge.style.color = c.text;
+          stageBadge.textContent = info.stage.badge;
+          stageTitle.textContent = info.stage.title;
+          stageFormula.innerHTML = info.stage.formulaHTML;
+
+          stepButtons.forEach((btn, idx) => {
+            const st = STAGES[idx];
+            const bc = theme.colors[st.colorKey];
+            if (idx === info.index) {
+              btn.style.backgroundColor = bc.badgeBg;
+              btn.style.color = bc.text;
+              btn.style.borderColor = bc.main;
+            } else {
+              btn.style.backgroundColor = 'transparent';
+              btn.style.color = theme.muted;
+              btn.style.borderColor = theme.border;
+            }
+          });
+          currentStageIdx = info.index;
+        }
+
+        // Mise à jour en direct de la formule à l'étape 5 quand on glisse x
+        if (info.index === 4) {
+          const xv = getStage5X(info.p);
+          const area = F(xv);
+          stageFormula.innerHTML =
+            `<strong>∫₀<sup>${fmtFr(xv, 1)}</sup> <span class="math-var">f</span>(<span class="math-var">t</span>) d<span class="math-var">t</span> = F(${fmtFr(xv, 1)}) − F(0) = ${fmtFr(area, 2)}</strong>`;
+        }
+      }
+
+      // Convertisseur de repère pour les graphiques
+      function makePlot(left, top, width, height, xMin, xMax, yMin, yMax) {
+        return {
+          left, top, width, height,
+          right: left + width,
+          bottom: top + height,
+          xMin, xMax, yMin, yMax,
+          toX: (x) => left + ((x - xMin) / (xMax - xMin)) * width,
+          toY: (y) => top + height - ((y - yMin) / (yMax - yMin)) * height,
+          fromX: (px) => xMin + ((px - left) / width) * (xMax - xMin)
+        };
+      }
+
+      function drawAxes(plot, theme, opts = {}) {
+        const { xTicks = [0, 1, 2, 3], yTicks = [1, 2, 3, 4], xLabel = 'x', yLabel = 'y', alpha = 1 } = opts;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Grille légère
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        yTicks.forEach((yv) => {
+          const py = plot.toY(yv);
+          ctx.beginPath();
+          ctx.moveTo(plot.left, py);
+          ctx.lineTo(plot.right, py);
+          ctx.stroke();
+        });
+        xTicks.forEach((xv) => {
+          if (xv === 0) return;
+          const px = plot.toX(xv);
+          ctx.beginPath();
+          ctx.moveTo(px, plot.top);
+          ctx.lineTo(px, plot.bottom);
+          ctx.stroke();
+        });
+
+        // Axes X et Y
+        const originX = plot.toX(0);
+        const originY = plot.toY(0);
+        ctx.strokeStyle = theme.axis;
+        ctx.lineWidth = 1.6;
+
+        // Axe X
+        ctx.beginPath();
+        ctx.moveTo(plot.left - 6, originY);
+        ctx.lineTo(plot.right + 10, originY);
+        ctx.stroke();
+        // Flèche X
+        ctx.fillStyle = theme.axis;
+        ctx.beginPath();
+        ctx.moveTo(plot.right + 13, originY);
+        ctx.lineTo(plot.right + 5, originY - 4);
+        ctx.lineTo(plot.right + 5, originY + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Axe Y
+        ctx.beginPath();
+        ctx.moveTo(originX, plot.bottom + 6);
+        ctx.lineTo(originX, plot.top - 10);
+        ctx.stroke();
+        // Flèche Y
+        ctx.beginPath();
+        ctx.moveTo(originX, plot.top - 13);
+        ctx.lineTo(originX - 4, plot.top - 5);
+        ctx.lineTo(originX + 4, plot.top - 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Graduations numériques (>= 12px)
+        ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = theme.muted;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        xTicks.forEach((xv) => {
+          const px = plot.toX(xv);
+          ctx.beginPath();
+          ctx.moveTo(px, originY - 3);
+          ctx.lineTo(px, originY + 3);
+          ctx.stroke();
+          ctx.fillText(String(xv), px, originY + 7);
+        });
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        yTicks.forEach((yv) => {
+          if (yv === 0) return;
+          const py = plot.toY(yv);
+          ctx.beginPath();
+          ctx.moveTo(originX - 3, py);
+          ctx.lineTo(originX + 3, py);
+          ctx.stroke();
+          ctx.fillText(String(yv), originX - 7, py);
+        });
+
+        // Labels d'axes
+        ctx.font = 'italic 600 12px Georgia, serif';
+        ctx.fillStyle = theme.muted;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(xLabel, plot.right + 16, originY);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(yLabel, originX - 8, plot.top - 4);
+
+        ctx.restore();
+      }
+
+      function traceCurve(plot, fn, xStart, xEnd, color, lineWidth = 2.6, alpha = 1) {
+        if (xEnd <= xStart) return;
+        const steps = 80;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const x = lerp(xStart, xEnd, i / steps);
+          const px = plot.toX(x);
+          const py = plot.toY(fn(x));
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function fillUnderCurve(plot, fn, xStart, xEnd, fillStyle, alpha = 1) {
+        if (xEnd <= xStart) return;
+        const steps = 80;
+        const baseY = plot.toY(0);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fillStyle;
+        ctx.beginPath();
+        ctx.moveTo(plot.toX(xStart), baseY);
+        for (let i = 0; i <= steps; i++) {
+          const x = lerp(xStart, xEnd, i / steps);
+          ctx.lineTo(plot.toX(x), plot.toY(fn(x)));
+        }
+        ctx.lineTo(plot.toX(xEnd), baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Scène principale : Étapes 1 à 4
+      function drawMainIntegralScene(info, theme, fadeAlpha) {
+        ctx.save();
+        ctx.globalAlpha = fadeAlpha;
+
+        const compact = W < 460;
+        const plotLeft = compact ? 38 : 54;
+        const plotRightPad = compact ? 30 : 48;
+        const plotTop = 48;
+        const plotBottomPad = 42;
+        const plot = makePlot(plotLeft, plotTop, W - plotLeft - plotRightPad, H - plotTop - plotBottomPad, -0.25, 3.35, 0, 4.4);
+
+        const idx = info.index;
+        const p = info.p;
+        const baseY = plot.toY(0);
+
+        // 1. Axes
+        const axisA = idx === 0 ? easeOutCubic(clamp01(p / 0.25)) : 1;
+        drawAxes(plot, theme, {
+          xTicks: [0, 1, 2, 3],
+          yTicks: [1, 2, 3, 4],
+          xLabel: 'x',
+          yLabel: 'f(x)',
+          alpha: fadeAlpha * axisA
+        });
+
+        // 2. Étape 1 : Tracé de la courbe + zone cible
+        const curveEnd = idx === 0 ? lerp(-0.15, 3.25, easeInOutCubic(clamp01((p - 0.15) / 0.42))) : 3.25;
+
+        if (idx === 0 && p > 0.52) {
+          const areaA = easeOutCubic(clamp01((p - 0.52) / 0.32));
+          fillUnderCurve(plot, f, A, B, theme.colors.curve.soft, fadeAlpha * areaA);
+
+          // Bornes a = 0 et b = 3
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha * areaA;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = theme.colors.curve.main;
+          ctx.lineWidth = 1.5;
+          [A, B].forEach((bv) => {
+            ctx.beginPath();
+            ctx.moveTo(plot.toX(bv), baseY);
+            ctx.lineTo(plot.toX(bv), plot.toY(f(bv)));
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          // Étiquettes a et b + question d'aire
+          drawPill(plot.toX(1.65), plot.toY(0.95), 'Aire = ?', {
+            font: '700 13px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.curve.main,
+            color: theme.colors.curve.text,
+            padX: 11,
+            padY: 4,
+            alpha: fadeAlpha * areaA
+          });
+        }
+
+        // 3. Étape 2 : Somme de Riemann avec n = 4 rectangles + erreur en rouge
+        if (idx === 1) {
+          const n = 4;
+          const dx = (B - A) / n;
+          const errA = easeOutCubic(clamp01((p - 0.62) / 0.24));
+
+          for (let k = 0; k < n; k++) {
+            const xk = A + k * dx;
+            const xNext = xk + dx;
+            const start = 0.06 + k * 0.11;
+            const grow = easeOutCubic(clamp01((p - start) / 0.22));
+            if (grow <= 0) continue;
+
+            const hVal = f(xk) * grow;
+            const rx = plot.toX(xk);
+            const rw = plot.toX(xNext) - rx;
+            const ry = plot.toY(hVal);
+            const rh = baseY - ry;
+
+            // Rectangle vert
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha;
+            ctx.fillStyle = theme.colors.rect.soft;
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeStyle = theme.colors.rect.main;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(rx, ry, rw, rh);
+
+            // Chapeau d'erreur en rouge entre le haut du rectangle et la courbe
+            if (errA > 0 && grow >= 0.99) {
+              ctx.globalAlpha = fadeAlpha * errA;
+              ctx.fillStyle = theme.colors.err.soft;
+              ctx.beginPath();
+              ctx.moveTo(rx, ry);
+              for (let s = 0; s <= 16; s++) {
+                const xs = lerp(xk, xNext, s / 16);
+                ctx.lineTo(plot.toX(xs), plot.toY(f(xs)));
+              }
+              ctx.lineTo(rx + rw, ry);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+
+            // Point d'échantillonnage (xk, f(xk))
+            if (grow > 0.85) {
+              ctx.save();
+              ctx.globalAlpha = fadeAlpha;
+              ctx.fillStyle = theme.colors.rect.main;
+              ctx.beginPath();
+              ctx.arc(rx, plot.toY(f(xk)), 3.6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          // Annotation Δx et f(xₖ) sur le 3e rectangle (k = 2)
+          if (p > 0.42) {
+            const annA = easeOutCubic(clamp01((p - 0.42) / 0.20));
+            const x2 = A + 2 * dx;
+            const x3 = x2 + dx;
+            const midX = (plot.toX(x2) + plot.toX(x3)) / 2;
+            const topY = plot.toY(f(x2));
+
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha * annA;
+            // Double flèche Δx sous la base interne
+            ctx.strokeStyle = theme.colors.rect.main;
+            ctx.lineWidth = 1.6;
+            const yDx = baseY - 12;
+            ctx.beginPath();
+            ctx.moveTo(plot.toX(x2) + 4, yDx);
+            ctx.lineTo(plot.toX(x3) - 4, yDx);
+            ctx.stroke();
+
+            ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = theme.colors.rect.text;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('Δx', midX, yDx - 3);
+
+            // Étiquette f(xₖ)
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('f(xₖ)', midX, (topY + baseY) / 2 - 6);
+            ctx.restore();
+          }
+
+          // Cartouche somme et erreur
+          const s4 = (f(0) + f(0.75) + f(1.5) + f(2.25)) * 0.75;
+          drawPill(W / 2, 20, `n = 4   |   S₄ = ${fmtFr(s4)}  (exacte = 6,00)`, {
+            font: '600 12px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: errA > 0.2 ? theme.colors.err.main : theme.colors.rect.main,
+            color: theme.fg,
+            padX: 11,
+            padY: 4,
+            align: 'center',
+            alpha: fadeAlpha * easeOutCubic(clamp01(p / 0.18))
+          });
+        }
+
+        // 4. Étape 3 : Raffinement continu n = 4 -> 160 (Δx -> 0)
+        if (idx === 2) {
+          const easeP = easeInOutCubic(clamp01(p / 0.88));
+          const n = Math.max(4, Math.round(4 * Math.pow(36, easeP)));
+          const dx = (B - A) / n;
+          let sum = 0;
+
+          // Couleur qui glisse doucement de l'ambre vers le vert émeraude quand la précision augmente
+          const useExactCol = p > 0.78;
+          const fillCol = useExactCol ? theme.colors.exact.soft : theme.colors.limit.soft;
+          const strokeCol = useExactCol ? theme.colors.exact.main : theme.colors.limit.main;
+
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha;
+          for (let k = 0; k < n; k++) {
+            const xk = A + k * dx;
+            const yk = f(xk);
+            sum += yk * dx;
+
+            const rx = plot.toX(xk);
+            const rw = Math.max(1, plot.toX(xk + dx) - rx);
+            const ry = plot.toY(yk);
+            const rh = baseY - ry;
+
+            ctx.fillStyle = fillCol;
+            ctx.fillRect(rx, ry, rw, rh);
+            if (n <= 45) {
+              ctx.strokeStyle = strokeCol;
+              ctx.lineWidth = n > 20 ? 0.8 : 1.25;
+              ctx.strokeRect(rx, ry, rw, rh);
+            }
+          }
+
+          // Résidu d'erreur rouge qui s'amenuise visiblement
+          if (n <= 60) {
+            ctx.fillStyle = theme.colors.err.soft;
+            for (let k = 0; k < n; k++) {
+              const xk = A + k * dx;
+              const xNext = xk + dx;
+              const rx = plot.toX(xk);
+              const rx2 = plot.toX(xNext);
+              const ry = plot.toY(f(xk));
+              ctx.beginPath();
+              ctx.moveTo(rx, ry);
+              ctx.lineTo(rx2, plot.toY(f(xNext)));
+              ctx.lineTo(rx2, ry);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+
+          // Lecture en direct de la convergence
+          const labelTxt = p > 0.88
+            ? `n → +∞   |   Δx → 0   |   Sₙ → 6,00`
+            : `n = ${n}   |   Δx = ${fmtFr(dx, 2)}   |   Sₙ = ${fmtFr(sum, 2)}`;
+          drawPill(W / 2, 20, labelTxt, {
+            font: '600 12px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: useExactCol ? theme.colors.exact.main : theme.colors.limit.main,
+            color: useExactCol ? theme.colors.exact.text : theme.colors.limit.text,
+            padX: 11,
+            padY: 4,
+            align: 'center',
+            alpha: fadeAlpha
+          });
+        }
+
+        // 5. Étape 4 : Intégrale exacte par balayage continu d'une tranche infinitésimale dx
+        if (idx === 3) {
+          const sweepX = lerp(A, B, easeInOutCubic(clamp01(p / 0.72)));
+          const grad = ctx.createLinearGradient(0, plot.toY(4), 0, baseY);
+          grad.addColorStop(0, theme.colors.exact.soft);
+          grad.addColorStop(1, theme.isLight ? 'rgba(5, 150, 105, 0.06)' : 'rgba(16, 185, 129, 0.08)');
+
+          fillUnderCurve(plot, f, A, sweepX, grad, fadeAlpha);
+
+          // Tranche infinitésimale lumineuse dx qui balaye la zone
+          if (p < 0.82) {
+            const sx = plot.toX(sweepX);
+            const sy = plot.toY(f(sweepX));
+            ctx.save();
+            ctx.globalAlpha = fadeAlpha;
+            ctx.fillStyle = theme.colors.exact.main;
+            ctx.fillRect(sx - 2, sy, 4, baseY - sy);
+
+            // Étiquette dx près de la tranche
+            if (sweepX > 0.35 && sweepX < 2.85) {
+              drawPill(sx, sy - 14, 'f(x)·dx', {
+                font: '700 12px system-ui, -apple-system, sans-serif',
+                bg: theme.pillBg,
+                border: theme.colors.exact.main,
+                color: theme.colors.exact.text,
+                padX: 7,
+                padY: 2,
+                alpha: fadeAlpha
+              });
+            }
+            ctx.restore();
+          }
+
+          // Bornes verticales propres
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha;
+          ctx.strokeStyle = theme.colors.exact.main;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(plot.toX(A), baseY);
+          ctx.lineTo(plot.toX(A), plot.toY(f(A)));
+          if (sweepX > 0.02) {
+            ctx.moveTo(plot.toX(sweepX), baseY);
+            ctx.lineTo(plot.toX(sweepX), plot.toY(f(sweepX)));
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Résultat exact affiché au cœur de la zone
+          const curArea = F(sweepX);
+          const badgeTxt = p >= 0.72 ? `∫₀³ f(x) dx = 6,00` : `Aire accumulée = ${fmtFr(curArea, 2)}`;
+          drawPill(plot.toX(1.72), plot.toY(1.05), badgeTxt, {
+            font: '700 13px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.exact.main,
+            color: theme.colors.exact.text,
+            padX: 12,
+            padY: 5,
+            alpha: fadeAlpha * easeOutCubic(clamp01(p / 0.20))
+          });
+
+          // Rappel de passage à la limite en haut
+          drawPill(W / 2, 20, 'lim (n→∞) ∑ f(xₖ)·Δx  =  ∫₀³ f(x) dx', {
+            font: '600 12px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.exact.main,
+            color: theme.colors.exact.text,
+            padX: 11,
+            padY: 4,
+            align: 'center',
+            alpha: fadeAlpha
+          });
+        }
+
+        // Courbe f(x) tracée au-dessus des rectangles et zones pour rester nette
+        traceCurve(plot, f, -0.15, curveEnd, theme.colors.curve.main, 2.8, fadeAlpha);
+
+        // Étiquette de la courbe f(x)
+        if (curveEnd > 2.4) {
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha * clamp01((curveEnd - 2.4) / 0.5);
+          ctx.font = 'italic 700 13px Georgia, serif';
+          ctx.fillStyle = theme.colors.curve.text;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('y = f(x)', plot.toX(2.92), plot.toY(f(2.92)) - 8);
+          ctx.restore();
+        }
+
+        // Repères a et b sous l'axe X
+        if (idx >= 1 || p > 0.52) {
+          const abAlpha = idx === 0 ? easeOutCubic(clamp01((p - 0.52) / 0.25)) : 1;
+          ctx.save();
+          ctx.globalAlpha = fadeAlpha * abAlpha;
+          ctx.font = 'italic 700 12px Georgia, serif';
+          ctx.fillStyle = theme.colors.curve.text;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText('a', plot.toX(A), baseY + 23);
+          ctx.fillText('b', plot.toX(B), baseY + 23);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // Étape 5 : Théorème fondamental — double graphique synchronisé f(x) et primitive F(x)
+      function drawFTCScene(p, theme) {
+        const compact = W < 470;
+        const fadeIn = easeOutCubic(clamp01(p / 0.14));
+        const xv = getStage5X(p);
+        const area = F(xv);
+
+        const gap = compact ? 28 : 44;
+        const padLeft = compact ? 30 : 42;
+        const padRight = compact ? 22 : 34;
+        const panelW = (W - padLeft - padRight - gap) / 2;
+        const topY = 52;
+        const plotH = H - topY - 44;
+
+        const leftPlot = makePlot(padLeft, topY, panelW, plotH, -0.15, 3.25, 0, 4.4);
+        const rightPlot = makePlot(padLeft + panelW + gap, topY, panelW, plotH, -0.15, 3.25, 0, 6.6);
+        stage5Panels = { left: leftPlot, right: rightPlot };
+
+        ctx.save();
+        ctx.globalAlpha = fadeIn;
+
+        // Titre central supérieur
+        const hint = userX !== null
+          ? `x = ${fmtFr(xv, 2)}  →  Aire = F(${fmtFr(xv, 2)}) − F(0) = ${fmtFr(area, 2)}`
+          : (p > 0.86
+            ? '∫₀³ f(x) dx = F(3) − F(0) = 6  (glissez le curseur x !)'
+            : 'Théorème fondamental : l’aire sous f égale la variation de F');
+        drawPill(W / 2, 20, hint, {
+          font: '600 12px system-ui, -apple-system, sans-serif',
+          bg: theme.pillBg,
+          border: theme.colors.ftc.main,
+          color: theme.colors.ftc.text,
+          padX: 11,
+          padY: 4,
+          alpha: fadeIn
+        });
+
+        // === PANNEAU GAUCHE : Aire sous f(x) de 0 à x ===
+        drawAxes(leftPlot, theme, {
+          xTicks: [0, 1, 2, 3],
+          yTicks: [1, 2, 3, 4],
+          xLabel: 'x',
+          yLabel: 'f',
+          alpha: fadeIn
+        });
+
+        fillUnderCurve(leftPlot, f, 0, xv, theme.colors.exact.soft, fadeIn);
+        traceCurve(leftPlot, f, 0, 3.1, theme.colors.curve.main, 2.4, fadeIn);
+
+        // Ligne verticale mobile x sur le graphe de f
+        const lx = leftPlot.toX(xv);
+        const lyTop = leftPlot.toY(f(xv));
+        const lyBase = leftPlot.toY(0);
+
+        ctx.strokeStyle = theme.colors.exact.main;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx, lyBase);
+        ctx.lineTo(lx, lyTop);
+        ctx.stroke();
+
+        // Poignée glissable sur l'axe X (panneau gauche)
+        ctx.fillStyle = theme.colors.exact.main;
+        ctx.beginPath();
+        ctx.arc(lx, lyBase, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = theme.card;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Étiquette aire
+        if (xv > 0.65) {
+          drawPill(leftPlot.toX(xv * 0.54), leftPlot.toY(0.85), fmtFr(area, 2), {
+            font: '700 12px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.exact.main,
+            color: theme.colors.exact.text,
+            padX: 7,
+            padY: 2,
+            alpha: fadeIn
+          });
+        }
+
+        // Sous-titre panneau gauche
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = theme.colors.curve.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('Aire sous f(t) de 0 à x', leftPlot.left + leftPlot.width / 2, H - 17);
+
+        // === FLÈCHE D'ÉGALITÉ AU CENTRE ===
+        const midX = leftPlot.right + gap / 2;
+        const midY = topY + plotH * 0.48;
+        drawPill(midX, midY, '=', {
+          font: '700 14px system-ui, -apple-system, sans-serif',
+          bg: theme.pillBg,
+          border: theme.colors.ftc.main,
+          color: theme.colors.ftc.text,
+          padX: 7,
+          padY: 3,
+          alpha: fadeIn
+        });
+
+        // === PANNEAU DROIT : Primitive F(x) = x³/9 + x ===
+        drawAxes(rightPlot, theme, {
+          xTicks: [0, 1, 2, 3],
+          yTicks: [2, 4, 6],
+          xLabel: 'x',
+          yLabel: 'F',
+          alpha: fadeIn
+        });
+
+        // Courbe F(x) en pointillés au-delà de x, pleine jusqu'à x
+        traceCurve(rightPlot, F, 0, 3.1, theme.colors.ftc.soft, 2.2, fadeIn);
+        traceCurve(rightPlot, F, 0, xv, theme.colors.ftc.main, 2.6, fadeIn);
+
+        const rx = rightPlot.toX(xv);
+        const ryVal = rightPlot.toY(area);
+        const ryBase = rightPlot.toY(0);
+
+        // Barre verticale de hauteur F(x) - F(0)
+        ctx.strokeStyle = theme.colors.ftc.main;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(rx, ryBase);
+        ctx.lineTo(rx, ryVal);
+        ctx.stroke();
+
+        // Point sur la courbe F(x)
+        ctx.fillStyle = theme.colors.ftc.main;
+        ctx.beginPath();
+        ctx.arc(rx, ryVal, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ligne horizontale pointillée vers l'axe Y
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = theme.colors.ftc.main;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rightPlot.toX(0), ryVal);
+        ctx.lineTo(rx, ryVal);
+        ctx.stroke();
+        ctx.restore();
+
+        // Poignée glissable sur l'axe X (panneau droit)
+        ctx.fillStyle = theme.colors.ftc.main;
+        ctx.beginPath();
+        ctx.arc(rx, ryBase, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = theme.card;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Badge valeur F(x)
+        if (xv > 0.35) {
+          const pillX = clamp(rx - 22, rightPlot.left + 48, rightPlot.right - 46);
+          const pillY = clamp(ryVal - 16, topY + 12, ryBase - 22);
+          drawPill(pillX, pillY, `F(${fmtFr(xv, 1)}) = ${fmtFr(area, 2)}`, {
+            font: '700 12px system-ui, -apple-system, sans-serif',
+            bg: theme.pillBg,
+            border: theme.colors.ftc.main,
+            color: theme.colors.ftc.text,
+            padX: 7,
+            padY: 2,
+            alpha: fadeIn
+          });
+        }
+
+        // Sous-titre panneau droit
+        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = theme.colors.ftc.text;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('Primitive F(x) = x³/9 + x', rightPlot.left + rightPlot.width / 2, H - 17);
+
+        ctx.restore();
+      }
+
+      function draw() {
+        const theme = getTheme();
+        const info = getStageInfo(elapsed);
+        syncUI(info, theme);
+
+        ctx.save();
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.fillStyle = theme.surfaceBg;
+        ctx.fillRect(0, 0, W, H);
+
+        if (info.index < 4) {
+          drawMainIntegralScene(info, theme, 1);
+        } else {
+          if (info.p < 0.10) {
+            const fadeOut = 1 - info.p / 0.10;
+            drawMainIntegralScene({ index: 3, stage: STAGES[3], localT: STAGES[3].duration, p: 1 }, theme, fadeOut);
+          }
+          drawFTCScene(info.p, theme);
+        }
+
+        ctx.restore();
+      }
+
+      function setPlaying(state) {
+        playing = state;
+        iconPlay.classList.toggle('hidden', playing);
+        iconPause.classList.toggle('hidden', !playing);
+        playLabel.textContent = playing ? 'Pause' : (elapsed >= TOTAL_DURATION ? 'Rejouer' : 'Lecture');
+      }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+
+        if (playing) {
+          elapsed += dt;
+          if (elapsed >= TOTAL_DURATION) {
+            elapsed = TOTAL_DURATION;
+            setPlaying(false);
+          }
+        }
+        draw();
+        requestAnimationFrame(tick);
+      }
+
+      function resize() {
+        const rect = wrap.getBoundingClientRect();
+        W = Math.max(280, Math.round(rect.width));
+        H = 300;
+        DPR = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        draw();
+      }
+
+      // Contrôles boutons
+      btnPlay.addEventListener('click', () => {
+        if (elapsed >= TOTAL_DURATION) {
+          elapsed = 0;
+          userX = null;
+          currentStageIdx = -1;
+          setPlaying(true);
+        } else {
+          setPlaying(!playing);
+        }
+      });
+
+      btnReplay.addEventListener('click', () => {
+        elapsed = 0;
+        userX = null;
+        currentStageIdx = -1;
+        setPlaying(true);
+        draw();
+      });
+
+      stepButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-step'), 10);
+          elapsed = STAGE_STARTS[idx] + 0.01;
+          userX = null;
+          currentStageIdx = -1;
+          setPlaying(true);
+          draw();
+        });
+      });
+
+      // Interaction glisser x à l'étape 5 (souris + tactile)
+      function updateInteractiveX(clientX) {
+        const info = getStageInfo(elapsed);
+        if (info.index !== 4 || !stage5Panels) return false;
+        const rect = canvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+
+        let targetPlot = null;
+        if (px <= stage5Panels.left.right + 16) {
+          targetPlot = stage5Panels.left;
+        } else {
+          targetPlot = stage5Panels.right;
+        }
+        const xVal = clamp(targetPlot.fromX(px), A, B);
+        userX = xVal;
+        draw();
+        return true;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const info = getStageInfo(elapsed);
+        if (info.index !== 4) return;
+        dragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        setPlaying(false);
+        updateInteractiveX(e.clientX);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const info = getStageInfo(elapsed);
+        canvas.style.cursor = info.index === 4 ? (dragging ? 'grabbing' : 'ew-resize') : 'default';
+        if (dragging) {
+          updateInteractiveX(e.clientX);
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (dragging) {
+          dragging = false;
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      canvas.addEventListener('pointercancel', () => {
+        dragging = false;
+      });
+
+      window.addEventListener('themechange', () => {
+        currentStageIdx = -1;
+        draw();
+      });
+
+      const ro = new ResizeObserver(resize);
+      ro.observe(wrap);
+
+      resize();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

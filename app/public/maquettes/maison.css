@@ -1,0 +1,150 @@
+/* =====================================================================
+   Maquette « Copie corrigée » (refonte maison, 6/12)
+   Palette « stylo et surligneur » : le violet du logo pour agir, l'encre pour lire et pour l'état choisi,
+   le jaune surligneur et le rouge correcteur réservés à l'erreur, le vert au juste.
+   Ergonomie : une action principale par écran, les actions avant la démo, rien d'affiché quand c'est vide.
+   ===================================================================== */
+:root{
+  --bg:#f6f6f9;        /* fond : gris très froid, la page blanche reste aux cartes */
+  --surface:#fff;
+  --ink:#1a1730;       /* texte, 16,5:1 sur blanc */
+  --mute:#5e5a72;      /* texte discret, 6,6:1 sur blanc */
+  --line:#e4e3ec; --line2:#cfcddb;
+  --p:#4b2fc7; --pD:#36209a; --pS:#efecfb; --soft:#f1f0f6;   /* violet du logo : boutons, liens, marque */
+  --hl:#ffd84d;        /* surligneur : uniquement la ligne fausse */
+  --red:#d93a3f; --redS:#fdeeee;   /* 4,6:1 sur blanc */
+  --green:#15855a; --greenS:#e8f5ef; /* 4,7:1 sur blanc */
+  --ink2:#26207a;      /* encre de la copie */
+  --r:14px; --side:#fff; --sideInk:#5e5a72; --sideOn:#1a1730;
+  --fH:Manrope,"DM Sans",system-ui,sans-serif; --fB:"DM Sans",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+body{font-size:16px;line-height:1.6;background:var(--bg)}
+h1{font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.025em;line-height:1.15}
+h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.lead{font-size:17px;max-width:60ch;color:var(--mute)}
+a{color:var(--p)}
+
+/* Logo officiel */
+.bname{display:block;width:96px;height:40px;font-size:0;color:transparent;background:url(logo-axio.png) left center/contain no-repeat}
+.bname em{display:none}
+
+/* Surfaces : une bordure fine, pas d'ombre ; seul ce qui se clique réagit au survol */
+.card{border-radius:var(--r);border:1px solid var(--line);box-shadow:none;background:#fff}
+a.card,.tile{transition:border-color .2s var(--ease),transform .2s var(--ease)}
+a.card:hover{border-color:var(--line2)}
+
+/* Boutons : violet = action principale, contour = secondaire */
+.btn{border-radius:10px;min-height:44px;padding:10px 20px;font-weight:700;font-size:15px;background:var(--p);transition:background .15s var(--ease),transform .1s}
+.btn:hover{background:var(--pD)}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:#fff;border:1px solid var(--line2);color:var(--ink);border-radius:10px}
+.btn.ghost:hover{background:var(--soft)}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+
+/* État choisi en encre (pas en violet) : on distingue « agir » de « sélectionné » */
+.chip{border-radius:999px;min-height:36px;border-color:var(--line2);font-weight:500}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pill,.tag{border-radius:6px;background:var(--soft);color:var(--ink);font-weight:600}
+.bar{background:var(--soft);height:6px;border-radius:999px}.bar i{background:var(--p);border-radius:999px}
+
+/* Barre latérale : fond blanc, onglet actif en encre avec un trait violet */
+.side{border-right:1px solid var(--line)}
+.side nav a{border-radius:10px;min-height:44px;font-weight:500;color:var(--mute)}
+.side nav a:hover{background:var(--soft);color:var(--ink)}
+.side nav a.on{background:var(--soft);color:var(--ink);font-weight:700}
+.side nav a.on::before{display:block;content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--p)}
+.nav-soon .soon{border:1px solid var(--line2);background:transparent;color:var(--mute);border-radius:999px;font-weight:600}
+.lvl{background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.top{background:rgba(246,246,249,.92);border-bottom:1px solid var(--line)}
+.search{border-radius:10px;background:#fff;border-color:var(--line)}
+.xp{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;border-radius:999px}
+.avatar{background:var(--ink)}
+
+/* Fond : le papier quadrillé plus discret, les formules restent */
+#grille{opacity:.55}
+.fx{opacity:.16}
+
+/* ---------- Accueil : promesse, puis actions, puis progression, puis démo ---------- */
+[data-view="accueil"]:not([hidden]){display:flex;flex-direction:column}
+.hero2{order:0;padding:16px 0 8px}
+.hero2 .kicker{display:none}
+.hero2 h1{font-size:clamp(32px,3.4vw,44px);max-width:16ch}
+.copy-demo .mk{display:none}
+.copy-demo{margin-bottom:92px}
+.copy-demo .note{bottom:-80px;right:-10px}
+.hero2 p.sub{font-size:18px;max-width:42ch;color:var(--mute)}
+.copy-demo{transform:rotate(-.4deg);color:var(--ink2);border-radius:12px;border-color:var(--line);
+  background-image:linear-gradient(transparent 31px,#ebe9f3 31px),linear-gradient(90deg,transparent 40px,#f3b9b7 40px,#f3b9b7 41.5px,transparent 41.5px)}
+.copy-demo .bad{background:linear-gradient(transparent 50%,var(--hl) 50%);text-decoration:underline wavy var(--red) 1.5px;text-underline-offset:5px}
+.copy-demo .note{border-radius:10px;border:1px solid var(--line);border-left:3px solid var(--red);box-shadow:0 8px 24px rgba(26,23,48,.08);color:var(--ink)}
+.copy-demo .note b{color:var(--red)}
+.tiles{order:1}
+#homeStats{order:2}
+.balade{order:3}
+[data-view="accueil"] .hsec{order:4}
+#homeFavs{order:5}
+#homeRecent{order:6}
+.px-banner{order:7}
+/* Favoris vides : on ne montre rien plutôt qu'un bloc vide */
+[data-view="accueil"]:has(#homeFavs .hempty) > .hsec,#homeFavs:has(.hempty){display:none}
+
+/* Les 3 accès : « Reprendre » en premier, le scan est déjà le bouton du haut */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border:0;background:transparent;overflow:visible;margin-top:36px}
+.tiles .tile{order:2;border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:18px 18px 18px 66px;min-height:0;align-content:center;color:var(--ink)}
+.tiles .tile + .tile{border-left:1px solid var(--line)}
+.tiles #resume{order:1}
+.tiles .tile:hover{border-color:var(--line2);background:#fff;transform:translateY(-1px)}
+.tiles .tile .ico{top:50%;margin-top:-18px;left:16px;width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.tiles .tile b{font-size:16px}
+.tiles .tile small{color:var(--mute);font-size:14px}
+.tiles .tile.dark{background:#fff;border-color:var(--line);color:var(--ink)}
+.tiles .tile.dark small{color:var(--mute)}
+.tiles .tile.dark .ico{background:var(--pS);color:var(--p)}
+
+/* Progression : une seule bande lisible au lieu de 3 grosses cartes */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:var(--r);background:#fff;margin-top:12px}
+.stats .stat{border:0;border-radius:0;padding:16px 20px;background:transparent}
+.stats .stat + .stat{border-left:1px solid var(--line)}
+.stat b{font-size:22px}
+.stat small{font-size:13.5px}
+.balade{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-top:36px}
+.hsec{font-size:19px;margin:36px 0 12px}
+.hcourse{border-radius:var(--r)}
+.px-banner,.px-banner-soon{margin-top:36px;background:#fff;border:1px solid var(--line)}
+.px-banner .ico,.px-banner-soon .ico{background:var(--pS);color:var(--p);border-radius:10px}
+
+/* ---------- Explorer : filtres plus compacts ---------- */
+.filters{padding:18px 20px}
+.filters small{letter-spacing:0;text-transform:none;font-size:13px;font-weight:700;color:var(--ink)}
+.filters .chip{min-height:34px;padding:6px 13px;font-size:14px}
+
+/* ---------- Scanner ---------- */
+.drop{border:1.5px dashed var(--line2);background:#fff;border-radius:var(--r)}
+.drop:hover,.drop.over{background:var(--pS);border-color:var(--p)}
+.dropico{background:var(--pS);color:var(--p);border-radius:12px}
+.drop .demos{color:var(--mute)}
+.hl{background:#ffd84d66;outline:2px solid #e0b100;border-radius:4px}
+.numcopy{border-radius:var(--r)}
+#lines li .t{color:var(--ink2)}
+
+/* ---------- Plus : lisible, verrouillé, sans gris délavé ---------- */
+[data-view="plus"] > .pill{background:var(--ink);color:#fff}
+.px-road{gap:12px}
+.px-roadi{background:#fff;border:1px solid var(--line);border-radius:var(--r);color:var(--mute);filter:none}
+.px-roadi b{color:var(--ink);font-family:var(--fH);font-size:16px}
+.px-roadi .px-lock{filter:none;color:var(--ink)}
+.px-roadi .px-soon{text-transform:none;letter-spacing:0;background:var(--soft);color:var(--ink);font-weight:600;border-radius:999px}
+.px-locked{filter:none;opacity:1}
+.px-locked .card{background:#fff}
+.px-locked .card::before{content:"Bientôt";background:var(--soft);color:var(--ink);border-radius:999px;font-weight:600}
+.px-prev{color:var(--mute)}
+
+@media (max-width:980px){
+  .tiles,.stats{grid-template-columns:1fr}
+  .tiles .tile + .tile,.stats .stat + .stat{border-left:0}
+  .stats .stat + .stat{border-top:1px solid var(--line)}
+}
+@media (max-width:980px){.copy-demo{margin-bottom:20px}.copy-demo .note{bottom:auto;right:auto}}
+@media (max-width:900px){.side nav a.on::before{display:none}.hero2 h1{max-width:none}}
+@media (prefers-reduced-motion:reduce){.btn:active,.tiles .tile:hover{transform:none}}

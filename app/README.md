@@ -7,7 +7,7 @@ on montre la bonne courbe, l'explication et le lien vers le cours.
 
 ## Cours (Explorer, Favoris, Profil)
 
-- `public/courses.js` : chapitres et sections **recopiés de la table des matières** du polycopié M11 (`public/cours/m11.pdf`).
+- `public/courses.js` : chapitres et sections **recopiés de la table des matières** du polycopié M11 (le PDF n'est plus dans le dépôt).
   La page d'une section affiche les vraies pages du PDF (pdf.js) : aucun contenu inventé.
 - Défis gamifiés (+10 XP) : chaque défi cite le passage et la page du PDF qui le justifie ; la réponse est vérifiée par calcul (math.js).
 - Favoris, XP, niveaux et badges : gardés dans le navigateur (localStorage).

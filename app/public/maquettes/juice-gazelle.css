@@ -1,0 +1,76 @@
+/* Maquette Juice « Gazelle » (designs.tryjuice.ai/rainy-gazelle-3089) : accueil en une grande carte,
+   copie sur papier crème, accès « Scanner » en barre violette, section Plus en sombre (encre) pour le pitch.
+   Original Juice complet : maquettes/juice/gazelle.html */
+@import url("_juice-commun.css");
+:root{--r:20px;--mute:#524c6b;--line:#e6e2f2;--line2:#d4cee8;--soft:#f5f3fa;--hl:#fbbf24;--hlS:#fef6dc;--dark:#17142b;--darkCard:#221d3a;--darkLine:#363054;--shadow-xs:0 1px 2px rgba(23,20,43,.04);--shadow-sm:0 2px 8px rgba(23,20,43,.05)}
+.card{border-radius:20px;border-color:var(--line);box-shadow:var(--shadow-xs)}
+.btn{border-radius:12px;padding:0 20px;font-weight:700;font-size:14px;border:1px solid transparent}
+.btn:hover{background:#5a40d8}
+.btn.ghost{border-radius:12px;border-color:var(--line2);background:#fff}
+.btn.ghost:hover{border-color:var(--pL);background:#fff}
+.search{border-radius:12px;border-color:var(--line);min-height:44px}
+.xp{font-family:var(--fH)}
+.avatar{background:var(--p);box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line)}
+.side nav a{border-radius:12px;font-weight:600}
+.side nav a:hover{background:var(--soft)}
+@media (min-width:901px){.side nav a.nav-soon{margin-top:12px;position:relative}.side nav a.nav-soon::after{content:"";position:absolute;left:0;right:0;top:-7px;height:1px;background:var(--line)}}
+.nav-soon .soon{border-radius:8px;font-weight:700}
+.lvl{background:var(--soft);border-radius:16px}
+
+/* Accueil : le hero dans une grande carte */
+.hero2{background:#fff;border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:var(--shadow-sm);gap:32px}
+.hero2 h1{font-size:clamp(30px,3.2vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+#fond{display:none}
+.copy-demo{transform:none;background-color:#fdfbf6;border:1px solid #e8e5df;border-radius:16px;color:var(--ink);font-size:22px;margin-bottom:0;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#e8e5df 31px,#e8e5df 32px);background-size:auto}
+.copy-demo .bad{background:var(--hl);border-bottom:2.5px solid var(--red)}
+.copy-demo .note{position:relative;right:auto;bottom:auto;display:block;max-width:none;margin:14px -4px -4px -40px;background:var(--redS);border:0;border-left:3px solid var(--red);border-radius:10px;box-shadow:none;transform:none}
+.copy-demo .note b{color:var(--red)}
+.balade{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-xs)}
+.tiles{grid-template-columns:1fr 1fr;gap:12px;border:0;background:transparent;overflow:visible}
+.tiles .tile{border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px 16px 16px 66px;min-height:0;align-content:center}
+.tiles .tile + .tile{border-left:1px solid var(--line)}
+.tiles .tile:hover{border-color:var(--pL);background:#fff}
+.tiles .tile .ico{top:50%;margin-top:-18px;left:16px;width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--p)}
+.tiles .tile small{display:none}
+.tiles .tile.dark{grid-column:1 / -1;order:-1;background:var(--p);border-color:var(--p);color:#fff;padding:18px 70px 18px 22px;border-radius:16px}
+.tiles .tile.dark small{display:block;color:rgba(255,255,255,.82)}
+.tiles .tile.dark .ico{left:auto;right:18px;background:transparent;color:#fff}
+.tiles .tile.dark:hover{background:#5a40d8}
+.stats{gap:12px;border:0;background:transparent}
+.stats .stat{border:1px solid var(--line);border-radius:20px;background:#fff}
+.stats .stat + .stat{border-left:1px solid var(--line)}
+.bar{background:var(--pS);height:8px;border-radius:999px}.bar i{border-radius:999px}
+.hsec{font-size:20px;font-weight:800}
+.px-banner,.px-banner-soon{background:var(--dark);color:#fff;border:0;border-radius:20px}
+.px-banner small{color:rgba(255,255,255,.72)}
+.px-banner .ico,.px-banner-soon .ico{background:rgba(123,92,224,.22);color:var(--pS)}
+.px-banner .px-go{color:#fff}
+
+/* Scanner */
+.drop{border:2px dashed var(--line2);background:var(--soft);border-radius:16px;box-shadow:none}
+.drop:hover,.drop.over{background:var(--pS);border-color:var(--p)}
+.dropico{background:#fff;color:var(--p);border:1px solid var(--line);border-radius:12px}
+.numcopy{border-radius:20px}
+
+/* Plus : toute la vue en sombre, pour le pitch */
+[data-view="plus"]{--line:#363054;background:var(--dark);color:#fff;border-radius:24px;padding:32px;margin-top:8px}
+[data-view="plus"] > .pill{background:rgba(241,237,255,.12);color:var(--pS)}
+[data-view="plus"] > h1{color:#fff;font-weight:800}
+[data-view="plus"] .lead,[data-view="plus"] .px-prev{color:rgba(255,255,255,.72)}
+[data-view="plus"] .chip{background:transparent;color:#fff;border-color:var(--darkLine)}
+[data-view="plus"] .chip.on{background:#fff;color:var(--ink);border-color:#fff}
+.px-roadi{background:var(--darkCard);border:1px solid var(--darkLine);border-radius:16px;color:rgba(255,255,255,.72)}
+.px-roadi b{color:#fff;font-family:var(--fH)}
+.px-roadi .px-lock{color:var(--pS)}
+.px-roadi .px-soon{background:rgba(241,237,255,.12);color:var(--pS);border-radius:8px}
+.px-locked .card{background:var(--darkCard);border-color:var(--darkLine);color:#fff;box-shadow:none}
+.px-locked .card :is(.note,small,p){color:rgba(255,255,255,.72)}
+.px-locked .card h2,.px-locked .card b{color:#fff}
+.px-locked .card .tag{background:rgba(241,237,255,.12);color:var(--pS)}
+.px-locked .card::before{background:rgba(241,237,255,.12);color:var(--pS);border-radius:8px}
+.px-locked :is(.px-steps a,.px-defi,.px-row){border-color:var(--darkLine);background:rgba(255,255,255,.03);color:#fff}
+.px-locked .chip{background:transparent;color:#fff;border-color:var(--darkLine)}
+.px-locked .px-av{background:rgba(123,92,224,.22);color:var(--pS)}
+.px-locked .btn{background:#fff;color:var(--ink)}
+@media (max-width:900px){.hero2,[data-view="plus"]{padding:20px}}

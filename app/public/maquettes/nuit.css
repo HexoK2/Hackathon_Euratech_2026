@@ -1,0 +1,98 @@
+/* =====================================================================
+   Signature · Nuit  (inspiration Keygraph.io)
+   Fond encre presque noir, Geist + Geist Mono, filets de 1 px, étiquettes en mono capitales,
+   bouton crème. Le produit (la copie corrigée) est l'image principale. Le violet du logo devient
+   l'accent des liens et du focus ; le rouge reste réservé aux erreurs. Logo en version blanche.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap");
+:root{
+  --bg:#0b0b10; --surface:#121219; --soft:#1a1a24; --pS:#1d1838;
+  --ink:#ecebf2; --mute:#9a98a8; --line:#24232f; --line2:#34333f;
+  --p:#a493ff; --pD:#c4b8ff; --cream:#f1ede4;
+  --red:#ff6b6b; --redS:#2a1416; --green:#4cc38a; --greenS:#10241b; --hl:#5a4a12;
+  --ink2:#d9d5ff; --side:#0b0b10; --sideInk:#9a98a8; --sideOn:#ecebf2;
+  --fH:Geist,system-ui,sans-serif; --fB:Geist,system-ui,sans-serif; --fM:"Geist Mono",ui-monospace,monospace;
+  --r:10px;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--fB);-webkit-font-smoothing:antialiased}
+h1,h2,h3,b,strong{color:var(--ink)}
+h1{font-family:var(--fH);font-weight:600;letter-spacing:-.035em}
+.hero2 h1{font-size:clamp(34px,4.2vw,58px);line-height:1.02;max-width:13ch}
+.lead,.hero2 p.sub,small{color:var(--mute)}
+a{color:var(--p)}
+#grille,.fx,#fond{display:none}
+/* quadrillage fin, façon plan de travail */
+.main{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;background-position:-1px -1px}
+.main>*{position:relative}
+.view,.top{background:transparent}
+
+/* Logo officiel en version blanche sur fond sombre */
+.blogo,.toplogo img{filter:brightness(0) invert(1)}
+
+/* Étiquettes mono capitales */
+.sg-eyebrow{font:500 12px/1 var(--fM);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 18px;display:flex;align-items:center;gap:10px}
+.sg-eyebrow::before{content:"";width:6px;height:6px;background:var(--p);border-radius:1px}
+.hsec,.filters small,.nchead b,.dmv-bar span:first-child{font:500 12px var(--fM)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+/* Boutons : crème pleine pour l'action, contour fin pour le reste */
+.btn{background:var(--cream);color:#0b0b10;border-radius:999px;font-weight:600;font-family:var(--fB);border:1px solid var(--cream)}
+.btn:hover{background:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);border-radius:999px}
+.btn.ghost:hover{background:var(--soft)}
+.btn .ic{color:inherit}
+.linkbtn{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;font-family:var(--fM);font-weight:500;font-size:13px}
+:focus-visible{outline:2px solid var(--p)}
+
+/* Barre latérale et barre du haut */
+.side{background:var(--bg);border-right:1px solid var(--line)}
+.side nav a{color:var(--mute);border-radius:8px}
+.side nav a:hover{background:var(--soft);color:var(--ink)}
+.side nav a.on{background:var(--soft);color:var(--ink)}
+.side nav a.on::before{background:var(--p)}
+.lvl{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.top{background:rgba(11,11,16,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.search{background:var(--surface);border-color:var(--line);color:var(--mute)}
+.search input{color:var(--ink);background:transparent}
+.xp{background:transparent;border:1px solid var(--line2);color:var(--ink);font-family:var(--fM);font-weight:500}
+.avatar{background:var(--cream);color:#0b0b10}
+.nav-soon .soon{font-family:var(--fM);border-color:var(--line2)}
+
+/* Surfaces */
+.card,.tiles .tile,.tiles .tile.dark,.stats,.balade,.drop,.numcopy,.sheet,.filters{background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink)}
+.tiles .tile:hover{background:var(--soft)!important;border-color:var(--line2)!important}
+.tiles .tile .ico,.tiles .tile.dark .ico,.dropico{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line2)}
+.chip{background:transparent;border-color:var(--line2);color:var(--mute)}
+.chip.on{background:var(--cream);color:#0b0b10;border-color:var(--cream)}
+.pill,.tag{background:var(--soft);color:var(--ink)}
+
+/* Démo : une fenêtre de produit, cadre net */
+.dmv{background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:0 0 0 6px #ffffff06}
+.dmv-bar{border-bottom:1px solid var(--line);background:var(--bg)}
+.dmv-t{font-family:var(--fM)}
+.dm-stage{background:#15141d}
+.dm-photo{background:#f4f2ec;color:#26207a}
+.dm-cap{background:var(--cream);color:#0b0b10}
+.dm-tabs button,.dm-tabs span{font-family:var(--fM)}
+
+/* Scanner */
+#scan h1{font-size:clamp(30px,3.2vw,44px)}
+.drop{border-style:dashed!important;border-width:1px!important}
+.drop:hover,.drop.over{border-color:var(--p)!important;background:var(--pS)!important}
+.sg-steps{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r);max-width:900px;background:var(--surface)}
+.sg-steps li{padding:16px 18px;display:grid;gap:4px}
+.sg-steps li+li{border-left:1px solid var(--line)}
+.sg-steps b{font:500 12px var(--fM);color:var(--p);letter-spacing:.1em}
+.sg-steps span{font-weight:600}
+.sg-steps small{font-size:13px;line-height:1.45}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-family:var(--fM);font-size:12px}
+@media (max-width:900px){.side{border-right:0;border-top:1px solid var(--line)}.main{background-size:40px 40px}}
+@media (max-width:700px){.sg-steps{grid-template-columns:1fr}.sg-steps li+li{border-left:0;border-top:1px solid var(--line)}}
+.main{background-image:linear-gradient(#16151d 1px,transparent 1px),linear-gradient(90deg,#16151d 1px,transparent 1px)}
+.dm-photo,.dm-photo *{color:#26207a}
+.dm-nom{color:#5e5a72!important}
+.dm-tabs b,.dm-tabs strong{font-family:var(--fB)}
+.sg-steps li{align-content:start}
+@media (max-width:600px){.dmv-bar span:first-child{font-size:10px!important;letter-spacing:.06em}}
+@media (max-width:600px){.top .search{min-width:0;flex:1 1 0;overflow:hidden}.top .search input{min-width:0;width:100%}}
