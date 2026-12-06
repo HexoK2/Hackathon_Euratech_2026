@@ -71,3 +71,8 @@ html,body{background:var(--bg)}
 .side nav a.on{background:var(--pS);color:var(--p)}
 @media (max-width:980px){.tiles .tile{min-height:96px!important}}
 @media (max-width:900px){.side{background:#fff}}
+/* Profil : cartes Atelier */
+.pf-acc-c,.pf-stats div,.pf-b{border:2px solid var(--ink);box-shadow:var(--sh)}
+.pf-acc-c.on{box-shadow:var(--sh);background:var(--pS)}
+.pf-head,.pf-row{border-color:#cfd9d1}
+.owlc.on{border:2px solid var(--ink);border-radius:16px;background:var(--pS)}

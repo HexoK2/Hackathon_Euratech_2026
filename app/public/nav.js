@@ -187,43 +187,45 @@ function renderProfile() {
     ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>', "Chapitre bouclé", "Lire toutes les sections d'un chapitre", CHAPTERS.some((c) => chapProgress(c) === 1)],
   ];
   const u = window.snapUser;
+  const ICON_OUT = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>';
+  const ICON_PEN = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>';
+  const ICON_LOCK = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const cats = {};
+  CHAPTERS.forEach((c) => { const k = (CHAP_META[c.id] || {}).cat || "Autres"; (cats[k] = cats[k] || []).push(chapProgress(c)); });
+  const prog = Object.entries(cats).slice(0, 5).map(([k, v]) => [k, Math.round(100 * v.reduce((x, y) => x + y, 0) / v.length)]);
+  const fini = CHAPTERS.filter((c) => chapProgress(c) === 1).length;
+  const acc = ((s.owl || {}).acc || "aucun"), col = ((s.owl || {}).color || "violet");
   qs("#profile").innerHTML = `
-    <div class="card account">${u
-      ? `<span>Connecté : <b>${esc(u.displayName || "")}</b> ${esc(u.email || "")} · progression synchronisée</span><button class="btn ghost small" onclick="snapSignOut()">Se déconnecter</button>`
-      : window.FIREBASE_CONFIG ? `<span>Connecte-toi pour retrouver ta progression sur tous tes appareils.</span><button class="btn small" onclick="document.getElementById('login').click()">Se connecter avec Google</button>`
-      : `<span>Mode local : ta progression est gardée sur cet appareil.</span>`}</div>
-    <div class="card phead">
-      <div class="owlbig">${myOwl(120)}</div>
-      <div>
+    <div class="pf-head">
+      <div class="pf-owl">${myOwl(96)}</div>
+      <div class="pf-id">
         <h2>${esc((u && u.displayName) || "Invité")}</h2>
-        <p class="note">${esc(s.filiere || "Filière non choisie")} · Niveau ${l.n} — ${l.name}</p>
-        <div class="bar big"><i style="width:${l.pct}%"></i></div>
-        <small class="note">Encore ${100 - l.pct} XP pour faire grandir Axio${OWL_ACC.find((a) => a.lvl === l.n + 1) ? " et débloquer : " + OWL_ACC.find((a) => a.lvl === l.n + 1).label.toLowerCase() : ""}.</small>
+        <p class="note">Niveau ${l.n} · ${l.name}</p>
+        <div class="pf-xp"><div class="bar"><i style="width:${l.pct}%"></i></div><b>${s.xp || 0} XP</b></div>
+        <a class="pf-link" href="#/profil" onclick="document.getElementById('pfStatuts').hidden=!document.getElementById('pfStatuts').hidden;return false">Voir les statuts</a>
       </div>
+      <div class="pf-act">${u
+        ? `<button class="btn ghost" onclick="snapSignOut()">${ICON_OUT} Se déconnecter</button>`
+        : window.FIREBASE_CONFIG ? `<button class="btn ghost" onclick="document.getElementById('login').click()">Se connecter avec Google</button>` : `<small class="note">Mode local</small>`}</div>
     </div>
-    <div class="grid2">
-      <div class="card">
-        <h3>Personnaliser Axio</h3>
-        <p class="note">Ta chouette évolue avec toi : chaque niveau débloque un accessoire.</p>
-        <small class="lbl">COULEUR</small>
-        <div class="owlpick">${OWL_COLORS.map((c) => `<button class="owlc ${((s.owl || {}).color || "violet") === c.id ? "on" : ""}" data-owlc="${c.id}" title="${c.id}">${owlSVG(c.id, "aucun", 44)}</button>`).join("")}</div>
-        <small class="lbl">ACCESSOIRE</small>
-        <div class="chips">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="chip ${((s.owl || {}).acc || "aucun") === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${ok ? "" : '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '}${a.label}${ok || a.lvl === 1 ? "" : " · niv " + a.lvl}</button>`; }).join("")}</div>
-      </div>
-      <div class="card">
-        <h3>Ma filière</h3>
-        <p class="note">Elle sert à te conseiller les bons chapitres dans Explorer.</p>
-        <div class="chips">${FILIERES.map((f) => `<button class="chip ${s.filiere === f ? "on" : ""}" data-fil="${esc(f)}">${esc(f)}</button>`).join("")}</div>
-      </div>
+    <div class="pf-statuts" id="pfStatuts" hidden>${OWL_ACC.map((a) => `<span class="${a.lvl <= l.n ? "ok" : ""}">Niveau ${a.lvl}</span>`).join("")}<small class="note">Encore ${100 - l.pct} XP pour le niveau suivant.</small></div>
+    <div class="pf-row">
+      <div><h3>Mes préférences</h3><p class="pf-fil">${esc(s.filiere || "Filière non choisie")}</p></div>
+      <button class="btn ghost" onclick="document.getElementById('pfFil').hidden=!document.getElementById('pfFil').hidden">${ICON_PEN} Modifier</button>
     </div>
-    <div class="grid3 stats">
-      <div class="card"><b>${s.fixed}</b><small>erreurs corrigées par toi</small></div>
-      <div class="card"><b>${s.quiz.length}/${QUIZ.length}</b><small>défis réussis</small></div>
-      <div class="card"><b>${s.done.length}/${ALL_SECTIONS.length}</b><small>sections lues</small></div>
+    <div class="chips pf-filchips" id="pfFil" hidden>${FILIERES.map((f) => `<button class="chip ${s.filiere === f ? "on" : ""}" data-fil="${esc(f)}">${esc(f)}</button>`).join("")}</div>
+    <h2 class="pf-h">Personnaliser Axio</h2>
+    <h3 class="pf-sub">Couleur</h3>
+    <div class="owlpick">${OWL_COLORS.map((c) => `<button class="owlc ${col === c.id ? "on" : ""}" data-owlc="${c.id}" title="${c.id}" aria-label="Couleur ${c.id}">${owlSVG(c.id, "aucun", 48)}</button>`).join("")}</div>
+    <h3 class="pf-sub">Accessoires</h3>
+    <div class="pf-acc">${OWL_ACC.map((a) => { const ok = a.lvl <= l.n; return `<button class="pf-acc-c ${acc === a.id ? "on" : ""}" data-owla="${a.id}" ${ok ? "" : "disabled"}>${owlSVG(col, a.id, 64)}<b>${a.label}</b><small>${ok ? "Disponible" : ICON_LOCK + " " + (a.lvl - 1) * 100 + " XP · niv. " + a.lvl}</small></button>`; }).join("")}</div>
+    <div class="pf-2">
+      <div><h3 class="pf-sub">Progression par matière</h3>${prog.map(([k, v]) => `<div class="pf-p"><span>${esc(k)}</span><span>${v}%</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}<small class="note">${fini} cours terminé${fini > 1 ? "s" : ""}</small></div>
+      <div><h3 class="pf-sub">Mon activité</h3><div class="pf-stats"><div><b>${s.fixed}</b><small>erreurs corrigées par toi</small></div><div><b>${s.quiz.length}/${QUIZ.length}</b><small>défis réussis</small></div><div><b>${s.done.length}/${ALL_SECTIONS.length}</b><small>sections lues</small></div></div></div>
     </div>
-    <h2>Badges</h2>
-    <div class="grid3">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "" : "locked"}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-    <button class="btn ghost" id="resetAll">Remettre à zéro</button>`;
+    <h2 class="pf-h">Badges</h2>
+    <div class="pf-badges">${badges.map(([i, t, d, ok]) => `<div class="pf-b ${ok ? "ok" : "locked"}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+    <button class="btn ghost pf-reset" id="resetAll">Remettre à zéro</button>`;
   qs("#resetAll").onclick = () => { if (confirm("Effacer XP, favoris et progression ?")) { localStorage.removeItem("snap:state"); location.reload(); } };
 }
 
