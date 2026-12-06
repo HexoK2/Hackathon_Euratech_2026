@@ -39,13 +39,14 @@ const heart = (id) => `<button class="heart ${Store.isFav(id) ? "on" : ""}" data
 function chapterCard(c, matches) {
   const p = Math.round(chapProgress(c) * 100);
   const nQuiz = QUIZ.filter((q) => q.sec.split(".")[0] === c.id).length;
-  return `<article class="card course">
-    <div class="tags"><span class="tag">Chapitre ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span><span class="tag soft">${c.heures} h</span>${heart("ch:" + c.id)}</div>
-    <h3>${esc(c.titre)}</h3>
-    <p class="desc">${(matches || c.sections).map((s) => `<a href="#/cours/${c.id}/${s.id}">${s.id} ${esc(s.titre)}</a>`).join("")}</p>
-    <small class="meta">${c.sections.length} sections · ${nQuiz} défis · p. ${c.sections[0].page}</small>
-    <div class="bar"><i style="width:${p}%"></i></div><small class="pct">${p}%</small>
-    <a class="go" href="#/cours/${c.id}">Accéder au cours</a>
+  const book = '<svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
+  return `<article class="card course cc">
+    <div class="tags"><span class="tag">Chap. ${c.id}</span><span class="tag soft">${CHAP_META[c.id].diff}</span>${heart("ch:" + c.id)}</div>
+    <h3><a href="#/cours/${c.id}">${esc(c.titre)}</a></h3>
+    <p class="cc-desc">${(matches || c.sections).map((s) => `<a href="#/cours/${c.id}/${s.id}">${esc(s.titre)}</a>`).join(" · ")}</p>
+    <small class="meta">${book} ${c.sections.length} notions · ${nQuiz} défis · ${c.heures} h</small>
+    <div class="cc-prog"><div class="bar"><i style="width:${p}%"></i></div><small>${p}%</small></div>
+    <a class="go" href="#/cours/${c.id}">Accéder au cours →</a>
   </article>`;
 }
 

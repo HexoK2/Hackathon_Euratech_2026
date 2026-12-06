@@ -481,3 +481,15 @@ table.disc tr.rin td { animation: rin .35s ease; }
   .pf-head{grid-template-columns:auto 1fr;gap:16px}.pf-act{grid-column:1/-1}
   .pf-acc{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-2{grid-template-columns:1fr}.pf-badges{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Catalogue : cartes de cours façon captures */
+.course.cc{display:grid;gap:10px;align-content:start;border-radius:22px;padding:22px}
+.cc .tags{display:flex;gap:6px;align-items:center}
+.cc .tags .heart{margin-left:auto}
+.cc h3{margin:4px 0 0;font-size:20px;line-height:1.25}
+.cc h3 a{color:inherit;text-decoration:none}
+.cc-desc{margin:0;color:var(--mute);font-size:14.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc-desc a{color:inherit;text-decoration:none}
+.cc-desc a:hover{color:var(--p)}
+.cc .meta{display:flex;gap:6px;align-items:center;color:var(--mute)}
+.cc-prog{display:flex;align-items:center;gap:12px}.cc-prog .bar{flex:1;margin:0}.cc-prog small{color:var(--mute)}
+.cc .go{font-weight:700;text-decoration:none;color:var(--p)}
