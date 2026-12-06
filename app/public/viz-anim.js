@@ -54,7 +54,9 @@
     if (desktop.matches) {
       const w = document.createElement("span"); w.className = "vz-win"; w.appendChild(frame(v, "vz-mini")); b.appendChild(w);
     }
-    b.insertAdjacentHTML("beforeend", `<span class="vz-cap"><i>▶</i> ${v.t}</span>`);
+    const cap = document.createElement("span"); cap.className = "vz-cap";
+    const ic = document.createElement("i"); ic.textContent = "▶";
+    cap.append(ic, " " + v.t); b.appendChild(cap);
     b.onclick = () => openModal(v);
     return b;
   }
