@@ -2,7 +2,7 @@
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
 export const PROMPT_VERSION = "scan-v4";
-export const LIRE_VERSION = "lire-v3";
+export const LIRE_VERSION = "lire-v4";
 export const ANALYSE_VERSION = "analyse-v2";
 
 // Sections du polycopié M11 (voir public/courses.js) : Gemini doit choisir dans cette liste fermée.
@@ -226,6 +226,7 @@ Sinon, transcris fidèlement la copie ligne par ligne.
 - Une entrée par ligne écrite par l'ÉLÈVE, dans l'ordre de lecture. Si la page a des blocs côte à côte (calcul à gauche, suite à droite), transcris un bloc entier puis le suivant.
 - Recopie exactement ce qui est écrit, y compris les erreurs : ne corrige RIEN, ne complète rien.
 - Ignore les annotations du professeur (en rouge, notes, traits dans la marge) et les passages rayés.
+- Confidentialité : ne recopie JAMAIS de donnée personnelle (nom, prénom, classe, établissement, date de naissance, e-mail, téléphone) : saute ces lignes ; si une ligne en contient au milieu de maths, remplace la donnée par [masqué]. Ne la mets pas non plus dans titre ni dans raison.
 - Notation lisible : x², x³, √3, ⇔, Δ, ≤, ≥, ≠, π, fractions avec / (ex. (x+1)/2), multiplication implicite comme sur la copie (2x, 3(x-1)).
 - Garde les numéros et titres (« Exercice 3 », « 1. », « a) ») au début de leur ligne.
 - bbox : la zone de la ligne sur la photo, [ymin, xmin, ymax, xmax] normalisé entre 0 et 1000.
