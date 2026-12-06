@@ -63,21 +63,14 @@
   <article class="vt-bloc" id="vt-eco">
     <div class="vt-txt">
       <span class="vt-num">3</span>
-      <h2>On paie au nombre de copies corrigées</h2>
-      <p>Gratuit pour l'élève qui découvre. Pour les établissements et les organismes de formation, un prix par scan, dégressif : on paie ce que les élèves utilisent vraiment.</p>
-      <div class="eco-calc">
-        <label for="ecoN">Un lycée de <b id="ecoEl">600</b> élèves, <b id="ecoPar">4</b> copies par élève et par mois</label>
-        <input type="range" id="ecoN" min="100" max="3000" step="50" value="600" aria-label="Nombre d'élèves">
-        <input type="range" id="ecoP" min="1" max="12" step="1" value="4" aria-label="Copies par élève et par mois">
-        <p class="eco-res"><span id="ecoScans">2 400</span> scans par mois · <b id="ecoPrix">192 €</b> par mois, soit <span id="ecoParEl">0,32 €</span> par élève</p>
-      </div>
+      <h2>Trois offres, simples</h2>
+      <p>Gratuit pour l'élève qui découvre, un abonnement léger pour aller plus loin, et une offre pour tout l'établissement.</p>
       <p class="vt-mini">Tarifs indicatifs pour le pitch.</p>
     </div>
     <div class="vt-demo eco">
       <div class="eco-t"><h3>Élève</h3><p class="eco-p">0 €</p><p>10 copies par mois, tous les cours.</p></div>
-      <div class="eco-t"><h3>Élève+</h3><p class="eco-p">4,99 € <small>/ mois</small></p><p>Copies illimitées, parcours personnalisé.</p></div>
-      <div class="eco-t on"><h3>Établissement</h3><p class="eco-p">0,08 € <small>/ copie</small></p><p>0,05 € au-delà de 5 000 par mois. Tableau de bord des erreurs de la classe.</p></div>
-      <div class="eco-t"><h3>Entreprise</h3><p class="eco-p">Sur devis</p><p>Défis et évaluations construits sur les erreurs de l'équipe, connexion unique (SSO).</p></div>
+      <div class="eco-t"><h3>Élève+</h3><p class="eco-p">2,99 € <small>/ mois</small></p><p>Copies illimitées, parcours personnalisé.</p></div>
+      <div class="eco-t on"><h3>Établissement</h3><p class="eco-p">12 € <small>/ mois</small></p><p>Toutes les classes, tableau de bord des erreurs de la classe.</p></div>
     </div>
   </article>`;
   (foot && foot.parentNode === main ? foot : null) ? main.insertBefore(sec, foot) : main.appendChild(sec);
@@ -95,17 +88,6 @@
     const n = window.effacerCopies ? window.effacerCopies() : 0;
     sec.querySelector("#vtEffaceMsg").textContent = n ? `${n} résultat${n > 1 ? "s" : ""} de scan effacé${n > 1 ? "s" : ""} de ce navigateur.` : "Aucune copie gardée dans ce navigateur.";
   };
-
-  // Calcul du tarif établissement.
-  const fmt = (x, d = 0) => x.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const calc = () => {
-    const el = +sec.querySelector("#ecoN").value, par = +sec.querySelector("#ecoP").value, n = el * par;
-    const prix = Math.min(n, 5000) * 0.08 + Math.max(0, n - 5000) * 0.05;
-    sec.querySelector("#ecoEl").textContent = fmt(el); sec.querySelector("#ecoPar").textContent = par;
-    sec.querySelector("#ecoScans").textContent = fmt(n); sec.querySelector("#ecoPrix").textContent = fmt(prix) + " €";
-    sec.querySelector("#ecoParEl").textContent = fmt(prix / el, 2) + " €";
-  };
-  sec.querySelectorAll(".eco-calc input").forEach((i) => i.addEventListener("input", calc)); calc();
 
   // Démo sécurité : une vraie copie passe les 6 contrôles, puis un fichier piégé est arrêté au contrôle du type.
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;

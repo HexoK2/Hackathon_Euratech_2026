@@ -2,7 +2,7 @@
    un seul verbe par bouton, pas de deux-points dans les titres. Ne touche qu'au texte. */
 (function () {
   var T = [
-    ["[data-view=accueil] .hero2 p.sub", "Prends ta copie en photo. aXio trouve la ligne qui coince, te montre pourquoi sur une courbe, et c'est toi qui corriges."],
+    ["[data-view=accueil] .hero2 p.sub", "Prends ta copie en photo. aXio trouve l'erreur, tu la corriges."],
     ["[data-view=accueil] .ctas .btn:not(.ghost)", "Scanner ma copie"],
     ["[data-view=accueil] .ctas .btn.ghost", "Voir un exemple"],
     ["#resume b", "Reprendre mon cours"],
