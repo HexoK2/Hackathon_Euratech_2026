@@ -1,4 +1,4 @@
-// Navigation (#/vue/...), répertoire des cours, page de cours (vraies pages du PDF), défis, favoris, profil.
+// Navigation (#/vue/...), répertoire des cours, page de cours, défis, favoris, profil.
 const qs = (s, r = document) => r.querySelector(s);
 const ALL_SECTIONS = CHAPTERS.flatMap((c) => c.sections.map((s) => ({ ...s, chap: c })));
 let filter = "tous", fCat = "Tous", fDiff = "Tous", fFil = null;
@@ -92,9 +92,7 @@ function renderCourse(chapId, secId, fromScan) {
       <div>
         <div class="sechead"><h2>${sec.id} ${esc(sec.titre)}</h2>${heart("sec:" + sec.id)}</div>
         ${LESSONS[sec.id] ? lessonPanel(sec.id) : ""}
-        <details class="pdfbox" ${LESSONS[sec.id] ? "" : "open"}><summary>Voir le cours complet (PDF, p. ${sectionPages(sec.id).join(", ")})</summary>
-        <p class="note">Extrait du polycopié M11. Contenu d'origine, sans ajout.</p>
-        <div id="pages" class="pages"><p class="note">Chargement des pages…</p></div></details>
+        ${LESSONS[sec.id] ? "" : `<p class="note">La leçon interactive de cette section arrive bientôt. En attendant, entraîne-toi avec les défis.</p>`}
         <button class="btn ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "J'ai lu cette section (+5 XP)"}</button>
       </div>
       <aside class="quizcol">
@@ -105,38 +103,9 @@ function renderCourse(chapId, secId, fromScan) {
     </div>`;
   qs("#doneBtn").onclick = () => { Store.markDone(sec.id); renderCourse(chapId, sec.id, fromScan); };
   quiz.forEach((q) => wireQuiz(q));
-  const pdfBox = qs(".pdfbox");
-  if (pdfBox.open) renderPages(sectionPages(sec.id));
-  else pdfBox.addEventListener("toggle", () => pdfBox.open && !qs(".pg") && renderPages(sectionPages(sec.id)));
+
 }
 
-// Rendu des vraies pages du PDF avec pdf.js
-let pdfDoc;
-async function renderPages(pages) {
-  const box = qs("#pages");
-  try {
-    if (!pdfDoc) {
-      const lib = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-      lib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-      pdfDoc = await lib.getDocument(PDF_URL).promise;
-    }
-    box.innerHTML = "";
-    for (const p of pages) {
-      const page = await pdfDoc.getPage(p + PDF_OFFSET);
-      const w = box.clientWidth || 700, vp0 = page.getViewport({ scale: 1 });
-      const vp = page.getViewport({ scale: (w / vp0.width) * (devicePixelRatio || 1) });
-      const cv = document.createElement("canvas");
-      cv.width = vp.width; cv.height = vp.height; cv.id = "page-" + p;
-      cv.dataset.page = "p. " + p;
-      const wrap = document.createElement("div"); wrap.className = "pg"; wrap.dataset.page = "p. " + p; wrap.appendChild(cv);
-      box.appendChild(wrap);
-      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
-    }
-  } catch (e) {
-    console.error(e);
-    box.innerHTML = `<p class="note">Impossible d'afficher le PDF ici. <a href="${PDF_URL}#page=${pages[0] + PDF_OFFSET}" target="_blank">Ouvrir le polycopié à la page ${pages[0]}</a></p>`;
-  }
-}
 
 function lessonPanel(sec) {
   const les = LESSONS[sec], done = blocsDone(sec);
@@ -276,5 +245,5 @@ document.addEventListener("click", (ev) => {
   const f = ev.target.closest("[data-filter]");
   if (f) { filter = f.dataset.filter; renderExplorer(); return; }
   const g = ev.target.closest("[data-goto]");
-  if (g) { ev.preventDefault(); const el = qs("#page-" + g.dataset.goto); el ? el.scrollIntoView({ behavior: "smooth" }) : window.open(`${PDF_URL}#page=${+g.dataset.goto + PDF_OFFSET}`); }
+  if (g) { ev.preventDefault(); const el = qs("#page-" + g.dataset.goto); if (el) el.scrollIntoView({ behavior: "smooth" }); }
 });

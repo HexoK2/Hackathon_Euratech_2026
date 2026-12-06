@@ -49,7 +49,6 @@ function renderStep() {
     </article>
     <div class="lnav">
       ${L.step > 0 ? `<button class="btn ghost" id="prev">← Retour</button>` : "<span></span>"}
-      <a class="linkbtn" href="${PDF_URL}#page=${(st.source || [findSection(L.sec).sec.page])[0] + PDF_OFFSET}" target="_blank">Voir le cours complet (PDF)</a>
       <button class="btn" id="next">${L.step + 1 < bl.steps.length ? "Continuer" : "Terminer le bloc"}</button>
     </div>`;
   if (st.widget) plotWidget(qs(".widget", box), st.widget);
