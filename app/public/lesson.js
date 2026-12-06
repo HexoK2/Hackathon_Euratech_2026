@@ -145,7 +145,7 @@ function lessonQuiz(box, q, xp, key, pieces, onOk) {
     <p class="aide">${esc(q.aide || AIDE[q.type] || "")}</p>${body}<p class="msg"></p>
     ${pieces && pieces.length ? `<div class="help"><button class="btn ghost small" type="button">Je bloque : montre-moi la formule (−3 XP)</button><ol></ol></div>` : ""}`;
   const msg = qs(".msg", box);
-  if (already && !onOk) { L.solved = true; msg.innerHTML = "✓ Déjà réussi : tu peux continuer ou t'entraîner encore."; }
+  if (already && !onOk) { L.solved = true; msg.textContent = "✓ Déjà réussi : tu peux continuer ou t'entraîner encore."; }
   const help = qs(".help button", box);
   if (help) help.onclick = () => {
     qs(".help ol", box).insertAdjacentHTML("beforeend", `<li>${esc(pieces[shown])}</li>`);

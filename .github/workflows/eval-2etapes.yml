@@ -4,14 +4,17 @@ name: Banc de test du scan rapide
 on:
   workflow_dispatch:
     inputs:
-      runs: { description: "Essais par étape", default: "3" }
-      lire: { description: "Modèles de lecture (virgules)", default: "gemini-3.5-flash-lite" }
-      lire_thinking: { description: "Réflexion lecture", default: "minimal" }
-      analyse: { description: "Modèle d'analyse", default: "gemini-3.5-flash-lite" }
-      analyse_thinking: { description: "Réflexion analyse", default: "low" }
+      runs: { description: "Essais par étape", type: choice, options: ["1", "2", "3", "4", "5"], default: "3" }
+      lire: { description: "Modèle de lecture", type: choice, options: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"], default: "gemini-3.5-flash-lite" }
+      lire_thinking: { description: "Réflexion lecture", type: choice, options: ["minimal", "low", "medium"], default: "minimal" }
+      analyse: { description: "Modèle d'analyse", type: choice, options: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"], default: "gemini-3.5-flash-lite" }
+      analyse_thinking: { description: "Réflexion analyse", type: choice, options: ["minimal", "low", "medium"], default: "low" }
   push:
     branches: ["claude/scan-*"]
     paths: ["app/lib/**", "app/tools/eval-2etapes.mjs", "app/eval/copies/**", ".github/workflows/eval-2etapes.yml"]
+# Moindre privilège : lecture seule pour tout le workflow.
+permissions:
+  contents: read
 jobs:
   eval:
     runs-on: ubuntu-latest

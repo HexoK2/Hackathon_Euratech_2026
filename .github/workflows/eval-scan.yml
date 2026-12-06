@@ -4,8 +4,11 @@ name: Banc de test du scan
 on:
   workflow_dispatch:
     inputs:
-      runs: { description: "Scans par copie", default: "3" }
-      copies: { description: "Copies FERMAT", default: "8" }
+      runs: { description: "Scans par copie (1 à 5)", type: choice, options: ["1", "2", "3", "4", "5"], default: "3" }
+      copies: { description: "Copies FERMAT (1 à 20)", type: number, default: 8 }
+# Moindre privilège : lecture seule pour tout le workflow.
+permissions:
+  contents: read
 jobs:
   eval:
     runs-on: ubuntu-latest
@@ -24,7 +27,9 @@ jobs:
       - name: Rassembler les copies
         env:
           N_COPIES: ${{ inputs.copies || '8' }}
-        run: node tools/fetch-copies.mjs eval/images
+        run: |
+          [[ "$N_COPIES" =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "copies doit être un entier de 1 à 20"; exit 1; }
+          node tools/fetch-copies.mjs eval/images
       - name: Scanner chaque copie plusieurs fois
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

@@ -132,7 +132,7 @@ function quizCard(q) {
 }
 function checkQuiz(q, val) {
   try {
-    if (q.var) val = String(val).replace(new RegExp("(^|[^a-z])" + q.var + "(?![a-z])", "g"), "$1x");
+    if (q.var && /^[a-zA-Z]{1,3}$/.test(q.var)) val = String(val).slice(0, 200).replace(new RegExp("(^|[^a-z])" + q.var + "(?![a-z])", "g"), "$1x");
     if (q.type === "choix") return Number(val) === q.rep;
     if (q.type === "nombre") return Math.abs(math.evaluate(normalize(val)) - math.evaluate(q.rep)) < 1e-9;
     const f = compile(val), g = compile(q.rep);

@@ -1,7 +1,17 @@
 // État de l'élève, gardé dans le navigateur (localStorage). Firebase pourra le synchroniser plus tard.
 const LEVELS = ["Curieux", "Explorateur", "Chasseur d'erreurs", "Analyste", "Mathématicien"];
+// Lecture sûre d'un état JSON local : objet simple uniquement, sans clés qui touchent au prototype.
+function lireEtat(cle, defauts) {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(cle) || "null"); } catch {}
+  const out = { ...defauts };
+  if (!d || typeof d !== "object" || Array.isArray(d)) return out;
+  for (const k of Object.keys(d)) if (!["__proto__", "constructor", "prototype"].includes(k) && Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+  for (const k of Object.keys(defauts)) if (Array.isArray(defauts[k]) && !Array.isArray(out[k])) out[k] = defauts[k];
+  return out;
+}
 const Store = {
-  s: Object.assign({ xp: 0, favs: [], done: [], quiz: [], fixed: 0 }, JSON.parse(localStorage.getItem("snap:state") || "{}")),
+  s: lireEtat("snap:state", { xp: 0, favs: [], done: [], quiz: [], fixed: 0 }),
   onSave: null, // branché par auth.js pour synchroniser Firestore
   save() { localStorage.setItem("snap:state", JSON.stringify(this.s)); renderXP(); if (this.onSave) this.onSave(this.s); },
   // Fusion local + cloud : on ne perd jamais de progression.
