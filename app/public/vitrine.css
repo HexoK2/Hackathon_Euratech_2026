@@ -91,3 +91,5 @@
 }
 @media (prefers-reduced-motion:reduce){.an-copie,.an-noir{animation:none}.an-noir{transform:scaleX(1)}.an-copie{translate:122% 0}}
 @media (max-width:900px){.side nav a[data-nav="vitrine"]{display:none}}
+.perso-info{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 12px;border-radius:999px;background:var(--pS,#f1edff);color:var(--ink);font-size:13.5px;font-weight:600}
+.perso-info::before{content:"";width:10px;height:10px;border-radius:2px;background:#111;flex:none}

@@ -77,5 +77,48 @@
   window.lireCopie = async function () { basculer(false); sheet.classList.remove("masking", "cropping"); barre.hidden = true; sheet.classList.add("lu"); try { return await lire0(); } finally { masques = []; dessiner(); } };
   // Le bouton « Lire » d'app.js pointe sur l'ancienne fonction : on le rebranche.
   const lb = $("#lire"); if (lb) { const nb = lb.cloneNode(true); lb.replaceWith(nb); nb.addEventListener("click", () => window.lireCopie()); }
-  const ag = $("#again"); if (ag) ag.addEventListener("click", () => { barre.hidden = true; masques = []; dessiner(); });
+  /* ---------- Masquage automatique après la lecture ----------
+     La lecture repère les zones « Nom : … », « Prénom : … », « Classe : … » (champ perso) sans recopier leur contenu.
+     Ici, on retire aussi toute ligne de ce type qui serait passée (filet de sécurité), puis on noircit ces zones
+     dans l'image affichée et gardée : le nom ne reste ni dans la copie numérique, ni sur la photo. */
+  const PERSO = /^\s*(nom|pr[ée]nom|classe|[ée]l[èe]ve|[ée]tablissement|lyc[ée]e|n[ée]e?\s+le)\b\s*[:.\-–]?\s*\S/i;
+  window.masquerPerso = async function (data) {
+    const zones = (data.perso || []).map((z) => z.bbox).filter((b) => Array.isArray(b) && b.length === 4);
+    const lignes = [];
+    for (const l of data.lignes || []) {
+      if (PERSO.test(l.texte || "") || /^\[?masqu[ée]\]?$/i.test((l.texte || "").trim())) { if (l.bbox) zones.push(l.bbox); }
+      else lignes.push(l);
+    }
+    // Une même zone peut venir deux fois (repérée + ligne retirée) : on garde les zones distinctes.
+    const inter = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    const aire = (a) => (a[2] - a[0]) * (a[3] - a[1]);
+    const uniques = zones.filter((z, i) => !zones.slice(0, i).some((y) => inter(y, z) > 0.5 * Math.min(aire(y), aire(z))));
+    zones.length = 0; zones.push(...uniques);
+    if (zones.length) {
+      const img = $("#img");
+      await new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+          const g = c.getContext("2d"); g.drawImage(im, 0, 0); g.fillStyle = "#111";
+          const pad = 0.012;
+          zones.forEach(([y0, x0, y1, x1]) => {
+            const X0 = Math.max(0, x0 / 1000 - pad), Y0 = Math.max(0, y0 / 1000 - pad), X1 = Math.min(1, x1 / 1000 + pad), Y1 = Math.min(1, y1 / 1000 + pad);
+            g.fillRect(X0 * c.width, Y0 * c.height, (X1 - X0) * c.width, (Y1 - Y0) * c.height);
+          });
+          img.src = c.toDataURL("image/jpeg", 0.92); ok();
+        };
+        im.onerror = ok; im.src = img.src;
+      });
+      let b = $("#persoInfo");
+      if (!b) { b = document.createElement("p"); b.id = "persoInfo"; b.className = "perso-info"; $(".copyhead").after(b); }
+      b.hidden = false;
+      b.textContent = `Nom masqué automatiquement : ${zones.length} zone${zones.length > 1 ? "s" : ""} noircie${zones.length > 1 ? "s" : ""} sur la photo et retirée${zones.length > 1 ? "s" : ""} de la copie numérique.`;
+    }
+    return { ...data, lignes };
+  };
+  const cacherInfo = () => { const b = $("#persoInfo"); if (b) b.hidden = true; };
+  const scanFile1 = window.scanFile; window.scanFile = async function (f) { cacherInfo(); return scanFile1(f); };
+
+  const ag = $("#again"); if (ag) ag.addEventListener("click", () => { barre.hidden = true; masques = []; dessiner(); cacherInfo(); });
 })();

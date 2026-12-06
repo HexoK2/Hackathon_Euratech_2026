@@ -2,7 +2,7 @@
 // Objectif : même copie => mêmes réponses. Température 0, graine fixe, schéma strict, post-traitement déterministe.
 
 export const PROMPT_VERSION = "scan-v5";
-export const LIRE_VERSION = "lire-v4";
+export const LIRE_VERSION = "lire-v5";
 export const ANALYSE_VERSION = "analyse-v3";
 
 // Domaine de la notion : une liste générique (programme de lycée et de début de licence), indépendante de tout support de cours.
@@ -221,6 +221,7 @@ Sinon, transcris fidèlement la copie ligne par ligne.
 - Recopie exactement ce qui est écrit, y compris les erreurs : ne corrige RIEN, ne complète rien.
 - Ignore les annotations du professeur (en rouge, notes, traits dans la marge) et les passages rayés.
 - Confidentialité : ne recopie JAMAIS de donnée personnelle (nom, prénom, classe, établissement, date de naissance, e-mail, téléphone) : saute ces lignes ; si une ligne en contient au milieu de maths, remplace la donnée par [masqué]. Ne la mets pas non plus dans titre ni dans raison.
+- perso : pour CHAQUE zone de la photo qui contient une donnée personnelle (par ex. « Nom : … », « Prénom : … », « Classe : … », un nom écrit seul en haut de la page), ajoute { type, bbox } avec bbox = [ymin, xmin, ymax, xmax] entre 0 et 1000, qui couvre l'étiquette ET ce qui est écrit après. Ne recopie jamais la valeur elle-même. S'il n'y en a pas, renvoie "perso": [].
 - Notation lisible : x², x³, √3, ⇔, Δ, ≤, ≥, ≠, π, fractions avec / (ex. (x+1)/2), multiplication implicite comme sur la copie (2x, 3(x-1)).
 - Garde les numéros et titres (« Exercice 3 », « 1. », « a) ») au début de leur ligne.
 - bbox : la zone de la ligne sur la photo, [ymin, xmin, ymax, xmax] normalisé entre 0 et 1000.
@@ -234,10 +235,11 @@ export const LIRE_SCHEMA = {
     confiance: num,
     raison: str,
     titre: str,
+    perso: { type: "ARRAY", items: { type: "OBJECT", properties: { type: { type: "STRING", enum: ["nom", "prenom", "classe", "etablissement", "autre"] }, bbox: { type: "ARRAY", items: num } }, required: ["type", "bbox"], propertyOrdering: ["type", "bbox"] } },
     lignes: { type: "ARRAY", items: { type: "OBJECT", properties: { texte: str, bbox: { type: "ARRAY", items: num } }, required: ["texte", "bbox"], propertyOrdering: ["texte", "bbox"] } },
   },
-  required: ["type_image", "confiance", "raison", "titre", "lignes"],
-  propertyOrdering: ["type_image", "confiance", "raison", "titre", "lignes"],
+  required: ["type_image", "confiance", "raison", "titre", "perso", "lignes"],
+  propertyOrdering: ["type_image", "confiance", "raison", "titre", "perso", "lignes"],
 };
 
 export const ANALYSE_PROMPT = `Tu es professeur de mathématiques en France (lycée et première année de licence). On te donne la transcription d'une copie d'élève (DS, DM, interrogation), ligne par ligne. Chaque ligne commence par son numéro entre crochets, ex. [3].
@@ -330,16 +332,25 @@ export function normMath(t) {
   return s;
 }
 
+// Une ligne qui commence par « Nom », « Prénom », « Classe »… suivie d'un mot est une donnée personnelle.
+export const LIGNE_PERSO = /^\s*(nom|pr[ée]nom|classe|[ée]l[èe]ve|[ée]tablissement|lyc[ée]e|n[ée]e?\s+le)\b\s*[:.\-–]?\s*\S/i;
+const boite = (b) => {
+  if (!Array.isArray(b) || b.length !== 4 || !b.every((v) => Number.isFinite(+v))) return null;
+  const r = b.map((v) => clamp(Math.round(+v), 0, 1000));
+  if (r[2] < r[0]) [r[0], r[2]] = [r[2], r[0]];
+  if (r[3] < r[1]) [r[1], r[3]] = [r[3], r[1]];
+  return r;
+};
+
 export function postLire(d) {
-  const lignes = [];
+  const lignes = [], perso = [];
+  for (const z of Array.isArray(d?.perso) ? d.perso : []) { const bbox = boite(z?.bbox); if (bbox) perso.push({ type: ["nom", "prenom", "classe", "etablissement"].includes(z.type) ? z.type : "autre", bbox }); }
   for (const l of Array.isArray(d?.lignes) ? d.lignes : []) {
     const texte = l?.texte ? normMath(l.texte) : "";
     if (!texte) continue;
-    let bbox = Array.isArray(l.bbox) && l.bbox.length === 4 && l.bbox.every((v) => Number.isFinite(+v)) ? l.bbox.map((v) => clamp(Math.round(+v), 0, 1000)) : null;
-    if (bbox) {
-      if (bbox[2] < bbox[0]) [bbox[0], bbox[2]] = [bbox[2], bbox[0]];
-      if (bbox[3] < bbox[1]) [bbox[1], bbox[3]] = [bbox[3], bbox[1]];
-    }
+    const bbox = boite(l.bbox);
+    // Filet de sécurité : si le modèle a quand même recopié « Nom : Dupont », la ligne est retirée et sa zone masquée.
+    if (LIGNE_PERSO.test(texte) || /^\[?masqu[ée]\]?$/i.test(texte)) { if (bbox) perso.push({ type: "autre", bbox }); continue; }
     lignes.push({ texte, bbox });
   }
   // Garde-fou : on ne passe à l'analyse que si c'est bien une copie de maths, avec assez de confiance
@@ -350,7 +361,7 @@ export function postLire(d) {
   if (type === "copie_maths" && conf < 0.5) type = "pas_maths";
   if (type === "copie_maths" && lignes.length && !mathLines) type = "pas_maths";
   if (type === "copie_maths" && !lignes.length) type = "vide";
-  return { type_image: type, confiance: Math.round(conf * 100) / 100, raison: cleanStr(d?.raison) || "", titre: cleanStr(d?.titre) || "", version: LIRE_VERSION, lignes: type === "copie_maths" ? lignes.slice(0, 80) : [] };
+  return { type_image: type, confiance: Math.round(conf * 100) / 100, raison: cleanStr(d?.raison) || "", titre: cleanStr(d?.titre) || "", version: LIRE_VERSION, perso: perso.slice(0, 12), lignes: type === "copie_maths" ? lignes.slice(0, 80) : [] };
 }
 
 // Texte canonique envoyé à l'analyse (et clé du cache) : mêmes lignes => même texte => même réponse.

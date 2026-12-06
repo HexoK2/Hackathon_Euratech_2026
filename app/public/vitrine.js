@@ -17,7 +17,7 @@
     <div class="vt-txt">
       <span class="vt-num">1</span>
       <h2>Le nom de l'élève ne quitte jamais son téléphone</h2>
-      <p>Avant la lecture, l'élève noircit son nom d'un geste, ou le haut de la page en un clic. Le masque est peint dans l'image <b>sur l'appareil</b> : l'IA reçoit des pixels noirs, rien d'autre. En plus, la consigne de lecture interdit de recopier un nom, une classe ou un établissement.</p>
+      <p>Avant la lecture, l'élève noircit son nom d'un geste, ou le haut de la page en un clic. Le masque est peint dans l'image <b>sur l'appareil</b> : l'IA reçoit des pixels noirs, rien d'autre. Et même sans geste : à la lecture, aXio repère tout seul « Nom : … », « Prénom : … » ou « Classe : … », ne les recopie jamais et les noircit sur la copie gardée.</p>
       <div class="vt-actions"><a class="btn" href="#/scanner">Essayer le masquage</a><button type="button" class="btn ghost" id="vtEffacer">Effacer mes copies</button></div>
       <p class="vt-mini" id="vtEffaceMsg"></p>
     </div>

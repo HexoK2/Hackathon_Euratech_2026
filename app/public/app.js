@@ -121,11 +121,12 @@ async function lireCopie() {
     const image = dataURL.split(",")[1];
     $("#scanbar").classList.add("on");
     const t0 = timer(["L'IA lit ta copie", "Elle recopie chaque ligne", "Presque fini"]);
-    const key = "lire:v3:" + (await hashTxt(image));
+    const key = "lire:v4:" + (await hashTxt(image));
     let data = JSON.parse(localStorage.getItem(key) || "null");
     if (!data) { data = await api({ mode: "lire", image, mime: "image/jpeg" }); localStorage.setItem(key, JSON.stringify(data)); }
     times = { lire: data.cache ? null : Date.now() - t0 };
     if (data.type_image && data.type_image !== "copie_maths") return refuse(data);
+    if (window.masquerPerso) data = await window.masquerPerso(data);
     showLines(data.lignes || []);
   } catch (e) {
     fail(e);
