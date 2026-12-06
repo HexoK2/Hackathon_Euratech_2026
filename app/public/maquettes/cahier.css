@@ -1,0 +1,81 @@
+/* =====================================================================
+   Signature · Cahier
+   Papier crème, titres en serif éditoriale (Fraunces), texte en Inter, numéros en mono.
+   Tout est réglé comme une copie : filets horizontaux, marge à gauche, numéros de ligne.
+   Encre violette du logo pour agir ; rouge et surligneur jaune uniquement pour l'erreur.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+:root{
+  --bg:#f6f2e9; --surface:#fffdf8; --soft:#efe9dc; --pS:#ece7f8;
+  --ink:#1d1a2e; --mute:#625d6e; --line:#e2dccd; --line2:#cfc7b4;
+  --p:#4b2fc7; --pD:#36209a; --ink2:#26207a;
+  --side:#f6f2e9; --sideInk:#625d6e; --sideOn:#1d1a2e;
+  --fH:Fraunces,Georgia,serif; --fB:Inter,system-ui,sans-serif; --fM:"JetBrains Mono",ui-monospace,monospace;
+  --r:6px;
+}
+html,body{background:var(--bg)}
+body{font-family:var(--fB);color:var(--ink)}
+h1,h2,.hero2 h1,#scan h1{font-family:var(--fH);font-weight:500;letter-spacing:-.02em;font-variation-settings:"opsz" 144}
+.hero2 h1{font-size:clamp(36px,4.4vw,62px);line-height:1.04;max-width:12ch}
+h2,.hsec{font-family:var(--fH)!important;font-weight:500!important;font-size:22px!important}
+#grille,.fx{display:none}
+/* papier réglé, très léger, avec la marge */
+.main{background:repeating-linear-gradient(var(--bg) 0 31px,#ebe4d4 31px 32px)}
+.view{position:relative}
+.top{background:rgba(246,242,233,.94);border-bottom:1px solid var(--line)}
+
+.sg-eyebrow{font:500 12px/1 var(--fM);color:var(--p);margin:0 0 14px;letter-spacing:.04em}
+.sg-eyebrow::before{content:"§ "}
+
+/* Boutons rectangulaires, comme une étiquette */
+.btn{border-radius:6px;background:var(--p);font-family:var(--fB);font-weight:600;box-shadow:inset 0 -2px 0 #0003}
+.btn:hover{background:var(--pD)}
+.btn.ghost{background:var(--surface);border:1px solid var(--line2);border-radius:6px;box-shadow:none;color:var(--ink)}
+.linkbtn{font-family:var(--fB);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+
+/* Barre latérale : sommaire de cahier */
+.side{background:var(--bg);border-right:1px solid var(--line2)}
+.side nav{counter-reset:s}
+.side nav a{border-radius:4px;color:var(--mute);font-weight:500}
+.side nav a.on{background:transparent;color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--p);text-decoration-thickness:2px;text-underline-offset:6px}
+.side nav a.on::before{display:none!important}
+.side nav a:hover{background:var(--soft)}
+.lvl{background:var(--surface);border:1px solid var(--line2);border-radius:6px}
+.search{background:var(--surface);border-color:var(--line2);border-radius:6px}
+.xp{font-family:var(--fM);background:var(--surface);border:1px solid var(--line2);border-radius:4px}
+.avatar{background:var(--p);border-radius:6px}
+
+/* Surfaces : feuille blanche cassée, angles nets, filet fin */
+.card,.tiles .tile,.tiles .tile.dark,.stats,.balade,.drop,.numcopy,.filters{background:var(--surface)!important;border-color:var(--line2)!important;border-radius:6px!important}
+.tiles{gap:0!important;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.tiles .tile{border:0!important;border-radius:0!important}
+.tiles .tile+.tile{border-left:1px solid var(--line2)!important}
+.tiles .tile:hover{background:#fff!important;transform:none}
+.tiles .tile .ico,.tiles .tile.dark .ico{background:transparent!important;border:1px solid var(--line2);color:var(--ink)!important;border-radius:4px}
+.tiles .tile b{font-family:var(--fH);font-weight:500;font-size:19px}
+.chip{border-radius:4px;background:var(--surface)}
+.chip.on{background:var(--ink);border-color:var(--ink)}
+
+/* Démo : une feuille posée */
+.dmv{border:1px solid var(--line2);border-radius:6px;background:var(--surface);box-shadow:6px 6px 0 var(--soft)}
+.dmv-bar{font-family:var(--fM);font-size:12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.dm-stage{background:#f1ece0}
+.dm-cap{border-radius:4px}
+
+/* Scanner : la zone de dépôt est une feuille avec marge */
+.drop{border:1px solid var(--line2)!important;background:var(--surface) linear-gradient(90deg,transparent 56px,#e7b9b4 56px,#e7b9b4 57px,transparent 57px)!important}
+.drop:hover,.drop.over{border-color:var(--p)!important}
+.dropico{background:transparent!important;border:1px solid var(--line2);color:var(--p)!important;border-radius:4px!important}
+.drop b{font-family:var(--fH);font-weight:500;font-size:24px}
+.sg-steps{list-style:none;padding:0;margin:28px 0 0;max-width:900px;border-top:1px solid var(--ink)}
+.sg-steps li{display:grid;grid-template-columns:56px 140px 1fr;gap:12px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line2)}
+.sg-steps b{font:500 13px var(--fM);color:var(--p)}
+.sg-steps span{font-family:var(--fH);font-size:20px}
+.sg-steps small{color:var(--mute);font-size:14px}
+.foot{font-family:var(--fM);font-size:12px;border-top:1px solid var(--line2)}
+@media (max-width:980px){.tiles .tile+.tile{border-left:0!important;border-top:1px solid var(--line2)!important}}
+@media (max-width:900px){.side{border-right:0;border-top:1px solid var(--line2)}}
+@media (max-width:600px){.sg-steps li{grid-template-columns:36px 1fr}.sg-steps small{grid-column:2}.drop{background:var(--surface)!important}}
+.hero2 h1{letter-spacing:-.012em}
+.tiles .tile:first-child{border-left:0!important}
+@media (max-width:600px){.top .search{min-width:0;flex:1 1 0;overflow:hidden}.top .search input{min-width:0;width:100%}}

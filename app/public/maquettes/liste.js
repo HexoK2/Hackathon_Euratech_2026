@@ -9,6 +9,9 @@ window.AXIO_MAQUETTES = [
   { id: "logo", nom: "Logo officiel", css: "maquettes/logo.css" },
   { id: "tableau", nom: "Tableau (graphite)", theme: "b" },
   { id: "maison", nom: "Copie corrigée (refonte)", css: "maquettes/maison.css", js: "maquettes/maison.js" },
+  { id: "nuit", nom: "Signature · Nuit (Keygraph)", css: ["maquettes/maison.css", "maquettes/nuit.css"], js: ["maquettes/maison.js", "maquettes/signature.js"] },
+  { id: "cahier", nom: "Signature · Cahier", css: ["maquettes/maison.css", "maquettes/cahier.css"], js: ["maquettes/maison.js", "maquettes/signature.js"] },
+  { id: "atelier", nom: "Signature · Atelier (LerpUp)", css: ["maquettes/maison.css", "maquettes/atelier.css"], js: ["maquettes/maison.js", "maquettes/signature.js"] },
   { id: "juice-orchidee", nom: "Juice · Orchidée", css: "maquettes/juice-orchidee.css", original: "maquettes/juice/orchidee.html" },
   { id: "juice-camel", nom: "Juice · Camel", css: "maquettes/juice-camel.css", original: "maquettes/juice/camel.html" },
   { id: "juice-gazelle", nom: "Juice · Gazelle", css: "maquettes/juice-gazelle.css", original: "maquettes/juice/gazelle.html" },
@@ -19,6 +22,6 @@ window.AXIO_MAQUETTES = [
   var id = localStorage.getItem("axio_maquette") || "base", mq = L.filter(function (x) { return x.id === id; })[0] || L[0];
   var h = document.documentElement; h.dataset.maquette = mq.id;
   if (mq.theme) h.dataset.theme = mq.theme; else delete h.dataset.theme;
-  if (mq.css) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = mq.css; l.id = "css-maquette"; document.head.appendChild(l); }
-  if (mq.js) { var sc = document.createElement("script"); sc.src = mq.js; sc.defer = true; document.head.appendChild(sc); }
+  [].concat(mq.css || []).forEach(function (u, i) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; if (!i) l.id = "css-maquette"; document.head.appendChild(l); });
+  [].concat(mq.js || []).forEach(function (u) { var sc = document.createElement("script"); sc.src = u; sc.defer = true; sc.async = false; document.head.appendChild(sc); });
 })();
