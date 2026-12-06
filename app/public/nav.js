@@ -131,9 +131,19 @@ function quizCard(q) {
     <div class="src" ${solved ? "" : "hidden"}>✓ Vérifié dans le cours, p. ${q.source.page} : « ${esc(q.source.extrait)} » <a href="#" data-goto="${q.source.page}">voir la page</a></div>
   </div>`;
 }
+// Remplace la variable du quiz (ex. « t ») par x quand c'est un mot isolé, sans expression régulière.
+function renommerVar(txt, v) {
+  const lettre = (c) => c >= "a" && c <= "z";
+  let out = "";
+  for (let i = 0; i < txt.length; ) {
+    if (txt.startsWith(v, i) && !lettre(txt[i - 1] || "") && !lettre(txt[i + v.length] || "")) { out += "x"; i += v.length; }
+    else out += txt[i++];
+  }
+  return out;
+}
 function checkQuiz(q, val) {
   try {
-    if (q.var && /^[a-zA-Z]{1,3}$/.test(q.var)) val = String(val).slice(0, 200).replace(new RegExp("(^|[^a-z])" + q.var + "(?![a-z])", "g"), "$1x");
+    if (q.var) val = renommerVar(String(val).slice(0, 200), q.var);
     if (q.type === "choix") return Number(val) === q.rep;
     if (q.type === "nombre") return Math.abs(math.evaluate(normalize(val)) - math.evaluate(q.rep)) < 1e-9;
     const f = compile(val), g = compile(q.rep);

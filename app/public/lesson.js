@@ -148,7 +148,7 @@ function lessonQuiz(box, q, xp, key, pieces, onOk) {
   if (already && !onOk) { L.solved = true; msg.textContent = "✓ Déjà réussi : tu peux continuer ou t'entraîner encore."; }
   const help = qs(".help button", box);
   if (help) help.onclick = () => {
-    qs(".help ol", box).insertAdjacentHTML("beforeend", `<li>${esc(pieces[shown])}</li>`);
+    const li = document.createElement("li"); li.textContent = pieces[shown]; qs(".help ol", box).appendChild(li);
     shown++; gain = Math.max(1, gain - 3); qs(".xpt", box).textContent = tag();
     if (shown >= pieces.length) help.hidden = true;
     else help.textContent = "Encore un morceau (−3 XP)";

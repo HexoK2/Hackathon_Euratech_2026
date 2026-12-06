@@ -2,13 +2,8 @@
 # Secret requis : GEMINI_API_KEY. Ne déploie rien.
 name: Banc de test du scan rapide
 on:
+  # Lancement manuel sans paramètres : les réglages viennent des variables du dépôt (Settings > Variables), sinon des valeurs par défaut.
   workflow_dispatch:
-    inputs:
-      runs: { description: "Essais par étape", type: choice, options: ["1", "2", "3", "4", "5"], default: "3" }
-      lire: { description: "Modèle de lecture", type: choice, options: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"], default: "gemini-3.5-flash-lite" }
-      lire_thinking: { description: "Réflexion lecture", type: choice, options: ["minimal", "low", "medium"], default: "minimal" }
-      analyse: { description: "Modèle d'analyse", type: choice, options: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"], default: "gemini-3.5-flash-lite" }
-      analyse_thinking: { description: "Réflexion analyse", type: choice, options: ["minimal", "low", "medium"], default: "low" }
   push:
     branches: ["claude/scan-*"]
     paths: ["app/lib/**", "app/tools/eval-2etapes.mjs", "app/eval/copies/**", ".github/workflows/eval-2etapes.yml"]
@@ -33,11 +28,11 @@ jobs:
       - name: Lire puis analyser chaque copie plusieurs fois
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          RUNS: ${{ inputs.runs || '3' }}
-          LIRE_MODELES: ${{ inputs.lire || 'gemini-3.5-flash-lite' }}
-          LIRE_THINKING: ${{ inputs.lire_thinking || 'minimal' }}
-          ANALYSE_MODELE: ${{ inputs.analyse || 'gemini-3.5-flash-lite' }}
-          ANALYSE_THINKING: ${{ inputs.analyse_thinking || 'low' }}
+          RUNS: ${{ vars.EVAL_RUNS || '3' }}
+          LIRE_MODELES: ${{ vars.EVAL_LIRE_MODELES || 'gemini-3.5-flash-lite' }}
+          LIRE_THINKING: ${{ vars.EVAL_LIRE_THINKING || 'minimal' }}
+          ANALYSE_MODELE: ${{ vars.EVAL_ANALYSE_MODELE || 'gemini-3.5-flash-lite' }}
+          ANALYSE_THINKING: ${{ vars.EVAL_ANALYSE_THINKING || 'low' }}
         run: node tools/eval-2etapes.mjs eval/copies
       - uses: actions/upload-artifact@v4
         if: always()

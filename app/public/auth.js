@@ -1,10 +1,14 @@
 // Connexion Google (Firebase Auth) + synchronisation de la progression dans Firestore.
 // Sans config ou hors connexion : tout reste en localStorage.
 const V = "13.4.0";
-const cfg = window.FIREBASE_CONFIG;
+const cfg = window.FIREBASE_CONFIG ? { ...window.FIREBASE_CONFIG } : null;
+// La clé web n'est plus dans le code : on la demande au serveur. Sans elle, l'app reste en mode local.
+if (cfg && !cfg.apiKey) {
+  try { const r = await fetch("/api/config"); if (r.ok) cfg.apiKey = (await r.json()).apiKey; } catch {}
+}
 const loginBtn = document.getElementById("login"), avatar = document.getElementById("avatar");
 
-if (cfg) {
+if (cfg && cfg.apiKey) {
   const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
   const { getFirestore, doc, getDoc, setDoc } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
