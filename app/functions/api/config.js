@@ -4,6 +4,6 @@ export function onRequestGet({ env }) {
   const apiKey = String(env.FIREBASE_API_KEY || "").replace(/^\uFEFF/, "").trim() || null;
   return new Response(JSON.stringify({ apiKey }), {
     status: apiKey ? 200 : 404,
-    headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" },
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 }

@@ -4,7 +4,7 @@ const V = "13.4.0";
 const cfg = window.FIREBASE_CONFIG ? { ...window.FIREBASE_CONFIG } : null;
 // La clé web n'est plus dans le code : on la demande au serveur. Sans elle, l'app reste en mode local.
 if (cfg && !cfg.apiKey) {
-  try { const r = await fetch("/api/config"); if (r.ok) cfg.apiKey = (await r.json()).apiKey; } catch {}
+  try { const r = await fetch("/api/config", { cache: "no-store" }); if (r.ok) cfg.apiKey = String((await r.json()).apiKey || "").replace(/^\uFEFF/, "").trim(); } catch {}
 }
 const loginBtn = document.getElementById("login"), avatar = document.getElementById("avatar");
 
