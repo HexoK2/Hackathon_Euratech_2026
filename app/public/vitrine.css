@@ -92,3 +92,4 @@
   .an-copie{width:44%;left:3%}
 }
 @media (prefers-reduced-motion:reduce){.an-copie,.an-noir{animation:none}.an-noir{transform:scaleX(1)}.an-copie{translate:122% 0}}
+@media (max-width:900px){.side nav a[data-nav="vitrine"]{display:none}}
