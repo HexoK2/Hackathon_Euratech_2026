@@ -18,6 +18,8 @@ if (cfg && cfg.apiKey) {
   loginBtn.hidden = false;
   loginBtn.onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => toast("Connexion impossible : " + e.code));
   // Déconnexion : on repart d'un invité vierge sur cet appareil (la progression reste dans le compte).
+  const lvlCard = document.querySelector(".lvl");
+  if (lvlCard) lvlCard.addEventListener("click", (e) => { if (!window.snapUser) { e.preventDefault(); loginBtn.click(); } });
   window.snapSignOut = () => signOut(auth).then(() => { localStorage.removeItem("snap:state"); location.reload(); });
 
   onAuthStateChanged(auth, async (user) => {
@@ -25,6 +27,8 @@ if (cfg && cfg.apiKey) {
     if (window.renderHome) window.renderHome();
     loginBtn.hidden = !!user;
     avatar.hidden = !user;
+    // Déconnecté : la carte du bas de la barre latérale ne montre que la mascotte et « Se connecter ».
+    document.documentElement.classList.toggle("guest", !user);
     if (!user) { Store.onSave = null; avatar.textContent = "É"; dispatchEvent(new HashChangeEvent("hashchange")); return; }
     avatar.innerHTML = user.photoURL ? `<img src="${user.photoURL}" alt="" referrerpolicy="no-referrer">` : (user.displayName || "É")[0];
     const ref = doc(db, "users", user.uid);

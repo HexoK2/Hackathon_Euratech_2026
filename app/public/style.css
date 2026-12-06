@@ -512,3 +512,9 @@ table.disc tr.rin td { animation: rin .35s ease; }
 .readst{margin:14px 0 0;color:var(--mute);font-size:14px}
 .readst.ok{color:var(--p);font-weight:600}
 .view.gated > h1,.view.gated > .lead{display:none}
+
+/* Carte niveau déconnectée : mascotte + bouton « Se connecter », sans niveau ni XP */
+.lvl .lvlin{display:none}
+.guest .lvl #lvlNum,.guest .lvl #lvlName,.guest .lvl #lvlXp{display:none}
+.guest .lvl .lvlin{display:inline-flex;justify-self:start;align-items:center;padding:8px 14px;border-radius:999px;background:var(--p,#5b3fd6);color:#fff;font:600 14px/1 "DM Sans",Inter,sans-serif}
+.guest .lvl:hover .lvlin{filter:brightness(1.08)}

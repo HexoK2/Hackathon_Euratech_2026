@@ -9,7 +9,7 @@
   }
   function retouche() {
     var h = document.querySelector("[data-view=accueil] .hero2 h1");
-    if (h) ajoute(h.parentNode, h, "sg-eyebrow", "Maths · lycée et L1");
+    if (h) ajoute(h.parentNode, h, "sg-eyebrow", "Maths · post-bac");
     var s = document.querySelector("#scan h1");
     if (s) ajoute(s.parentNode, s, "sg-eyebrow", "Scanner · étape 1 sur 3");
     var d = document.getElementById("drop");

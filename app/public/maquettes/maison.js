@@ -12,7 +12,7 @@
     [".tiles .tile.dark b", "Scanner un exercice"],
     [".tiles .tile.dark small", "Une photo suffit."],
     [".px-banner b", "Ce qu'on prépare après le scan"],
-    [".px-banner small", "Des tuteurs, un parcours de révision, des classes virtuelles et des défis entre lycées."],
+    [".px-banner small", "Des tuteurs, un parcours de révision, des classes virtuelles et des défis entre promos."],
     [".px-banner .px-go", "Voir ce qui arrive"],
     ["[data-view=explorer] .lead", "Les maths de première année, chapitre par chapitre, avec des leçons interactives et des défis."],
     ["#scan h1", "Scanner une copie"],
