@@ -4,3 +4,5 @@ html .quizcol,html .numcopy{max-height:calc(100vh / var(--z,1) - 100px)}
 html .vz-full{height:min(560px,calc(76vh / var(--z,1)))}
 @media (max-width:760px){html .vz-full{height:calc(64vh / var(--z,1))}}
 html .scanwrap .sheet img{max-height:calc(100vh / var(--z,1) - 150px)}
+/* Écran peu haut : la barre latérale défile au lieu de couper la carte du bas. */
+@media (min-width:901px){html .side{overflow-y:auto;overscroll-behavior:contain}}
