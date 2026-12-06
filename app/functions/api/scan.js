@@ -53,7 +53,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "JSON invalide" }, 400); }
   const { mode, image, mime = "image/jpeg" } = body || {};
-  const key = env.GEMINI_API_KEY;
+  const key = String(env.GEMINI_API_KEY).replace(/^\uFEFF/, "").trim();
 
   let id, run;
   if (mode === "analyser") {
