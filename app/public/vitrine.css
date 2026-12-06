@@ -54,15 +54,14 @@
 .sc-verdict.ok{color:var(--green)}.sc-verdict.ko{color:var(--red)}
 
 /* Démo 3 : tarifs, chaque palier a sa place, l'offre établissement est mise en avant */
-.vt-demo.eco{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}
-.eco-t{padding:22px;border-bottom:1px solid var(--line)}
-.eco-t:nth-child(odd){border-right:1px solid var(--line)}
-.eco-t:nth-child(n+3){border-bottom:0}
-.eco-t h3{font-size:15px;margin:0 0 6px}
-.eco-t .eco-p{font:800 24px/1.1 var(--fH);color:var(--ink);margin:0 0 8px;letter-spacing:-.02em}
-.eco-t .eco-p small{font:500 13px var(--fB);color:var(--mute)}
-.eco-t p{color:var(--mute);font-size:14px;margin:0}
-.eco-t.on{background:var(--pS)}
+.vt-bloc.vt-full{grid-template-columns:1fr;gap:28px}
+.eco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.eco-t{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:6px;min-height:170px}
+.eco-t h3{font-size:16px;margin:0}
+.eco-t .eco-p{font:800 30px/1.1 var(--fH);color:var(--ink);margin:4px 0 8px;letter-spacing:-.02em}
+.eco-t .eco-p small{font:500 14px var(--fB);color:var(--mute)}
+.eco-t p{color:var(--mute);font-size:15px;margin:0}
+.eco-t.on{background:var(--pS);border-color:var(--p)}
 .eco-t.on h3,.eco-t.on .eco-p{color:var(--p)}
 .eco-calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface);display:grid;gap:10px;margin-top:6px}
 .eco-calc label{font-size:14px;color:var(--ink)}
@@ -87,8 +86,7 @@
   .vt-bloc.inv .vt-txt{order:0}
   .vt-ret{grid-template-columns:1fr 1fr;row-gap:12px}
   .vt-ret li:nth-child(3){border-left:0;padding-left:0}
-  .vt-demo.eco{grid-template-columns:1fr}
-  .eco-t:nth-child(odd){border-right:0}.eco-t:nth-child(3){border-bottom:1px solid var(--line)}
+  .eco{grid-template-columns:1fr}
   .an-copie{width:44%;left:3%}
 }
 @media (prefers-reduced-motion:reduce){.an-copie,.an-noir{animation:none}.an-noir{transform:scaleX(1)}.an-copie{translate:122% 0}}

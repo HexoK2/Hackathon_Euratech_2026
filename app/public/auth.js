@@ -17,14 +17,15 @@ if (cfg && cfg.apiKey) {
 
   loginBtn.hidden = false;
   loginBtn.onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => toast("Connexion impossible : " + e.code));
-  window.snapSignOut = () => signOut(auth);
+  // Déconnexion : on repart d'un invité vierge sur cet appareil (la progression reste dans le compte).
+  window.snapSignOut = () => signOut(auth).then(() => { localStorage.removeItem("snap:state"); location.reload(); });
 
   onAuthStateChanged(auth, async (user) => {
     window.snapUser = user;
     if (window.renderHome) window.renderHome();
     loginBtn.hidden = !!user;
     avatar.hidden = !user;
-    if (!user) { Store.onSave = null; avatar.textContent = "É"; return; }
+    if (!user) { Store.onSave = null; avatar.textContent = "É"; dispatchEvent(new HashChangeEvent("hashchange")); return; }
     avatar.innerHTML = user.photoURL ? `<img src="${user.photoURL}" alt="" referrerpolicy="no-referrer">` : (user.displayName || "É")[0];
     const ref = doc(db, "users", user.uid);
     try {

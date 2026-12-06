@@ -60,14 +60,14 @@
     </div>
   </article>
 
-  <article class="vt-bloc" id="vt-eco">
+  <article class="vt-bloc vt-full" id="vt-eco">
     <div class="vt-txt">
       <span class="vt-num">3</span>
       <h2>Trois offres, simples</h2>
       <p>Gratuit pour l'élève qui découvre, un abonnement léger pour aller plus loin, et une offre pour tout l'établissement.</p>
       <p class="vt-mini">Tarifs indicatifs pour le pitch.</p>
     </div>
-    <div class="vt-demo eco">
+    <div class="eco">
       <div class="eco-t"><h3>Élève</h3><p class="eco-p">0 €</p><p>10 copies par mois, tous les cours.</p></div>
       <div class="eco-t"><h3>Élève+</h3><p class="eco-p">2,99 € <small>/ mois</small></p><p>Copies illimitées, parcours personnalisé.</p></div>
       <div class="eco-t on"><h3>Établissement</h3><p class="eco-p">12 € <small>/ mois</small></p><p>Toutes les classes, tableau de bord des erreurs de la classe.</p></div>

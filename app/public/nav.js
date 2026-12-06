@@ -94,7 +94,7 @@ function renderCourse(chapId, secId, fromScan) {
         <div class="sechead"><h2>${sec.id} ${esc(sec.titre)}</h2>${heart("sec:" + sec.id)}</div>
         ${LESSONS[sec.id] ? lessonPanel(sec.id) : ""}
         ${LESSONS[sec.id] ? "" : `<p class="note">La leçon interactive de cette section arrive bientôt. En attendant, entraîne-toi avec les défis.</p>`}
-        <button class="btn ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "J'ai lu cette section (+5 XP)"}</button>
+        <p class="readst ${Store.isDone(sec.id) ? "ok" : ""}" id="doneBtn">${Store.isDone(sec.id) ? "✓ Section lue" : "Reste quelques secondes sur la section : +5 XP automatiquement."}</p>
       </div>
       <aside class="quizcol">
         <h2>Défis</h2>
@@ -102,7 +102,14 @@ function renderCourse(chapId, secId, fromScan) {
         ${quiz.length ? quiz.map(quizCard).join("") : `<div class="card q"><p class="note">Pas encore de défi pour cette section. Les défis existent pour : ${[...new Set(QUIZ.map((q) => q.sec))].map((s) => `<a href="#/cours/${s.split(".")[0]}/${s}">${s}</a>`).join(", ")}.</p></div>`}
       </aside>
     </div>`;
-  qs("#doneBtn").onclick = () => { Store.markDone(sec.id); renderCourse(chapId, sec.id, fromScan); };
+  // XP gagnée toute seule : après 8 s passées sur la section, elle compte comme lue.
+  clearTimeout(window.__readTimer);
+  if (!Store.isDone(sec.id)) window.__readTimer = setTimeout(() => {
+    if (!location.hash.startsWith("#/cours/" + c.id) || Store.isDone(sec.id)) return;
+    Store.markDone(sec.id);
+    const d = qs("#doneBtn"); if (d) { d.classList.add("ok"); d.textContent = "✓ Section lue"; }
+    qs("#course").querySelectorAll(".chips .chip.on").forEach((a) => { if (!a.textContent.startsWith("✓")) a.textContent = "✓ " + a.textContent; });
+  }, 8000);
   quiz.forEach((q) => wireQuiz(q));
 
 }
@@ -178,8 +185,30 @@ function wireQuiz(q) {
   if (form) form.onsubmit = (ev) => { ev.preventDefault(); answer(qs("input", form).value, qs("input", form)); };
 }
 
+/* ---------- Demande de connexion (Profil, Favoris) ---------- */
+const GOOGLE_G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+// Sans compte Google, Profil et Favoris affichent une invitation à se connecter (l'app reste utilisable en invité).
+function needLogin() { return !!window.FIREBASE_CONFIG && !window.snapUser; }
+function loginGate(titre) {
+  return `<div class="gate">
+    <h2>${titre}</h2>
+    <p>Connecte-toi pour retrouver ta progression, tes favoris et ton Axio sur tous tes appareils.</p>
+    <div class="gate-owl">${typeof myOwl === "function" ? myOwl(120) : ""}</div>
+    <button class="gate-g" onclick="document.getElementById('login').click()">${GOOGLE_G}<span>Continuer avec Google</span></button>
+    <button class="gate-del" id="gateDel">Supprimer mes données d'invité</button>
+  </div>`;
+}
+function wireGateDel() {
+  const b = qs("#gateDel"); if (b) b.onclick = resetGuest;
+}
+function resetGuest() {
+  if (confirm("Supprimer toutes tes données gardées sur cet appareil (XP, favoris, progression, copies) ?")) { if (window.effacerCopies) window.effacerCopies(); localStorage.removeItem("snap:state"); location.reload(); }
+}
+
 /* ---------- Favoris ---------- */
 function renderFavs() {
+  qs('[data-view="favoris"]').classList.toggle("gated", needLogin());
+  if (needLogin()) { qs("#favs").innerHTML = loginGate("Retrouvez vos favoris"); wireGateDel(); return; }
   const chaps = CHAPTERS.filter((c) => Store.isFav("ch:" + c.id));
   const secs = ALL_SECTIONS.filter((s) => Store.isFav("sec:" + s.id));
   qs("#favs").innerHTML = !chaps.length && !secs.length
@@ -190,6 +219,8 @@ function renderFavs() {
 
 /* ---------- Profil ---------- */
 function renderProfile() {
+  qs('[data-view="profil"]').classList.toggle("gated", needLogin());
+  if (needLogin()) { qs("#profile").innerHTML = loginGate("Bienvenue sur Axio"); wireGateDel(); return; }
   const l = Store.level(), s = Store.s;
   const badges = [
     ['<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>', "Premier déclic", "Corriger une erreur de ta copie", s.fixed >= 1],
@@ -236,8 +267,8 @@ function renderProfile() {
     </div>
     <h2 class="pf-h">Badges</h2>
     <div class="pf-badges">${badges.map(([i, t, d, ok]) => `<div class="pf-b ${ok ? "ok" : "locked"}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-    <button class="btn ghost pf-reset" id="resetAll">Supprimer mes données (invité)</button>`;
-  qs("#resetAll").onclick = () => { if (confirm("Supprimer toutes tes données gardées sur cet appareil (XP, favoris, progression, copies) ?")) { if (window.effacerCopies) window.effacerCopies(); localStorage.removeItem("snap:state"); location.reload(); } };
+    <button class="btn ghost pf-reset" id="resetAll">${u ? "Supprimer mes données de cet appareil" : "Supprimer mes données (invité)"}</button>`;
+  qs("#resetAll").onclick = resetGuest;
 }
 
 /* ---------- Clics globaux ---------- */
