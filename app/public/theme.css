@@ -248,3 +248,11 @@ h1{letter-spacing:-.03em;font-weight:800}
 .mq-orig{display:flex;align-items:center;min-height:40px;padding:9px 12px;margin-top:4px;border-top:1px solid var(--line);color:var(--p);font-weight:600;text-decoration:none}
 .mq-list button.on{background:var(--pS);color:var(--p);font-weight:600}
 @media (max-width:900px){.mq{bottom:84px;right:10px}}
+
+/* Logo officiel (image), partout par défaut */
+.brand .blogo{display:block;height:44px;width:auto}
+.toplogo{display:none}
+.toplogo img{display:block;height:28px;width:auto}
+@media (max-width:900px){.toplogo{display:block;flex:none;margin-right:4px}}
+/* Palette alignée sur le logo officiel */
+:root{--p:#4b2fc7;--pD:#3a22a3;--pS:#f1edff;--soft:#f5f2ff;--ink:#17142b;--ink2:#2f1f8f;--mute:#625d78;--bg:#fbfaff;--line:#ebe7f7;--line2:#dbd5ef;--red:#e5484d}

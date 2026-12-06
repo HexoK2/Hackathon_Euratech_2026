@@ -4,6 +4,4 @@
   --ink:#17142b; --ink2:#2f1f8f; --mute:#625d78; --bg:#fbfaff; --line:#ebe7f7; --line2:#dbd5ef;
   --red:#e5484d;
 }
-.bname{display:block;width:104px;height:44px;font-size:0;color:transparent;background:url(logo-axio.png) left center/contain no-repeat}
-.bname em{display:none}
 .tiles .tile.dark{background:var(--p)}
