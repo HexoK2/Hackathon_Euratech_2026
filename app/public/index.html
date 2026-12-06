@@ -74,11 +74,14 @@
   <section class="view" data-view="explorer">
     <h1>Explorer les cours</h1>
     <p class="lead">Les maths de première année, chapitre par chapitre : nombres, complexes, fonctions, limites, dérivées, intégrales, DL, équations différentielles.</p>
-    <div class="card filters">
-      <div><small>FILIÈRE</small><div class="chips" id="fFil"></div></div>
-      <div class="frow"><div><small>CATÉGORIE</small><div class="chips" id="fCat"></div></div><div><small>DIFFICULTÉ</small><div class="chips" id="fDiff"></div></div></div>
-      <div><small>AFFICHER</small><div class="chips" id="fShow"></div></div>
-    </div>
+    <details class="fdet">
+      <summary class="btn ghost"><svg class="ic sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg> Filtres</summary>
+      <div class="card filters">
+        <div><small>FILIÈRE</small><div class="chips" id="fFil"></div></div>
+        <div class="frow"><div><small>CATÉGORIE</small><div class="chips" id="fCat"></div></div><div><small>DIFFICULTÉ</small><div class="chips" id="fDiff"></div></div></div>
+        <div><small>AFFICHER</small><div class="chips" id="fShow"></div></div>
+      </div>
+    </details>
     <p class="count" id="count"></p>
     <div class="grid3" id="chapters"></div>
   </section>

@@ -493,3 +493,8 @@ table.disc tr.rin td { animation: rin .35s ease; }
 .cc .meta{display:flex;gap:6px;align-items:center;color:var(--mute)}
 .cc-prog{display:flex;align-items:center;gap:12px}.cc-prog .bar{flex:1;margin:0}.cc-prog small{color:var(--mute)}
 .cc .go{font-weight:700;text-decoration:none;color:var(--p)}
+/* Explorer : filtres repliés derrière un bouton */
+.fdet{margin:4px 0 8px}
+.fdet>summary{display:inline-flex;align-items:center;gap:8px;list-style:none;cursor:pointer;width:auto}
+.fdet>summary::-webkit-details-marker{display:none}
+.fdet[open]>summary{margin-bottom:12px}
