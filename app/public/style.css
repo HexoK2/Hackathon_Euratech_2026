@@ -516,5 +516,8 @@ table.disc tr.rin td { animation: rin .35s ease; }
 /* Carte niveau déconnectée : mascotte + bouton « Se connecter », sans niveau ni XP */
 .lvl .lvlin{display:none}
 .guest .lvl #lvlNum,.guest .lvl #lvlName,.guest .lvl #lvlXp{display:none}
-.guest .lvl .lvlin{display:inline-flex;justify-self:start;align-items:center;padding:8px 14px;border-radius:999px;background:var(--p,#5b3fd6);color:#fff;font:600 14px/1 "DM Sans",Inter,sans-serif}
+.guest .lvl{grid-template-columns:1fr!important;justify-items:center;text-align:center;gap:12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.guest .lvl .lvltxt{width:100%}
+.guest .lvl .lvlin{display:flex;justify-content:center;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;background:var(--p,#5b3fd6);color:#fff;font:600 16px/1 "DM Sans",Inter,sans-serif;box-shadow:0 2px 8px rgba(80,50,180,.25)}
 .guest .lvl:hover .lvlin{filter:brightness(1.08)}
+.guest .lvl #lvlOwl svg{width:96px;height:96px}
