@@ -1,0 +1,150 @@
+{
+ "titre": "Copie de démo 2 · factorisations",
+ "demo": true,
+ "image": "demo/copie-2.jpg",
+ "lignes": [
+  {
+   "texte": "A) A(x) = (2x+5)+(4-x)(2x+5)",
+   "bbox": [
+    97,
+    10,
+    134,
+    580
+   ]
+  },
+  {
+   "texte": "= (2x+5)[(4-x)+1]",
+   "bbox": [
+    133,
+    142,
+    161,
+    513
+   ]
+  },
+  {
+   "texte": "= (2x+5)(4-x+1)",
+   "bbox": [
+    161,
+    143,
+    187,
+    477
+   ]
+  },
+  {
+   "texte": "= (2x+5)(-x+5)",
+   "bbox": [
+    188,
+    142,
+    212,
+    464
+   ]
+  },
+  {
+   "texte": "B(x) = 9x²-24x+16",
+   "bbox": [
+    267,
+    85,
+    301,
+    460
+   ]
+  },
+  {
+   "texte": "= (3x-4)²",
+   "bbox": [
+    308,
+    144,
+    335,
+    375
+   ]
+  },
+  {
+   "texte": "C(x) = (3x+5)(4x+7)-(4x+7)²",
+   "bbox": [
+    380,
+    77,
+    421,
+    667
+   ]
+  },
+  {
+   "texte": "= (4x+7)[(3x+5)-(4x+7)]",
+   "bbox": [
+    421,
+    143,
+    447,
+    638
+   ]
+  },
+  {
+   "texte": "= (4x+7)(3x+5-4x-7)",
+   "bbox": [
+    448,
+    141,
+    473,
+    626
+   ]
+  },
+  {
+   "texte": "= (4x+7)(-x-2)",
+   "bbox": [
+    474,
+    141,
+    501,
+    545
+   ]
+  },
+  {
+   "texte": "D(x) = 25-(x-3)²",
+   "bbox": [
+    573,
+    73,
+    610,
+    423
+   ]
+  },
+  {
+   "texte": "= 5²-(x-3)²",
+   "bbox": [
+    609,
+    142,
+    636,
+    427
+   ]
+  },
+  {
+   "texte": "= (5-x+3)(5+x-3)",
+   "bbox": [
+    636,
+    143,
+    663,
+    584
+   ]
+  },
+  {
+   "texte": "= (2-x)(2+x)",
+   "bbox": [
+    664,
+    142,
+    690,
+    471
+   ]
+  }
+ ],
+ "erreurs": [
+  {
+   "ligne": 13,
+   "lignes": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "enonce": "Factoriser $D(x)=25-(x-3)^2$",
+   "reponse_eleve": "(5−x+3)(5+x−3) = (2−x)(2+x)",
+   "erreur": "signe-reduction",
+   "notion": "developpement",
+   "titre": "Erreur de signe en réduisant",
+   "pourquoi": "La ligne $(5-x+3)(5+x-3)$ est juste, mais $5-x+3$ vaut $8-x$, pas $2-x$ : le $+3$ est devenu $-3$ en réduisant."
+  }
+ ]
+}

@@ -1,0 +1,215 @@
+{
+ "titre": "Copie de démo 1 · équations",
+ "demo": true,
+ "image": "demo/copie-1.jpg",
+ "lignes": [
+  {
+   "texte": "1. x³-3x-10 = -10",
+   "bbox": [
+    110,
+    71,
+    146,
+    400
+   ]
+  },
+  {
+   "texte": "x³-3x = 0",
+   "bbox": [
+    143,
+    191,
+    169,
+    342
+   ]
+  },
+  {
+   "texte": "x(x²-3) = 0",
+   "bbox": [
+    170,
+    177,
+    217,
+    392
+   ]
+  },
+  {
+   "texte": "soit x = 0",
+   "bbox": [
+    110,
+    500,
+    144,
+    658
+   ]
+  },
+  {
+   "texte": "ou soit x²-3 = 0",
+   "bbox": [
+    143,
+    452,
+    177,
+    758
+   ]
+  },
+  {
+   "texte": "x² = 3",
+   "bbox": [
+    173,
+    638,
+    212,
+    731
+   ]
+  },
+  {
+   "texte": "x = √3 ou -√3",
+   "bbox": [
+    216,
+    652,
+    264,
+    897
+   ]
+  },
+  {
+   "texte": "2. Donc la valeur exacte de M est -√3 ≈ -1.73.",
+   "bbox": [
+    322,
+    70,
+    360,
+    761
+   ]
+  },
+  {
+   "texte": "Et la valeur exacte de M est √3 ≈ 1.73.",
+   "bbox": [
+    363,
+    73,
+    405,
+    703
+   ]
+  },
+  {
+   "texte": "Exercice 3:",
+   "bbox": [
+    502,
+    76,
+    531,
+    222
+   ]
+  },
+  {
+   "texte": "1. x²-4x = 1",
+   "bbox": [
+    577,
+    118,
+    610,
+    312
+   ]
+  },
+  {
+   "texte": "x(x-4) = 1",
+   "bbox": [
+    617,
+    96,
+    656,
+    264
+   ]
+  },
+  {
+   "texte": "soit x = 1",
+   "bbox": [
+    576,
+    429,
+    607,
+    565
+   ]
+  },
+  {
+   "texte": "ou soit x-4 = 1",
+   "bbox": [
+    609,
+    377,
+    642,
+    664
+   ]
+  },
+  {
+   "texte": "x = 5",
+   "bbox": [
+    648,
+    566,
+    681,
+    656
+   ]
+  },
+  {
+   "texte": "Elle admet donc 2 solutions.",
+   "bbox": [
+    574,
+    786,
+    648,
+    973
+   ]
+  },
+  {
+   "texte": "2. (2+√3)²-4×(2+√3)",
+   "bbox": [
+    751,
+    117,
+    783,
+    425
+   ]
+  },
+  {
+   "texte": "= 4+4√3+3-8-4√3",
+   "bbox": [
+    784,
+    90,
+    815,
+    484
+   ]
+  },
+  {
+   "texte": "= 4+3-8",
+   "bbox": [
+    820,
+    97,
+    852,
+    242
+   ]
+  },
+  {
+   "texte": "= 1",
+   "bbox": [
+    857,
+    114,
+    889,
+    170
+   ]
+  },
+  {
+   "texte": "Le résultat de l'équation est bien 1 donc Géo mathaux a raison",
+   "bbox": [
+    775,
+    542,
+    897,
+    889
+   ]
+  }
+ ],
+ "erreurs": [
+  {
+   "ligne": 12,
+   "lignes": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "enonce": "Résoudre $x^2-4x=1$",
+   "reponse_eleve": "x(x−4) = 1, donc x = 1 ou x − 4 = 1",
+   "erreur": "produit-nul-abusif",
+   "notion": "second-degre",
+   "titre": "Produit nul appliqué à un produit qui vaut 1",
+   "pourquoi": "Un produit vaut 0 dès qu'un facteur est nul, mais un produit qui vaut 1 ne dit rien de ses facteurs : $x=1$ donne $1\\times(-3)=-3$, pas 1."
+  }
+ ]
+}

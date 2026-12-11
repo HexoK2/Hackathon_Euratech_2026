@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galerie des visualisations</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/tokens.css"><link rel="stylesheet" href="css/visu.css">
+<script src="vendor/katex/katex.min.js"></script><script src="vendor/katex/auto-render.min.js"></script>
+<style>body{background:var(--bg);font-family:var(--fB);color:var(--ink);margin:0;padding:24px}main{max-width:900px;margin:auto;display:grid;gap:28px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar select,.bar button{font:700 14px var(--fB);border:2px solid var(--ink);border-radius:10px;padding:6px 10px;background:#fff}
+#journal{font:13px var(--fM);color:var(--mute)}</style></head>
+<body><main>
+<h1>Galerie des visualisations</h1>
+<div class="bar"><select id="v"></select><select id="c"></select><select id="m"><option>erreur</option><option>libre</option></select><button id="go">Monter</button><span id="journal"></span></div>
+<div id="zone"></div>
+</main>
+<script type="module">
+import { VISUS, monterVisu } from "./js/visu/index.js";
+const p = new URLSearchParams(location.search);
+const v = document.getElementById("v"), c = document.getElementById("c"), m = document.getElementById("m"), j = document.getElementById("journal");
+for (const id of Object.keys(VISUS)) v.add(new Option(id, id));
+let ctrl = null;
+async function majCas() { c.innerHTML = ""; try { const meta = (await VISUS[v.value]()).meta; for (const k of Object.keys(meta.cas)) c.add(new Option(k, k)); } catch (e) { j.textContent = "Erreur de chargement : " + e.message; } }
+async function monter() {
+  ctrl?.detruire?.(); j.textContent = "";
+  try { ctrl = await monterVisu(document.getElementById("zone"), { id: v.value, cas: c.value }, { mode: m.value, onReussite: () => { j.textContent = "onReussite appelé"; window.__reussite = (window.__reussite || 0) + 1; }, onEtat: (t) => { j.textContent = "état : " + t; } }); }
+  catch (e) { j.textContent = "Erreur : " + e.message; console.error(e); }
+}
+v.onchange = async () => { await majCas(); monter(); }; c.onchange = monter; m.onchange = monter; document.getElementById("go").onclick = monter;
+if (p.get("v")) v.value = p.get("v");
+await majCas(); if (p.get("c")) c.value = p.get("c"); if (p.get("m")) m.value = p.get("m");
+monter();
+</script></body></html>

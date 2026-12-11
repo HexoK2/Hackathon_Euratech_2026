@@ -1,0 +1,12 @@
+/* Jetons de design : style « Atelier revisité » d'aXio (fond menthe pâle, violet, jaune pour l'XP,
+   contours d'encre de 2 px et ombres pleines décalées). Rouge UNIQUEMENT pour les erreurs. */
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap");
+:root{
+  --bg:#eef5ef; --soft:#e2ede4; --surface:#fff; --mint:#c9ecd5;
+  --p:#6a50f0; --pD:#563bdc; --pS:#efebff;
+  --ink:#1c1934; --mute:#55526a; --line:#1c1934; --hair:#cfd9d1;
+  --sun:#ffd25a; --faux:#e0453a; --fauxS:#fde8e6;
+  --etat-inconnue:#ffffff; --etat-trou:#e0453a; --etat-fragile:#ffd25a; --etat-solide:#6a50f0;
+  --fH:Figtree,system-ui,sans-serif; --fB:Figtree,system-ui,sans-serif; --fM:"JetBrains Mono",ui-monospace,monospace;
+  --r:16px; --sh:0 3px 0 var(--ink); --sh2:0 5px 0 var(--ink);
+}
