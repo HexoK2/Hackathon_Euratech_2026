@@ -969,10 +969,10 @@ export const EX_L1 = [
     enonce: String.raw`On sait que $2\leq a\leq5$ et $1\leq b\leq3$. Quel est le meilleur encadrement de $a-b$ ?`,
     choix: [
       { texte: String.raw`$-1\leq a-b\leq4$`, juste: true },
-      { texte: String.raw`$1\leq a-b\leq2$`, erreur: "inegalite-soustraction" },
-      { texte: String.raw`$-1\leq a-b\leq2$` },
+      { texte: String.raw`$1\leq a-b\leq2$`, erreur: "inegalite-soustraction", pourquoi: String.raw`Tu as fait « petit moins petit » ($2-1=1$) et « grand moins grand » ($5-3=2$). Mais prends $a=2$ et $b=3$ : ils respectent l'énoncé et $a-b=-1$, qui est en dehors de ton encadrement. Pour que $a-b$ soit le plus PETIT possible, il faut $a$ petit ET $b$ GRAND.` },
+      { texte: String.raw`$-1\leq a-b\leq2$`, pourquoi: String.raw`Ta borne du bas est juste ($2-3=-1$). Mais en haut, prends $a=5$ et $b=1$ : $a-b=4$, plus grand que 2. Pour que $a-b$ soit le plus GRAND possible, il faut $a$ grand ET $b$ petit.` },
     ],
-    explication: String.raw`On ajoute l'opposé : $-3\leq-b\leq-1$, puis $2-3\leq a-b\leq5-1$. Contre-exemple pour l'autre encadrement : $a=2$ et $b=3$ donnent $a-b=-1$.`,
+    explication: String.raw`Soustraire $b$, c'est ajouter $-b$. On encadre d'abord $-b$ : en multipliant $1\leq b\leq3$ par $-1$, le sens s'inverse, donc $-3\leq-b\leq-1$. On additionne ensuite membre à membre avec $2\leq a\leq5$ : $2+(-3)\leq a-b\leq5+(-1)$. Donc $-1\leq a-b\leq4$, et les deux bornes sont atteintes ($a=2,b=3$ et $a=5,b=1$).`,
   },
   {
     id: "ex-ir-3", notion: "inegalites-reels", type: "valeur", piege: true, cible: "majorer-quotient",
@@ -1115,4 +1115,5 @@ export const EX_L1 = [
   },
 ];
 
-export const EXERCICES = [...EX_SECONDE, ...EX_PREMIERE, ...EX_TERMINALE, ...EX_L1];
+import { EX_L1_LILLE } from "./exercices-l1.js";
+export const EXERCICES = [...EX_SECONDE, ...EX_PREMIERE, ...EX_TERMINALE, ...EX_L1, ...EX_L1_LILLE.map((x) => (x.type === "valeur" && x.tolerance == null ? { ...x, tolerance: 0.001 } : x))];

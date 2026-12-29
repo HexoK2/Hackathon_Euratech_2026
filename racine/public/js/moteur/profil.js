@@ -35,6 +35,10 @@ function vide() {
     diagnostic: null,
     testEnCours: null,
     partiel: null,
+    cartes: {},
+    examens: [],
+    examenEnCours: null,
+    revision: { date: null, faites: 0, justes: 0, objectif: 10, meilleurCombo: 0 },
     demo: false,
   };
 }

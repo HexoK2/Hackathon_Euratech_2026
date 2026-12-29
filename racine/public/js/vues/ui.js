@@ -44,6 +44,9 @@ export const ICONES = {
   envoyer: SVG('<path d="M4 12 20 4l-4 16-4.5-6.5z"/><path d="m11.5 13.5 4-4"/>'),
   labo: SVG('<path d="M9.5 3.5h5M10.5 3.5v5.5L5 18.5A1.5 1.5 0 0 0 6.3 20.5h11.4a1.5 1.5 0 0 0 1.3-2L13.5 9V3.5"/><path d="M7.5 14.5h9"/>'),
   cours: SVG('<path d="M3.5 6.5 12 3l8.5 3.5L12 10z"/><path d="M7 8.5V14c1.5 1.5 3.2 2 5 2s3.5-.5 5-2V8.5"/><path d="M20.5 6.5V12"/>'),
+  reviser: SVG('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),
+  programme: SVG('<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/><path d="M5 4.5 7 3h10l2 1.5"/>'),
+  examens: SVG('<path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19"/><path d="m9.5 14 2 2 4-4.5"/>'),
   coche: SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   recherche: SVG('<circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5-5"/>'),
   retour: SVG('<path d="M15 5 8 12l7 7"/>'),
@@ -118,4 +121,10 @@ export function dateLongue(iso, { annee = false } = {}) {
 export function dateCourte(iso) {
   const [a, m, j] = iso.split("-").map(Number);
   return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+}
+// Horodatage -> date ISO locale (pour dateLongue)
+export function jourDe(t) {
+  const d = new Date(t);
+  const z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
 }

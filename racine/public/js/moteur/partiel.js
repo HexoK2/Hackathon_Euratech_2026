@@ -3,6 +3,7 @@
 import { NOTIONS, EXERCICES, TEST_EXPRESS, notion, erreur, ancetres, exercicePiege } from "./racine.js";
 import { profil, etat, maitrise, erreursVues, recurrentes, jourISO, decalerJour, ecartJours, fixerPartiel } from "./profil.js";
 import { parcours } from "./parcours.js";
+import { notionsProgramme } from "../donnees/programme.js";
 
 export const MAX_JOURS = 28;
 
@@ -11,9 +12,10 @@ export function notionsL1() {
 }
 
 export function perimetreIds(perimetre) {
+  if (perimetre === "analyse" || perimetre === "algebre") return notionsProgramme(perimetre);
   if (perimetre === "tout" || !Array.isArray(perimetre) || !perimetre.length) {
-    const l1 = notionsL1();
-    return l1.length ? l1 : NOTIONS.map((n) => n.id);
+    const prog = notionsProgramme();
+    return prog.length ? prog : NOTIONS.map((n) => n.id);
   }
   return perimetre;
 }
@@ -32,7 +34,14 @@ export function libelleTache(t) {
     return { titre: `Revoir le piège : ${e?.titre || t.ref}`, detail: "Répétition espacée sur une idée fausse récurrente", duree: 5, lien: e?.visu ? `#/labo/${t.ref}` : `#/notion/${e?.notion || ""}` };
   }
   if (t.type === "pieges") return { titre: `Exercices pièges : ${notion(t.ref).titre}`, detail: `${notion(t.ref).niveau} · entraînement ciblé`, duree: 10, lien: `#/notion/${t.ref}` };
-  if (t.type === "blanc") return { titre: t.ref === "final" ? "Partiel blanc final" : "Partiel blanc d'étape", detail: "8 questions qui visent tes pièges", duree: 20, lien: "#/partiel/blanc" };
+  if (t.type === "blanc") {
+    if (t.ref === "final") {
+      const pa = profil().partiel;
+      const ep = pa?.perimetre === "algebre" ? "algebre" : "analyse";
+      return { titre: "Examen blanc complet", detail: "Sujet de 2 h noté sur 20, en conditions réelles", duree: 120, lien: `#/examens?epreuve=${ep}` };
+    }
+    return { titre: "Mini-partiel d'étape", detail: "8 questions qui visent tes pièges", duree: 20, lien: "#/partiel/blanc" };
+  }
   return { titre: t.type, detail: "", duree: 5, lien: "#/" };
 }
 

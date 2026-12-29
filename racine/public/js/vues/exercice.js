@@ -1,15 +1,35 @@
 // Composant d'exercice (QCM ou valeur) partagé par le cours, le labo et le partiel blanc.
 // mode "immediat" : correction tout de suite ; un distracteur nomme l'idée fausse et donne un indice.
 // mode "examen" : aucune correction, on enregistre la réponse.
-import { erreur as erreurDe } from "../moteur/racine.js";
+import { erreur as erreurDe, notion as notionDe } from "../moteur/racine.js";
 import { esc, remplir, melanger, ICONES, mouvementReduit } from "./ui.js";
+import { evaluerExpression } from "../moteur/expression.js";
 
 export function lireNombre(s) {
-  const t = String(s || "").trim().replace(/\s/g, "").replace(/−/g, "-").replace(",", ".");
-  if (!t) return NaN;
-  const f = t.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
-  if (f) return Number(f[1]) / Number(f[2]);
-  return Number(t);
+  return evaluerExpression(s);
+}
+
+// Réponse attendue, telle qu'on l'affiche à l'étudiant (forme exacte si on l'a, sinon le nombre à la française)
+export function bonneReponse(x) {
+  if (x.type === "qcm") return x.choix.find((c) => c.juste)?.texte || "";
+  return x.affiche || String(x.reponse).replace(".", ",");
+}
+
+// Coupe une explication en étapes (une phrase par étape), sans couper à l'intérieur d'une formule $...$
+export function etapes(texte) {
+  const out = [];
+  let cur = "", dans = false;
+  const t = String(texte || "");
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    cur += c;
+    if (c === "$") dans = !dans;
+    if (!dans && c === "." && t[i + 1] === " " && /[A-ZÀ-Ý$0-9]/.test(t[i + 2] || "") && cur.trim().length > 25) {
+      out.push(cur.trim()); cur = ""; i++;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
 }
 
 // Corrige une réponse. Retourne { ok, erreur (id|null) }
@@ -41,7 +61,7 @@ export function monterExercice(zone, x, { mode = "immediat", numero = 1, total =
       <div class="exo-enonce">${esc(x.enonce)}</div>
       ${x.type === "qcm"
         ? `<div class="exo-choix" role="group" aria-label="Choix de réponse">${ordre.map((i, k) => `<button type="button" class="choix" data-i="${i}"><span class="choix-lettre" aria-hidden="true">${"ABCDEF"[k]}</span><span class="choix-texte">${esc(x.choix[i].texte)}</span></button>`).join("")}</div>`
-        : `<form class="exo-valeur"><label for="${idBase}-v">Ta réponse</label><div class="exo-valeur-ligne"><input id="${idBase}-v" type="text" inputmode="decimal" autocomplete="off" placeholder="Un nombre, par exemple 2,5 ou 1/3"><button type="submit" class="btn btn-primaire">${mode === "examen" ? "Valider" : "Vérifier"}</button></div></form>`}
+        : `<form class="exo-valeur"><label for="${idBase}-v">Ta réponse</label><div class="exo-valeur-ligne"><input id="${idBase}-v" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Par exemple 2,5 · 1/3 · sqrt(2) · pi/4"><button type="submit" class="btn btn-primaire">${mode === "examen" ? "Valider" : "Vérifier"}</button></div></form>`}
       ${mode === "examen" && x.type === "qcm" ? `<div class="exo-actions"><button type="button" class="btn btn-primaire" data-valider disabled>Valider</button></div>` : ""}
       <div class="exo-retour" aria-live="polite"></div>
     </article>`);
@@ -65,23 +85,41 @@ export function monterExercice(zone, x, { mode = "immediat", numero = 1, total =
     remplir(retour, `<div class="retour retour-juste"><p class="retour-titre">${ICONES.coche}Juste${tentatives > 1 ? ", au deuxième essai" : ""}.</p>${x.explication ? `<p>${esc(x.explication)}</p>` : ""}</div>`);
     montrer();
   }
-  function retourFaux(idErreur) {
+  // Ce que l'étudiant a répondu, tel qu'il l'a vu
+  const saReponse = (v) => (x.type === "qcm" ? x.choix[v]?.texte || "" : String(v ?? ""));
+
+  function retourFaux(idErreur, valeur) {
     const e = idErreur ? erreurDe(idErreur) : null;
-    const indice = e?.indices?.[Math.min(tentatives - 1, (e.indices.length || 1) - 1)];
+    const choixPourquoi = x.type === "qcm" ? x.choix[valeur]?.pourquoi : null;
+    const no = notionDe(x.notion);
+    const ta = `<p class="retour-ta"><span>Ta réponse</span><span class="faux-texte">${esc(saReponse(valeur))}</span></p>`;
     if (tentatives >= 2) {
-      const bonne = x.type === "qcm" ? x.choix.find((c) => c.juste)?.texte : String(x.reponse).replace(".", ",");
       remplir(retour, `<div class="retour retour-faux">
-        ${e ? `<p class="retour-titre">C'est encore l'idée fausse « ${esc(e.titre)} ».</p>` : `<p class="retour-titre">Pas encore.</p>`}
-        <p>La bonne réponse : <span class="retour-bonne">${esc(bonne)}</span></p>
-        ${x.explication ? `<p>${esc(x.explication)}</p>` : ""}
+        <p class="retour-titre">Voici la solution complète.</p>
+        ${ta}
+        <p class="retour-ta"><span>La bonne réponse</span><span class="retour-bonne">${esc(bonneReponse(x))}</span></p>
+      </div>
+      <div class="explique">
+        ${e || choixPourquoi ? `<section><h3 class="explique-titre">Pourquoi ta réponse ne marche pas</h3>${choixPourquoi ? `<p>${esc(choixPourquoi)}</p>` : ""}${e ? `<p>${esc(e.pourquoi)}</p>` : ""}</section>` : ""}
+        ${x.explication ? `<section><h3 class="explique-titre">La méthode, étape par étape</h3><ol class="explique-etapes">${etapes(x.explication).map((t) => `<li>${esc(t)}</li>`).join("")}</ol></section>` : ""}
+        <p class="explique-liens">${e?.visu ? `<a class="lien" href="#/labo/${esc(e.id)}">Voir ce que provoque cette erreur</a>` : ""}<a class="lien" href="#/notion/${esc(x.notion)}">Revoir le cours : ${esc(no.titre)}</a></p>
       </div>`);
       montrer();
       return true;
     }
+    const piste = e ? e.indices?.[1] || e.indices?.[0] : null;
     remplir(retour, `<div class="retour retour-faux">
-      ${e ? `<p class="retour-titre">Tu viens de tomber dans l'idée fausse « ${esc(e.titre)} ».</p>` : `<p class="retour-titre">Pas tout à fait.</p>`}
-      ${indice ? `<p><b>Indice :</b> ${esc(indice)}</p>` : `<p>Relis l'énoncé calmement, puis réessaie.</p>`}
-      <p class="petit">Réessaie : tu as encore une chance.</p>
+      <p class="retour-titre">${e ? `Tu viens de tomber dans un piège classique : « ${esc(e.titre)} ».` : "Pas tout à fait."}</p>
+      ${ta}
+    </div>
+    <div class="explique">
+      ${e ? `<section><h3 class="explique-titre">Ce qui cloche</h3>
+        ${choixPourquoi ? `<p>${esc(choixPourquoi)}</p>` : ""}
+        <div class="duo"><div class="formule formule-faux"><span class="formule-lib">L'idée fausse</span><div>${esc(e.faux)}</div></div><div class="formule formule-juste"><span class="formule-lib">Ce qui est vrai</span><div>${esc(e.juste)}</div></div></div>
+        <p>${esc(e.pourquoi)}</p></section>`
+      : `<section><h3 class="explique-titre">Rappel de la règle</h3>${no.regle ? `<div class="regle-bloc">${esc(no.regle)}</div>` : ""}<p>Reprends le calcul ligne par ligne en t'appuyant sur cette règle.</p></section>`}
+      ${piste ? `<p class="explique-piste"><b>Pour réessayer :</b> ${esc(piste)}</p>` : ""}
+      <p class="petit">Tu as encore un essai. Si tu te trompes encore, je te montre la solution complète.</p>
     </div>`);
     montrer();
     return false;
@@ -106,7 +144,7 @@ export function monterExercice(zone, x, { mode = "immediat", numero = 1, total =
       } else {
         b.classList.add("faux");
         b.disabled = true;
-        const fin = retourFaux(r.erreur);
+        const fin = retourFaux(r.erreur, i);
         if (fin) {
           boutons.find((o) => x.choix[Number(o.dataset.i)].juste)?.classList.add("juste");
           terminer(false, r.erreur, i);
@@ -126,7 +164,7 @@ export function monterExercice(zone, x, { mode = "immediat", numero = 1, total =
       ev.preventDefault();
       if (fini) return;
       if (!Number.isFinite(lireNombre(entree.value))) {
-        remplir(retour, `<div class="retour retour-info"><p>Écris un nombre (par exemple 2,5 ou 1/3).</p></div>`);
+        remplir(retour, `<div class="retour retour-info"><p>Je n\'ai pas compris cette écriture. Tu peux taper un nombre (2,5), une fraction (1/3) ou une expression : sqrt(2), pi/4, e^2, ln(3).</p></div>`);
         return;
       }
       tentatives++;
@@ -135,7 +173,7 @@ export function monterExercice(zone, x, { mode = "immediat", numero = 1, total =
       if (r.ok) { entree.classList.add("juste"); retourJuste(); terminer(true, null, entree.value); }
       else {
         entree.classList.add("faux");
-        const fin = retourFaux(r.erreur);
+        const fin = retourFaux(r.erreur, entree.value);
         if (fin) terminer(false, r.erreur, entree.value);
         else { onReponse({ ok: false, erreur: r.erreur, provisoire: true, tentatives }); entree.select(); }
       }

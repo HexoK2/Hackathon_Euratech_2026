@@ -2,6 +2,7 @@
 // nœuds colorés par état, ancêtres surlignés au survol, panneau de détail.
 import { NOTIONS, NIVEAUX, N, notion, erreur, prerequis, ancetres, rangNiveau } from "../moteur/racine.js";
 import { etat, maitrise, compterEtats, erreursVues, vueCombien, ETATS } from "../moteur/profil.js";
+import { matiereDe } from "../donnees/programme.js";
 import { esc, titrer, remplir, rendreMaths, badgeEtat, barreMaitrise, pluriel } from "./ui.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -17,12 +18,18 @@ function svg(tag, attrs = {}, parent = null) {
 // ------------------------------------------------------------------ disposition (barycentre)
 let cache = null;
 
+// Colonnes : les trois années de lycée, puis la L1 coupée en Analyse et Algèbre (comme tes deux cours du S1)
+const COLONNES = ["Seconde", "Première", "Terminale", "L1 · Analyse", "L1 · Algèbre"];
+function colonneDe(n) {
+  const r = rangNiveau(n.niveau);
+  if (r < 3) return r;
+  const m = matiereDe(n.id) || (n.id === "systemes" ? "algebre" : "analyse");
+  return m === "algebre" ? 4 : 3;
+}
+
 function colonnes() {
-  const cols = NIVEAUX.map(() => []);
-  for (const n of NOTIONS) {
-    const r = Math.min(rangNiveau(n.niveau), NIVEAUX.length - 1);
-    cols[r].push(n.id);
-  }
+  const cols = COLONNES.map(() => []);
+  for (const n of NOTIONS) cols[colonneDe(n)].push(n.id);
   return cols;
 }
 
@@ -84,7 +91,7 @@ function disposition() {
   const cols = ordonner();
   const maxN = Math.max(1, ...cols.map((c) => c.length));
   const hauteurUtile = maxN * (G.H + G.GY) - G.GY;
-  const largeur = G.PAD * 2 + NIVEAUX.length * G.W + (NIVEAUX.length - 1) * G.GX;
+  const largeur = G.PAD * 2 + COLONNES.length * G.W + (COLONNES.length - 1) * G.GX;
   const hauteur = G.TETE + hauteurUtile + G.PAD * 2;
   const noeuds = new Map();
   cols.forEach((c, i) => {
@@ -132,7 +139,7 @@ export function dessinerGraphe(conteneur, { mini = false, onChoix = null, etique
   const d = disposition();
   const racine = svg("svg", { viewBox: `0 0 ${d.largeur} ${d.hauteur}`, class: "graphe" + (mini ? " graphe-mini" : ""), role: mini ? "img" : "group", "aria-label": etiquette });
   if (!mini) {
-    NIVEAUX.forEach((niv, i) => {
+    COLONNES.forEach((niv, i) => {
       const x = G.PAD + i * (G.W + G.GX);
       const t = svg("text", { x: x + 2, y: 22, class: "graphe-niveau" }, racine);
       t.textContent = niv;

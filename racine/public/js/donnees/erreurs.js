@@ -3,7 +3,7 @@
 // ou la notion elle-même). Module ES pur : aucun accès au DOM.
 // `frequence` : part estimée d'une promo de L1 qui tombe dedans (données simulées).
 
-export const ERREURS = [
+const ERREURS_BASE = [
   // ================================================================ Seconde
   // ---------------------------------------------------------------- fractions
   {
@@ -1150,3 +1150,6 @@ export const ERREURS = [
     frequence: 0.18,
   },
 ];
+
+import { ERREURS_L1 } from "./erreurs-l1.js";
+export const ERREURS = [...ERREURS_BASE, ...ERREURS_L1];

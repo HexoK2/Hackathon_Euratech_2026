@@ -18,14 +18,24 @@ const ROUTES = [
   { re: /^\/partiel\/(blanc)$/, vue: "partiel", nav: "partiel" },
   { re: /^\/promo$/, vue: "promo", nav: "promo" },
   { re: /^\/profil$/, vue: "profil", nav: "profil" },
+  { re: /^\/revision$/, vue: "revision", nav: "reviser" },
+  { re: /^\/programme$/, vue: "programme", nav: "programme" },
+  { re: /^\/examens$/, vue: "examens", nav: "examens" },
+  { re: /^\/examen\/(epreuve|correction)$/, vue: "examens", nav: "examens" },
+  { re: /^\/examen\/(copie)\/(\d+)$/, vue: "examens", nav: "examens" },
 ];
 
 const NAV = [
   { id: "accueil", lien: "#/", lib: "Accueil", court: "Accueil" },
-  { id: "diagnostic", lien: "#/diagnostic", lib: "Diagnostic", court: "Diagnostic" },
+  { id: "reviser", lien: "#/revision", lib: "Réviser", court: "Réviser" },
+  { id: "programme", lien: "#/programme", lib: "Programme", court: "Programme" },
+  { id: "examens", lien: "#/examens", lib: "Examens blancs", court: "Examens" },
   { id: "carte", lien: "#/carte", lib: "Ma carte", court: "Carte" },
-  { id: "atlas", lien: "#/atlas", lib: "Atlas des pièges", court: "Atlas" },
-  { id: "partiel", lien: "#/partiel", lib: "Mode partiel", court: "Partiel" },
+];
+const OUTILS = [
+  { id: "diagnostic", lien: "#/diagnostic", lib: "Diagnostic" },
+  { id: "atlas", lien: "#/atlas", lib: "Atlas des pièges" },
+  { id: "partiel", lien: "#/partiel", lib: "Plan de partiel" },
 ];
 
 function lienNav(n, ico = n.id) {
@@ -41,6 +51,8 @@ function construireCoquille() {
       <a class="marque" href="#/" aria-label="${esc(NOM)}, accueil">${ICONES.logo}<span class="marque-nom">${esc(NOM)}</span></a>
       <nav class="nav">
         ${NAV.map((n) => lienNav(n)).join("")}
+        <p class="nav-section">Outils</p>
+        ${OUTILS.map((n) => lienNav(n)).join("")}
         <p class="nav-section">Côté enseignant</p>
         ${lienNav({ id: "promo", lien: "#/promo", lib: "Ma promo" })}
         <p class="nav-section">Toi</p>

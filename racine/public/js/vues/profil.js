@@ -3,6 +3,7 @@ import { NOM } from "../config.js";
 import { NOTIONS, notion, erreur } from "../moteur/racine.js";
 import { profil, niveauXP, serie, compterEtats, erreursVues, recurrentes, chargerDemo, reinitialiser, NIVEAUX_XP, etat } from "../moteur/profil.js";
 import { assurerPlan } from "../moteur/partiel.js";
+import { trophees } from "../moteur/revision.js";
 import { esc, titrer, remplir, ICONES, pluriel, badgeEtat } from "./ui.js";
 
 export async function vue(el, { naviguer }) {
@@ -43,7 +44,11 @@ export async function vue(el, { naviguer }) {
         ${vues.length ? `<ul class="liste-notions">${vues.slice(0, 8).map((id) => `<li><a href="#/labo/${esc(id)}">${esc(erreur(id).titre)}</a><span class="niveau-tag">${rec.includes(id) ? "récurrente" : "vue 1 fois"}</span></li>`).join("")}</ul>${vues.length > 8 ? `<a class="lien" href="#/atlas?mes=1">Toutes (${vues.length})</a>` : ""}` : `<p class="petit">Aucune détectée. Le diagnostic express les trouve en dix minutes.</p>`}
       </section>
     </div>
-    <section class="bloc parametres">
+    <section class="bloc rangee">
+      <h2 class="bloc-titre">Trophées</h2>
+      <ul class="trophees">${trophees().map((t) => `<li class="${t.ok ? "oui" : "non"}"><b>${esc(t.nom)}</b><span>${esc(t.detail)}</span></li>`).join("")}</ul>
+    </section>
+    <section class="bloc parametres rangee">
       <h2 class="bloc-titre">Paramètres</h2>
       <div class="parametre">
         <div><p class="parametre-titre">Charger le profil de démo</p><p class="petit">Un étudiant de L1 réaliste : diagnostic fait, deux racines, un partiel dans 12 jours. Remplace ton profil actuel.</p></div>

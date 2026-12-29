@@ -23,3 +23,22 @@ Sur l'accueil, clique « Voir avec un profil de démo ».
 - `public/js/vues/` : les écrans. `public/js/moteur/` : profil, vraies causes, parcours, partiel.
 - `node outils/verifier-donnees.mjs` vérifie la cohérence du contenu (demande KaTeX en local, facultatif).
 - Le nom du produit est écrit une seule fois, dans `public/js/config.js`.
+
+## Partiels du S1 (L1 MIASHS Lille)
+
+- 22 notions du programme d'Analyse 1 et d'Algèbre 1 ajoutées (`donnees/notions-l1.js`), avec 46 idées fausses (`erreurs-l1.js`) et 70 exercices (`exercices-l1.js`).
+- `donnees/programme.js` : les chapitres des deux cours et les notions qui les couvrent.
+- `donnees/examens.js` : 24 exercices d'examen blanc (4 chapitres × 2 matières × 3 niveaux), sujets de 2 h sur 20.
+- Écrans : Réviser (`#/revision`, répétition espacée), Programme (`#/programme`), Examens blancs (`#/examens`).
+- Les réponses tapées acceptent des expressions : `sqrt(2)`, `pi/4`, `e^2`, `ln(3)`, `2/3`.
+
+### Vérifier les maths
+
+```
+node outils/verifier-donnees.mjs     # cohérence + chaque formule KaTeX
+pip install sympy
+python3 outils/verifier-maths.py     # recalcule chaque réponse numérique avec sympy
+```
+
+### Partiels blancs complets (public/js/donnees/partiels.js)
+Format d'un vrai sujet : 2 h, sur 20, quatre exercices en plusieurs questions (surtout des démonstrations à rédiger sur papier, auto-corrigées au barème). Chaque question a un coup de pouce : le révéler divise ses points par deux. Les sujets courts adaptatifs de examens.js deviennent « Entraînement ciblé » (45 min).

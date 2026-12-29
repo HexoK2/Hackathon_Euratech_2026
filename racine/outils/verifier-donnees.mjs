@@ -16,7 +16,7 @@ const { EXERCICES } = await imp("donnees/exercices.js");
 const { VISUS } = await imp("visu/index.js").catch(() => ({ VISUS: null }));
 const pb = []; const P = (m) => pb.push(m);
 
-const ATTENDUES = ["fractions","puissances","racines","developpement","equations","inequations","fonctions","valeur-absolue","raisonnement-base","second-degre","transformations","derivee","derivees-regles","suites","exponentielle","trigo","composition","derivee-composee","logarithme","limites","croissances-comparees","suites-limites","primitives","integrales","quantificateurs","raisonnement","sommes","inegalites-reels","limites-formelles","continuite","dl","ipp","equa-diff","complexes","systemes"];
+const ATTENDUES = ["fractions","puissances","racines","developpement","equations","inequations","fonctions","valeur-absolue","raisonnement-base","second-degre","transformations","derivee","derivees-regles","suites","exponentielle","trigo","composition","derivee-composee","logarithme","limites","croissances-comparees","suites-limites","primitives","integrales","quantificateurs","raisonnement","sommes","inegalites-reels","limites-formelles","continuite","dl","ipp","equa-diff","complexes","systemes","bornes","partie-entiere","racines-n","suites-theoremes","suites-recurrentes","domaine-parite","limites-fonctions","bijection","derivabilite","convexite","fonctions-arc","binome","ensembles","applications","cardinaux","complexes-expo","complexes-equations","polynomes","division-poly","racines-poly","vecteurs-espace","plans-droites"];
 const CAS = { tangente:["chaine-sinus","chaine-puissance","produit","quotient"], aire:["primitive-puissance","signe","bornes"], limite:["fi-quotient","fi-produit","fi-difference"], suite:["geo-arith","raison","somme-geo"], "exp-log":["ln-somme","exp-somme","ln-puissance"], "cercle-trigo":["sin-cos","signe","radians"], identites:["carre-somme","difference"], fractions:["somme","simplification"], inequation:["negatif","carre","inverse"], equation:["produit-non-nul","diviser-par-x","racine"], transformation:["translation","dilatation"], "racine-carree":["somme","carre"], logique:["reciproque","negation"] };
 
 const N = new Map(NOTIONS.map((n) => [n.id, n]));
@@ -66,11 +66,56 @@ for (const x of EXERCICES) {
 }
 for (const n of NOTIONS) { const k = EXERCICES.filter((x) => x.notion === n.id).length; const min = n.niveau === "L1" ? 2 : 3; if (k < min) P(`${n.id} : ${k} exercices (${min} min)`); }
 
+// Programme et examens blancs
+const { PROGRAMME } = await imp("donnees/programme.js");
+const { EPREUVES, BLOCS, PARTIELS = [] } = await imp("donnees/examens.js");
+const chap = new Set();
+for (const m of PROGRAMME) for (const c of m.chapitres) { chap.add(c.id); for (const id of c.notions) if (!N.has(id)) P(`programme ${c.id} : notion inconnue ${id}`); }
+for (const n of NOTIONS) if (n.niveau === "L1" && !PROGRAMME.some((m) => m.chapitres.some((c) => c.notions.includes(n.id))) && !["dl","ipp","equa-diff","systemes"].includes(n.id)) P(`${n.id} : notion de L1 absente du programme`);
+const idsBlocs = new Set();
+for (const e of EPREUVES) for (const c of e.chapitres) { if (!chap.has(c)) P(`épreuve ${e.id} : chapitre inconnu ${c}`); for (const niv of [1, 2, 3]) if (!BLOCS.some((b) => b.chapitre === c && b.niveau === niv)) P(`examens : pas d'exercice ${c} niveau ${niv}`); }
+for (const b of BLOCS) {
+  if (idsBlocs.has(b.id)) P(`bloc en double ${b.id}`); idsBlocs.add(b.id);
+  if (!chap.has(b.chapitre)) P(`${b.id} : chapitre inconnu`);
+  const tot = b.questions.reduce((s, q) => s + q.points, 0);
+  if (Math.abs(tot - 5) > 1e-9) P(`${b.id} : ${tot} points au lieu de 5`);
+  for (const q of b.questions) {
+    const ou = `${b.id}/${q.id}`;
+    if (!N.has(q.notion)) P(`${ou} : notion inconnue ${q.notion}`);
+    if (!q.enonce || !q.corrige) P(`${ou} : énoncé ou corrigé manquant`);
+    if (q.type === "valeur") { if (typeof q.reponse !== "number" || !q.verif) P(`${ou} : réponse ou verif manquante`); for (const p of q.pieges || []) if (!E.has(p.erreur)) P(`${ou} : piège inconnu ${p.erreur}`); }
+    else if (q.type === "qcm") verifChoix(q, ou);
+    else if (q.type === "redaction") { const t = (q.criteres || []).reduce((s, c) => s + c.points, 0); if (Math.abs(t - q.points) > 1e-9) P(`${ou} : barème ${t} au lieu de ${q.points}`); }
+    else P(`${ou} : type inconnu ${q.type}`);
+  }
+}
+// Partiels blancs complets : 20 points, un exercice par chapitre de l'épreuve, un coup de pouce par question
+for (const p of PARTIELS) {
+  const ep = EPREUVES.find((e) => e.id === p.epreuve);
+  if (!ep) P(`${p.id} : épreuve inconnue`);
+  const tot = p.exercices.reduce((s, e) => s + e.questions.reduce((t, q) => t + q.points, 0), 0);
+  if (Math.abs(tot - 20) > 1e-9) P(`${p.id} : ${tot} points au lieu de 20`);
+  if (ep && ep.chapitres.some((c) => !p.exercices.some((e) => e.chapitre === c))) P(`${p.id} : un chapitre de l'épreuve n'a pas d'exercice`);
+  for (const e of p.exercices) {
+    if (idsBlocs.has(e.id)) P(`exercice en double ${e.id}`); idsBlocs.add(e.id);
+    if (!chap.has(e.chapitre)) P(`${e.id} : chapitre inconnu`);
+    for (const q of e.questions) {
+      const ou = `${e.id}/${q.id}`;
+      if (!N.has(q.notion)) P(`${ou} : notion inconnue ${q.notion}`);
+      if (!q.enonce || !q.corrige || !q.pouce) P(`${ou} : énoncé, corrigé ou coup de pouce manquant`);
+      if (q.type === "valeur") { if (typeof q.reponse !== "number" || !q.verif) P(`${ou} : réponse ou verif manquante`); for (const x of q.pieges || []) if (!E.has(x.erreur)) P(`${ou} : piège inconnu ${x.erreur}`); }
+      else if (q.type === "qcm") verifChoix(q, ou);
+      else if (q.type === "redaction") { const t = (q.criteres || []).reduce((s, c) => s + c.points, 0); if (Math.abs(t - q.points) > 1e-9) P(`${ou} : barème ${t} au lieu de ${q.points}`); }
+      else P(`${ou} : type inconnu ${q.type}`);
+    }
+  }
+}
+
 // KaTeX
 let nf = 0;
 const formules = (s) => { const out = []; const re = /\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g; let m; while ((m = re.exec(s))) out.push([m[1] ?? m[2], !!m[1]]); return out; };
 const parcourir = (o, ou) => { if (typeof o === "string") { if ((o.match(/\$/g) || []).length % 2) P(`${ou} : nombre impair de $`); if (katex) for (const [f, bloc] of formules(o)) { nf++; try { katex.renderToString(f, { displayMode: bloc, throwOnError: true, strict: "ignore" }); } catch (e) { P(`${ou} : KaTeX « ${f} » : ${e.message.split("\n")[0]}`); } } } else if (Array.isArray(o)) o.forEach((v, i) => parcourir(v, `${ou}[${i}]`)); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) parcourir(v, `${ou}.${k}`); };
-parcourir(NOTIONS, "NOTIONS"); parcourir(ERREURS, "ERREURS"); parcourir(TEST_EXPRESS, "TEST"); parcourir(EXERCICES, "EXERCICES");
+parcourir(BLOCS, "EXAMENS"); parcourir(PARTIELS, "PARTIELS"); parcourir(PROGRAMME, "PROGRAMME"); parcourir(NOTIONS, "NOTIONS"); parcourir(ERREURS, "ERREURS"); parcourir(TEST_EXPRESS, "TEST"); parcourir(EXERCICES, "EXERCICES");
 
-console.log(`${NOTIONS.length} notions, ${ERREURS.length} idées fausses, ${TEST_EXPRESS.length} questions de test, ${EXERCICES.length} exercices, ${nf} formules vérifiées`);
+console.log(`${PARTIELS.length} partiels blancs complets, ${BLOCS.length} exercices d'entraînement, ${NOTIONS.length} notions, ${ERREURS.length} idées fausses, ${TEST_EXPRESS.length} questions de test, ${EXERCICES.length} exercices, ${nf} formules vérifiées`);
 if (pb.length) { console.log(`\n${pb.length} problème(s) :`); pb.forEach((m) => console.log(" - " + m)); process.exit(1); } else console.log("Tout est cohérent.");

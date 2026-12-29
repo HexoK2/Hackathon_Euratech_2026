@@ -6,6 +6,9 @@ import { prochaineReparation } from "../moteur/parcours.js";
 import { joursRestants, libelleTache, assurerPlan } from "../moteur/partiel.js";
 import { esc, titrer, remplir, ICONES, badgeEtat, pluriel, dateLongue } from "./ui.js";
 import { dessinerGraphe } from "./carte.js";
+import { etatRevision, compterDues, preparation } from "../moteur/revision.js";
+import { enCours as examenEnCours } from "../moteur/examen.js";
+import { PROGRAMME } from "../donnees/programme.js";
 
 export function estNouveau() {
   const p = profil();
@@ -38,7 +41,7 @@ function premiereVisite(el) {
   remplir(el, `
     <section class="heros">
       <div class="heros-texte">
-        <span class="etiquette">Maths · de la Seconde à la L1</span>
+        <span class="etiquette">Maths · L1 MIASHS · partiels du S1</span>
         <h1 class="titre titre-heros">Tu bloques en L1 à cause d'un trou de Seconde. On le trouve, tu le répares.</h1>
         <p class="chapo">Les autres corrigent l'étape fausse. ${esc(NOM)} remonte à l'erreur derrière l'erreur : la notion du lycée qui te manque vraiment. Tu vois ce qu'elle provoque, tu la répares à la main.</p>
         <div class="actions">
@@ -56,13 +59,30 @@ function premiereVisite(el) {
       ${[
         ["01", "L'erreur derrière l'erreur", "Chaque erreur est reliée à une idée fausse, puis on remonte les prérequis jusqu'à la vraie cause."],
         ["02", "Le labo des conséquences", "Tu vois ce que ton erreur provoque sur une figure, et tu la répares toi-même en manipulant."],
-        ["03", "Une carte qui vit", "Trente-cinq notions de la Seconde à la L1, colorées selon ce que tu sais vraiment."],
+        ["03", "Prêt pour les partiels", "Tout le programme du S1 de L1 MIASHS, une révision par jour, et des examens blancs vérifiés qui s'adaptent à ton niveau."],
       ].map(([n, t, d]) => `<article class="bloc angle"><span class="angle-num">${n}</span><h2>${esc(t)}</h2><p>${esc(d)}</p></article>`).join("")}
     </section>
     <a class="bandeau-lien bloc" href="#/promo">
       <span class="bandeau-ico">${ICONES.promo}</span>
       <span><b>Tu enseignes ?</b> Vois les pièges de ta promo et ce qu'il faut refaire en TD cette semaine.</span>
     </a>`);
+}
+
+function blocPartiels() {
+  const r = etatRevision();
+  const dues = compterDues();
+  const ex = examenEnCours();
+  const fait = Math.min(r.faites, r.objectif);
+  return `<section class="accueil-partiels" aria-label="Préparation des partiels">
+    <div class="bloc bloc-fort rev-jour">
+      <div class="rev-jour-corps">
+        <div class="rev-anneau" style="--p100:${Math.round((fait / r.objectif) * 100)}" role="img" aria-label="${fait} questions sur ${r.objectif} aujourd'hui"><b>${fait}</b><span>sur ${r.objectif}</span></div>
+        <div><p class="sur-titre">Révision du jour</p><p class="stat-val">${r.faites >= r.objectif ? "Objectif atteint" : r.faites ? `Encore ${r.objectif - r.faites} questions` : "10 questions pour toi"}</p><p class="petit">${ex && !ex.rendu ? "Tu as un examen blanc en cours." : dues ? `${pluriel(dues, "question revient", "questions reviennent")} aujourd'hui` : "Tes notions faibles d'abord"}</p></div>
+      </div>
+      <div class="actions">${ex && !ex.rendu ? `<a class="btn btn-secondaire" href="#/examen/epreuve">Reprendre l'examen</a>` : ""}<a class="btn btn-primaire" href="#/revision?go=1">${ICONES.reviser}${r.faites ? "Continuer" : "Commencer"}</a></div>
+    </div>
+    ${PROGRAMME.map((m) => { const p = preparation(m.id); return `<a class="bloc pret-mini" href="#/programme"><div class="jauge-pret" style="--p100:${p.pct}"><b>${p.pct} %</b><span>prêt</span></div><div><p class="stat-val">${esc(m.titre)}</p><p class="petit">${p.note == null ? "Pas encore d'examen blanc" : `Dernier examen : ${String(Math.round(p.note * 4) / 4).replace(".", ",")}/20`}</p></div></a>`; }).join("")}
+  </section>`;
 }
 
 function tableauDeBord(el) {
@@ -109,6 +129,7 @@ function tableauDeBord(el) {
       <span class="etiquette">${p.demo ? "Profil de démo" : "Ton tableau de bord"}</span>
       <h1 class="titre">${s > 1 ? `${s} jours d'affilée. On continue.` : "Content de te revoir."}</h1>
     </header>
+    ${blocPartiels()}
     <div class="tableau">
       ${blocProchaine}
       <aside class="colonne-stats">
@@ -144,7 +165,7 @@ function tableauDeBord(el) {
       <section class="bloc bloc-pile">
         ${tachesAuj.length ? `
           <div class="bloc-tete"><h2>Aujourd'hui</h2><a class="lien" href="#/partiel">Mon plan</a></div>
-          <ul class="taches-auj">${tachesAuj.map((t) => { const l = libelleTache(t); const fait = part.fait?.[t.id]; return `<li class="${fait ? "fait" : ""}"><a href="${l.lien}"><span class="tache-type tache-${t.type}">${esc(t.type === "blanc" ? "Partiel blanc" : t.type === "pieges" || t.type === "piege" ? "Pièges" : t.type === "labo" ? "Labo" : "Cours")}</span><span class="tache-titre">${esc(l.titre)}</span><span class="tache-duree">${l.duree} min</span></a></li>`; }).join("")}</ul>` : ""}
+          <ul class="taches-auj">${tachesAuj.map((t) => { const l = libelleTache(t); const fait = part.fait?.[t.id]; return `<li class="${fait ? "fait" : ""}"><a href="${l.lien}"><span class="tache-type tache-${t.type}">${esc(t.type === "blanc" ? "Examen" : t.type === "pieges" || t.type === "piege" ? "Pièges" : t.type === "labo" ? "Labo" : "Cours")}</span><span class="tache-titre">${esc(l.titre)}</span><span class="tache-duree">${l.duree} min</span></a></li>`; }).join("")}</ul>` : ""}
         ${diag ? `
           <div class="bloc-tete${tachesAuj.length ? " bloc-tete-sep" : ""}"><h2>Ton dernier diagnostic</h2><a class="lien" href="#/resultat">Revoir</a></div>
           <p class="resume-chiffres"><b>${pluriel(ids.length, "erreur", "erreurs")}</b>, <b>${pluriel(groupes.length, "vraie cause", "vraies causes")}</b>.</p>

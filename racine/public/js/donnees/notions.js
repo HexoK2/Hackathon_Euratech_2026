@@ -4,7 +4,7 @@
 
 export const NIVEAUX = ["Seconde", "Première", "Terminale", "L1"];
 
-export const NOTIONS = [
+const NOTIONS_BASE = [
   // ---------------------------------------------------------------- Seconde
   {
     id: "fractions", titre: "Calcul fractionnaire", niveau: "Seconde", domaine: "Calcul",
@@ -293,3 +293,6 @@ export const NOTIONS = [
     visu: null,
   },
 ];
+
+import { NOTIONS_L1 } from "./notions-l1.js";
+export const NOTIONS = [...NOTIONS_BASE, ...NOTIONS_L1];

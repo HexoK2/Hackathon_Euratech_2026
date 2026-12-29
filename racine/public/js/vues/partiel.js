@@ -4,9 +4,10 @@ import { profil, partiel as lirePartiel, fixerPartiel, gagnerXP, noterErreur, no
 import { genererPlan, joursRestants, libelleTache, notionsL1, perimetreIds, questionsPartielBlanc, assurerPlan } from "../moteur/partiel.js";
 import { racinesVues } from "../moteur/parcours.js";
 import { esc, titrer, remplir, ICONES, pluriel, dateLongue, dateCourte } from "./ui.js";
-import { monterExercice } from "./exercice.js";
+import { monterExercice, bonneReponse } from "./exercice.js";
+import { notionsProgramme } from "../donnees/programme.js";
 
-const TYPES = { labo: "Labo", cours: "Cours", piege: "Piège", pieges: "Pièges", blanc: "Partiel blanc" };
+const TYPES = { labo: "Labo", cours: "Cours", piege: "Piège", pieges: "Pièges", blanc: "Examen blanc" };
 
 export async function vue(el, { params, naviguer, actif }) {
   if (params[0] === "blanc") return partielBlanc(el, { naviguer });
@@ -19,10 +20,11 @@ export async function vue(el, { params, naviguer, actif }) {
 // ------------------------------------------------------------------ formulaire
 function formulaire(el, { naviguer }) {
   const pa = lirePartiel();
-  const l1 = notionsL1();
+  const l1 = notionsProgramme();
   const auj = jourISO();
   const choix = Array.isArray(pa?.perimetre) ? new Set(pa.perimetre) : new Set();
-  const tout = !pa || pa.perimetre === "tout" || !choix.size;
+  const mat = typeof pa?.perimetre === "string" ? pa.perimetre : null;
+  const tout = !pa || mat === "tout" || (!mat && !choix.size);
   const parDefaut = pa?.date && joursRestants(pa.date) >= 1 ? pa.date : decalerJour(auj, 14);
   remplir(el, `
     <header class="entete">
@@ -38,9 +40,11 @@ function formulaire(el, { naviguer }) {
       </div>
       <fieldset class="champ">
         <legend>Programme</legend>
-        <label class="radio"><input type="radio" name="perim" value="tout" ${tout ? "checked" : ""}><span>Tout le programme de L1 <small>(${pluriel(l1.length, "notion", "notions")})</small></span></label>
-        <label class="radio"><input type="radio" name="perim" value="choix" ${tout ? "" : "checked"}><span>Je choisis les notions</span></label>
-        <div class="cases-notions" data-cases ${tout ? "hidden" : ""}>
+        <label class="radio"><input type="radio" name="perim" value="tout" ${tout ? "checked" : ""}><span>Tout le S1 : Analyse 1 et Algèbre 1 <small>(${pluriel(l1.length, "notion", "notions")})</small></span></label>
+        <label class="radio"><input type="radio" name="perim" value="analyse" ${mat === "analyse" ? "checked" : ""}><span>Partiel d'Analyse 1 <small>(${pluriel(notionsProgramme("analyse").length, "notion", "notions")})</small></span></label>
+        <label class="radio"><input type="radio" name="perim" value="algebre" ${mat === "algebre" ? "checked" : ""}><span>Partiel d'Algèbre 1 <small>(${pluriel(notionsProgramme("algebre").length, "notion", "notions")})</small></span></label>
+        <label class="radio"><input type="radio" name="perim" value="choix" ${!tout && !mat ? "checked" : ""}><span>Je choisis les notions</span></label>
+        <div class="cases-notions" data-cases ${!tout && !mat ? "" : "hidden"}>
           ${l1.map((id) => `<label class="case"><input type="checkbox" value="${esc(id)}" ${choix.has(id) ? "checked" : ""}><span>${esc(notion(id).titre)}</span></label>`).join("")}
         </div>
       </fieldset>
@@ -59,7 +63,7 @@ function formulaire(el, { naviguer }) {
   date.addEventListener("input", majAide);
   majAide();
   const cases = el.querySelector("[data-cases]");
-  el.querySelectorAll("input[name=perim]").forEach((r) => r.addEventListener("change", () => { cases.hidden = el.querySelector("input[name=perim]:checked").value === "tout"; }));
+  el.querySelectorAll("input[name=perim]").forEach((r) => r.addEventListener("change", () => { cases.hidden = el.querySelector("input[name=perim]:checked").value !== "choix"; }));
   el.querySelector("[data-annuler]")?.addEventListener("click", (ev) => { ev.preventDefault(); plan(el, { naviguer }); });
   el.querySelector("form").addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -69,7 +73,7 @@ function formulaire(el, { naviguer }) {
     const mode = el.querySelector("input[name=perim]:checked").value;
     const ids = [...el.querySelectorAll("[data-cases] input:checked")].map((c) => c.value);
     if (mode === "choix" && !ids.length) { err.hidden = false; err.textContent = "Coche au moins une notion, ou choisis tout le programme."; return; }
-    const perimetre = mode === "tout" ? "tout" : ids;
+    const perimetre = mode === "choix" ? ids : mode;
     const ancien = lirePartiel();
     const nouveau = { date: date.value, perimetre, fait: {}, blancs: ancien?.blancs || [], xp: {} };
     nouveau.plan = genererPlan(nouveau);
@@ -123,7 +127,7 @@ function plan(el, { naviguer }) {
     <header class="entete entete-partiel">
       <div class="compte-rebours compte-rebours-grand" aria-hidden="true"><b>${j === 0 ? "J" : `J-${j}`}</b></div>
       <div>
-        <span class="etiquette">Mode partiel · ${pa.perimetre === "tout" ? "tout le programme" : pluriel(perim.length, "notion", "notions")}</span>
+        <span class="etiquette">Mode partiel · ${pa.perimetre === "tout" ? "tout le S1" : pa.perimetre === "analyse" ? "Analyse 1" : pa.perimetre === "algebre" ? "Algèbre 1" : pluriel(perim.length, "notion", "notions")}</span>
         <h1 class="titre">${j === 0 ? "C'est aujourd'hui." : j === 1 ? "Ton partiel, c'est demain." : `Ton partiel dans ${j} jours.`}</h1>
         <p class="chapo">${esc(dateLongue(pa.date, { annee: true }))}. Ton plan vise ${pluriel(racines, "racine", "racines")} et ${pluriel(rec, "erreur récurrente", "erreurs récurrentes")}, avec des retours espacés sur tes pièges.</p>
       </div>
@@ -134,7 +138,7 @@ function plan(el, { naviguer }) {
         <div class="progression" role="progressbar" aria-valuemin="0" aria-valuemax="${toutes.length}" aria-valuenow="${faites}" aria-label="Avancement du plan"><span style="width:${toutes.length ? Math.round((faites / toutes.length) * 100) : 0}%"></span></div>
       </div>
       <div class="actions actions-serrees">
-        <a class="btn btn-primaire" href="#/partiel/blanc">${ICONES.test}Partiel blanc</a>
+        <a class="btn btn-primaire" href="#/examens">${ICONES.examens}Examen blanc complet</a><a class="btn btn-secondaire" href="#/partiel/blanc">${ICONES.test}Mini-partiel (8 questions)</a>
         <button type="button" class="btn btn-secondaire" data-modifier>Modifier</button>
       </div>
     </div>
@@ -223,7 +227,7 @@ function partielBlanc(el, { naviguer }) {
         ${Q.map((x, k) => {
           const r = reps[k];
           const e = r.erreur ? erreur(r.erreur) : null;
-          const bonne = x.type === "qcm" ? x.choix.find((c) => c.juste)?.texte : String(x.reponse).replace(".", ",");
+          const bonne = bonneReponse(x);
           const tienne = x.type === "qcm" ? x.choix[r.valeur]?.texte : String(r.valeur ?? "");
           return `<li class="bloc correction-item ${r.ok ? "correction-juste" : "correction-faux"}">
             <p class="correction-tete"><span class="pastille-num">${k + 1}</span><span class="correction-etat">${r.ok ? "Juste" : e ? "Piège" : "Faux"}</span>${x.piege ? `<span class="exo-piege">Exercice piège</span>` : ""}</p>
