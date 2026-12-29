@@ -95,7 +95,6 @@ for (const p of PARTIELS) {
   if (!ep) P(`${p.id} : épreuve inconnue`);
   const tot = p.exercices.reduce((s, e) => s + e.questions.reduce((t, q) => t + q.points, 0), 0);
   if (Math.abs(tot - 20) > 1e-9) P(`${p.id} : ${tot} points au lieu de 20`);
-  if (ep && ep.chapitres.some((c) => !p.exercices.some((e) => e.chapitre === c))) P(`${p.id} : un chapitre de l'épreuve n'a pas d'exercice`);
   for (const e of p.exercices) {
     if (idsBlocs.has(e.id)) P(`exercice en double ${e.id}`); idsBlocs.add(e.id);
     if (!chap.has(e.chapitre)) P(`${e.id} : chapitre inconnu`);

@@ -794,7 +794,7 @@ td{font-variant-numeric:tabular-nums}
 .ex-chrono-court{color:var(--pD)}
 .ex-chrono-fini{color:var(--ink);background:var(--sun);border-radius:8px;padding:2px 8px}
 .ex-confirmer{border-color:var(--ink);background:#fff6d6}
-.ex-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.ex-pages{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:16px}
 .ex-pages button{display:grid;gap:2px;text-align:left;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:8px 12px;font:800 14px var(--fB);color:var(--ink);cursor:pointer;min-width:0}
 .ex-pages button small{font-weight:600;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-pages button[aria-current=step]{background:var(--p);color:#fff;border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
@@ -874,9 +874,10 @@ td{font-variant-numeric:tabular-nums}
   .ex-sujet-liste li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
   .ex-sujet-num{grid-column:1/-1}
   .ex-sujet-pts{display:none}
-  .ex-pages{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .ex-pages{gap:6px}
   .ex-pages button{padding:6px 8px;font-size:13px}
   .ex-pages button small{display:none}
+  .ex-pages button span{white-space:nowrap;overflow:hidden;text-overflow:clip}
   .ex-barre{top:calc(var(--haut,58px) + 4px);padding:8px 10px}
   .ex-barre .btn{min-height:38px;padding:6px 12px}
   .ex-note{grid-template-columns:minmax(0,1fr);gap:16px}
@@ -1053,3 +1054,6 @@ td{font-variant-numeric:tabular-nums}
 .ex-q-tete s{color:var(--mute);font-weight:600}
 @media (max-width:640px){.ex-modes.ex-formats{grid-template-columns:minmax(0,1fr)}}
 .ex-redac-tag{display:inline-block;font:800 12px var(--fB);text-transform:uppercase;letter-spacing:.05em;color:var(--pD);background:var(--pS);border-radius:999px;padding:4px 10px;margin:0 0 8px}
+.ex-sujet .segmente{flex-wrap:wrap;max-width:100%;border-radius:18px}
+.ex-sujet .segmente button{white-space:normal}
+@media (max-width:640px){.ex-sujet .segmente{display:grid;grid-template-columns:minmax(0,1fr)}}

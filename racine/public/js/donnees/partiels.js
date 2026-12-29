@@ -3,12 +3,15 @@
 // sont vérifiés automatiquement (et recalculés par sympy via `verif`), les rédactions s'auto-corrigent au barème.
 // Chaque question a un coup de pouce : le révéler pendant l'épreuve divise par deux les points de la question.
 
+import { PARTIELS_LILLE } from "./partiels-lille.js";
+
 const V = "valeur", Q = "qcm", R = "redaction";
 
-export const PARTIELS = [
+const PARTIELS_BASE = [
   // ================================================================ ANALYSE 1 · Partiel blanc n°1
   {
-    id: "an-p1", epreuve: "analyse", titre: "Partiel blanc n°1", duree: 120,
+    id: "an-p1", epreuve: "analyse", titre: "Partiel blanc n°1", court: "Sujet 1 · problèmes", duree: 120,
+    modele: "Quatre problèmes longs, une question par chapitre : bornes, suite récurrente, étude de fonction, fonctions usuelles.",
     exercices: [
       {
         id: "an-p1-e1", chapitre: "an-1", titre: "Borne supérieure",
@@ -162,7 +165,8 @@ export const PARTIELS = [
 
   // ================================================================ ALGÈBRE 1 · Partiel blanc n°1
   {
-    id: "al-p1", epreuve: "algebre", titre: "Partiel blanc n°1", duree: 120,
+    id: "al-p1", epreuve: "algebre", titre: "Partiel blanc n°1", court: "Sujet 1 · problèmes", duree: 120,
+    modele: "Quatre problèmes longs, un par chapitre : logique et applications, complexes, polynômes, géométrie.",
     exercices: [
       {
         id: "al-p1-e1", chapitre: "al-1", titre: "Logique, récurrence, applications",
@@ -328,6 +332,8 @@ export const PARTIELS = [
     ],
   },
 ];
+
+export const PARTIELS = [...PARTIELS_BASE, ...PARTIELS_LILLE];
 
 // Total des points d'un exercice
 export const pointsExercice = (e) => e.questions.reduce((s, q) => s + q.points, 0);

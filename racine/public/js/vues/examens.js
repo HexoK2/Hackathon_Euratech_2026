@@ -19,7 +19,7 @@ export async function vue(el, { params, requete, naviguer }) {
 
 // ------------------------------------------------------------------ accueil des examens
 const FORMATS = {
-  partiel: { nom: "Partiel blanc complet", duree: "2 h", detail: "Un vrai sujet : quatre exercices en plusieurs questions qui s'enchaînent, surtout des démonstrations à rédiger. Coups de pouce facultatifs." },
+  partiel: { nom: "Partiel blanc complet", duree: "2 h", detail: "Un vrai sujet : 4 ou 5 exercices en plusieurs questions qui s'enchaînent, surtout des démonstrations à rédiger. Coups de pouce facultatifs." },
   entrainement: { nom: "Entraînement ciblé", duree: "45 min", detail: "Quatre exercices courts, un par chapitre, au niveau de ta maîtrise. Pour viser tes points faibles." },
 };
 
@@ -42,8 +42,9 @@ function accueil(el, { requete, naviguer }) {
     const sujetPartiel = pa ? `
         <div class="ex-sujet">
           <p class="ex-lib">Ton sujet</p>
-          ${parts.length > 1 ? `<div class="segmente" role="group" aria-label="Sujet">${parts.map((p) => `<button type="button" data-partiel="${p.id}" aria-pressed="${p.id === choixPartiel}">${esc(p.titre)}</button>`).join("")}</div>` : ""}
+          ${parts.length > 1 ? `<div class="segmente" role="group" aria-label="Sujet">${parts.map((p) => `<button type="button" data-partiel="${p.id}" aria-pressed="${p.id === choixPartiel}">${esc(p.court || p.titre)}${meilleure(p.id) != null ? ` · ${virgule(meilleure(p.id))}/20` : ""}</button>`).join("")}</div>` : ""}
           <ol class="ex-sujet-liste">${pa.exercices.map((e, k) => { const aide = niveauConseille(e.chapitre) === 1; return `<li><span class="ex-sujet-num">Exercice ${k + 1}</span><span class="ex-sujet-titre">${esc(e.titre)}<small>${esc(CHAPITRE.get(e.chapitre).titre)} · ${pluriel(e.questions.length, "question", "questions")}</small></span>${aide ? `<span class="ex-niveau ex-niveau-1">Coups de pouce conseillés</span>` : "<span></span>"}<span class="ex-sujet-pts">${virgule(BLOC.get(e.id).total)} pts</span></li>`; }).join("")}</ol>
+          ${pa.modele ? `<p class="petit">${esc(pa.modele)} Barème indicatif : ${pa.exercices.map((e) => virgule(BLOC.get(e.id).total)).join(" + ")} = 20.</p>` : ""}
           <p class="petit">Comme au partiel, les questions s'appuient les unes sur les autres : si tu bloques, admets le résultat et continue. Chaque question a un coup de pouce : le révéler divise ses points par deux. ${pa.exercices.some((e) => niveauConseille(e.chapitre) === 1) ? "Sur les chapitres marqués, où ta maîtrise est encore fragile, utilise-les sans hésiter : mieux vaut la moitié des points que zéro." : ""}${meilleure(pa.id) != null ? ` Ta meilleure note sur ce sujet : ${virgule(meilleure(pa.id))}/20.` : ""}</p>
         </div>` : `<p class="petit">Pas encore de partiel blanc complet pour cette matière.</p>`;
     const sujetEntrainement = `
@@ -116,7 +117,7 @@ function epreuveEnCours(el, { naviguer }) {
         <p class="ex-chrono" data-chrono aria-live="off"></p>
         <button type="button" class="btn btn-secondaire btn-petit" data-rendre>Rendre ma copie</button>
       </header>
-      <nav class="ex-pages" aria-label="Exercices">${s.blocs.map((x, k) => `<button type="button" data-page="${k}" aria-current="${k === page ? "step" : "false"}">Exercice ${k + 1}<small>${esc(CHAPITRE.get(x.chapitre).titre)}</small></button>`).join("")}</nav>
+      <nav class="ex-pages" aria-label="Exercices">${s.blocs.map((x, k) => `<button type="button" data-page="${k}" aria-current="${k === page ? "step" : "false"}"><span>Exercice ${k + 1}</span><small>${esc(CHAPITRE.get(x.chapitre).titre)}</small></button>`).join("")}</nav>
       <article class="bloc ex-exo">
         <header class="ex-exo-tete"><h1 class="ex-exo-titre">Exercice ${page + 1} · ${esc(bloc.titre)}</h1><span class="ex-sujet-pts">${virgule(bloc.total)} points</span></header>
         ${bloc.partiel ? `<p class="ex-redac-note">Les démonstrations se rédigent sur ta feuille, comme au partiel. Quand tu rendras ta copie, tu les corrigeras toi-même avec le barème détaillé. Si tu bloques sur une question, admets son résultat et continue.</p>` : ""}
@@ -288,6 +289,7 @@ function detailCopie(s, res, { editable }) {
           <p class="ex-q-tete"><b>Question ${bloc.partiel ? `${esc(q.id)})` : j + 1}</b><span>${virgule(x.points)} / ${virgule(q.points)}${x.pouce ? " · coup de pouce utilisé" : ""}</span></p>
           <div class="ex-q-enonce">${esc(q.enonce)}</div>
           ${q.type !== "redaction" ? `<p class="ex-corr-ligne"><span>Ta réponse</span><span class="${x.ok ? "" : "faux-texte"}">${ta}</span></p>${x.ok ? "" : `<p class="ex-corr-ligne"><span>Attendu</span><span>${esc(bonneReponse(q))}</span></p>`}` : ""}
+          ${q.type === "qcm" && !x.ok && x.rep != null && q.choix[x.rep]?.pourquoi ? `<p class="ex-corr-idee">${esc(q.choix[x.rep].pourquoi)}</p>` : ""}
           ${e ? `<p class="ex-corr-idee">C'est l'idée fausse <a href="#/labo/${esc(e.id)}">« ${esc(e.titre)} »</a>. Racine : <a href="#/notion/${esc(e.racine)}">${esc(notion(e.racine).titre)}</a>.</p>` : ""}
           ${q.type === "redaction" ? `<div class="ex-bareme"><p class="ex-bareme-titre">Barème${editable ? " : coche ce que tu as écrit" : ""}</p>${q.criteres.map((c, i) => `<label class="case ex-critere"><input type="checkbox" data-critere data-cle="${esc(x.cle)}" ${(s.autoeval[x.cle] || []).includes(i) ? "checked" : ""} ${editable ? "" : "disabled"}><span>${esc(c.texte)}</span><b>${virgule(c.points)}</b></label>`).join("")}${editable && x.aEvaluer ? `<button type="button" class="btn-discret" data-rien="${esc(x.cle)}">Je n'ai rien écrit de juste</button>` : ""}${s.brouillons?.[x.cle] ? `<p class="petit">Ton brouillon : ${esc(s.brouillons[x.cle])}</p>` : ""}</div>` : ""}
           <details class="ex-corrige" ${q.type === "redaction" && editable ? "open" : ""}><summary>Corrigé</summary><div>${esc(q.corrige)}</div><p class="petit">Notion : <a href="#/notion/${esc(q.notion)}">${esc(notion(q.notion).titre)}</a></p></details>
