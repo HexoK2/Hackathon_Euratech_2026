@@ -9,4 +9,4 @@
   Cache-Control: no-cache
 # Python (Pyodide) ne change pas : mis en cache longtemps.
 /vendor/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=604800

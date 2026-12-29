@@ -34,6 +34,12 @@ export function prechauffer() {
 }
 
 export async function executer(code, tests, delai = 4000) {
-  await prechauffer();
+  const r = await prechauffer();
+  if (!r || !r.pret) {
+    // Python n'a pas pu se charger : on repart de zéro au prochain essai, et surtout pas de faux « boucle infinie »
+    if (worker) worker.terminate();
+    worker = null; pretPromesse = null;
+    return { interne: "Python n'a pas pu se charger (connexion lente ou coupée). Recharge la page puis réessaie." };
+  }
   return envoyer({ code, tests }, delai);
 }

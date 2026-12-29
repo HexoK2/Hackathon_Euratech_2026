@@ -60,7 +60,7 @@ export async function vue(el, { params, naviguer }) {
   setTimeout(() => { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; }, 50);
 
   const py = el.querySelector("[data-py]");
-  prechauffer().then((r) => { if (!el.isConnected) return; py.textContent = r && r.pret ? "Python prêt" : "Python indisponible"; py.classList.toggle("pret", !!(r && r.pret)); });
+  prechauffer().then((r) => { if (!el.isConnected) return; py.textContent = r && r.pret ? "Python prêt" : "Python indisponible : recharge la page"; py.classList.toggle("pret", !!(r && r.pret)); });
 
   el.querySelector("[data-indice]").addEventListener("click", (ev) => {
     if (indices < x.aide.length) indices++;
