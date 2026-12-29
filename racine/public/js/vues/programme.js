@@ -15,6 +15,7 @@ export async function vue(el) {
       <h1 class="titre">Ton programme de partiels</h1>
       <p class="chapo">Les chapitres de tes cours d'Analyse 1 et d'Algèbre 1, et ce que tu maîtrises vraiment dans chacun. Une notion devient solide quand tu as réussi ses exercices plusieurs fois, pas quand tu as lu le cours.</p>
     </header>
+    <div class="prog-outils"><a class="bloc" href="#/demonstrations"><b>Démonstrations types</b><span class="petit">Les preuves qui tombent à chaque partiel, rédigées comme une copie à 20.</span></a><a class="bloc" href="#/info"><b>Informatique (essai)</b><span class="petit">Python : prédis ce qu'affiche un programme, mini-partiel sur 20.</span></a></div>
     ${PROGRAMME.map((m) => {
       const pr = preparation(m.id);
       const ex = derniersExamens(m.id, 1)[0];

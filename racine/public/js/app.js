@@ -23,6 +23,10 @@ const ROUTES = [
   { re: /^\/examens$/, vue: "examens", nav: "examens" },
   { re: /^\/examen\/(epreuve|correction)$/, vue: "examens", nav: "examens" },
   { re: /^\/examen\/(copie)\/(\d+)$/, vue: "examens", nav: "examens" },
+  { re: /^\/info$/, vue: "info", nav: "info" },
+  { re: /^\/info\/([\w-]+)$/, vue: "info", nav: "info" },
+  { re: /^\/demonstrations$/, vue: "demonstrations", nav: "demonstrations" },
+  { re: /^\/demonstrations\/([\w-]+)$/, vue: "demonstrations", nav: "demonstrations" },
 ];
 
 const NAV = [
@@ -33,6 +37,8 @@ const NAV = [
   { id: "carte", lien: "#/carte", lib: "Ma carte", court: "Carte" },
 ];
 const OUTILS = [
+  { id: "demonstrations", lien: "#/demonstrations", lib: "Démonstrations types" },
+  { id: "info", lien: "#/info", lib: "Info · Python (essai)" },
   { id: "diagnostic", lien: "#/diagnostic", lib: "Diagnostic" },
   { id: "atlas", lien: "#/atlas", lib: "Atlas des pièges" },
   { id: "partiel", lien: "#/partiel", lib: "Plan de partiel" },

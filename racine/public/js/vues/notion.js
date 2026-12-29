@@ -4,6 +4,7 @@ import { etat, maitrise, erreursVues, vueCombien, noterErreur, noterReussite, ga
 import { etapeApres } from "../moteur/parcours.js";
 import { esc, titrer, remplir, ICONES, badgeEtat, barreMaitrise, monterVisuSure, pluriel } from "./ui.js";
 import { monterExercice } from "./exercice.js";
+import { demonstrationsDe } from "../donnees/demonstrations.js";
 
 function choisirExercices(id, lies) {
   const mesPieges = EXERCICES.filter((x) => x.piege && lies.includes(x.cible))
@@ -70,6 +71,7 @@ export async function vue(el, { params, coach, actif }) {
           ${no.explication ? `<p class="regle-texte">${esc(no.explication)}</p>` : ""}
         </section>
 
+        ${demonstrationsDe(id).length ? `<section class="bloc rangee demo-renvoi"><p class="sur-titre">Démonstration rédigée</p><ul>${demonstrationsDe(id).map((d) => `<li><a href="#/demonstrations/${d.id}">${esc(d.titre)}</a><span class="petit"> · ${esc(d.quand)}</span></li>`).join("")}</ul></section>` : ""}
         <section class="cours-section" aria-labelledby="titre-exos">
           <h2 class="titre-section" id="titre-exos">À toi${exos.length ? ` : ${pluriel(exos.length, "exercice", "exercices")}` : ""}</h2>
           <div data-exos></div>

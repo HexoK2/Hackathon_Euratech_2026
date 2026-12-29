@@ -46,6 +46,8 @@ export const ICONES = {
   cours: SVG('<path d="M3.5 6.5 12 3l8.5 3.5L12 10z"/><path d="M7 8.5V14c1.5 1.5 3.2 2 5 2s3.5-.5 5-2V8.5"/><path d="M20.5 6.5V12"/>'),
   reviser: SVG('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),
   programme: SVG('<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/><path d="M5 4.5 7 3h10l2 1.5"/>'),
+  demonstrations: SVG('<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/><path d="M13 20h7"/>'),
+  info: SVG('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'),
   examens: SVG('<path d="M7 3.5h7.5L19 8v12.5H7z"/><path d="M14.5 3.5V8H19"/><path d="m9.5 14 2 2 4-4.5"/>'),
   coche: SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   recherche: SVG('<circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5-5"/>'),

@@ -42,3 +42,8 @@ python3 outils/verifier-maths.py     # recalcule chaque réponse numérique avec
 
 ### Partiels blancs complets (public/js/donnees/partiels.js)
 Format d'un vrai sujet : 2 h, sur 20, quatre exercices en plusieurs questions (surtout des démonstrations à rédiger sur papier, auto-corrigées au barème). Chaque question a un coup de pouce : le révéler divise ses points par deux. Les sujets courts adaptatifs de examens.js deviennent « Entraînement ciblé » (45 min).
+
+### Démonstrations types, visualisations de L1, essai d'informatique
+- `#/demonstrations` (donnees/demonstrations.js) : 14 preuves rédigées ligne par ligne, avec en marge ce que le correcteur vérifie. Les corrigés de partiels et les pages de notions y renvoient.
+- visu/l1.js : borne sup et ε, suite récurrente en escalier, suites adjacentes, asymptotes, bijection et dichotomie, arcsin(sin θ), racines n-ièmes.
+- `#/info` (donnees/info.js) : essai Python, 27 programmes « qu'affiche ce programme ? » et un mini-partiel sur 20. `python3 outils/verifier-info.py` exécute chaque programme et vérifie la bonne réponse.

@@ -9,7 +9,7 @@ export const NOTIONS_L1 = [
     resume: "Distinguer un majorant, la borne supérieure (le plus petit des majorants) et le maximum.",
     regle: String.raw`$$\alpha=\sup A \iff \begin{cases}\forall x\in A,\ x\leq\alpha\\ \forall\varepsilon>0,\ \exists x\in A,\ \alpha-\varepsilon<x\end{cases}$$`,
     explication: String.raw`Un majorant de $A$ est un réel plus grand que tous les éléments de $A$ : s'il en existe un, il en existe une infinité. La borne supérieure est le PLUS PETIT des majorants. Le maximum est un majorant qui appartient à $A$ : quand il existe, il est égal au sup. Avec $A=[0\,;1[$ : $2$ est un majorant, $\sup A=1$, et $A$ n'a pas de maximum car $1\notin A$. Pour prouver que $\alpha=\sup A$, on vérifie deux choses : $\alpha$ majore $A$, et on peut trouver des éléments de $A$ aussi proches de $\alpha$ qu'on veut.`,
-    visu: null,
+    visu: { id: "l1", cas: "sup" },
   },
   {
     id: "partie-entiere", titre: "Partie entière", niveau: "L1", domaine: "Analyse",
@@ -34,7 +34,7 @@ export const NOTIONS_L1 = [
     resume: "Les théorèmes qui prouvent qu'une suite converge, ou qu'elle diverge.",
     regle: String.raw`$$\begin{gathered}a_n\leq u_n\leq b_n,\ a_n\to\ell,\ b_n\to\ell \Rightarrow u_n\to\ell \\[6pt] u_n\to\ell \iff \big(u_{2n}\to\ell \ \text{et}\ u_{2n+1}\to\ell\big)\end{gathered}$$`,
     explication: String.raw`Gendarmes : si $u_n$ est coincée entre deux suites qui ont la MÊME limite finie, elle a cette limite ; si les deux bornes ont des limites différentes, on ne peut rien dire. Passage à la limite : $u_n<v_n$ donne seulement $\lim u_n\leq\lim v_n$, l'inégalité stricte peut devenir large. Suites extraites : si $u_n\to\ell$, toutes ses sous-suites tendent vers $\ell$ ; donc deux sous-suites de limites différentes prouvent la divergence, comme pour $(-1)^n$. Deux suites adjacentes (l'une croissante, l'autre décroissante, différence qui tend vers 0) convergent vers la même limite.`,
-    visu: null,
+    visu: { id: "l1", cas: "adjacentes" },
   },
   {
     id: "suites-recurrentes", titre: "Suites récurrentes", niveau: "L1", domaine: "Analyse",
@@ -42,7 +42,7 @@ export const NOTIONS_L1 = [
     resume: "Étudier une suite définie par $u_{n+1}=f(u_n)$ : intervalle stable, monotonie, limite.",
     regle: String.raw`$$u_n\to\ell \ \text{et}\ f \ \text{continue en}\ \ell \Rightarrow f(\ell)=\ell$$`,
     explication: String.raw`L'ordre logique compte. 1) Trouver un intervalle $I$ stable par $f$ ($f(I)\subset I$) qui contient $u_0$ : par récurrence, tous les $u_n$ restent dans $I$. 2) Monotonie : si $f$ est croissante sur $I$, la suite est monotone, croissante si $u_1\geq u_0$ et décroissante sinon ; si $f$ est décroissante, la suite n'est pas monotone, mais $(u_{2n})$ et $(u_{2n+1})$ le sont. 3) Convergence : suite monotone et bornée, elle converge. 4) Seulement alors, la limite est un point fixe : $f(\ell)=\ell$. Résoudre $f(x)=x$ donne les candidats, jamais la preuve de convergence.`,
-    visu: { id: "logique", cas: "reciproque" },
+    visu: { id: "l1", cas: "escalier" },
   },
   // ================================================================ Analyse 1, chapitre III : fonctions réelles
   {
@@ -59,7 +59,7 @@ export const NOTIONS_L1 = [
     resume: "Limites en un point, à gauche et à droite, et les limites usuelles à connaître.",
     regle: String.raw`$$\begin{gathered}\lim_{x\to0}\frac{\sin x}{x}=1 \\[6pt] \lim_{x\to0}\frac{\ln(1+x)}{x}=1 \\[6pt] \lim_{x\to0}\frac{e^x-1}{x}=1 \\[6pt] \lim_{x\to0}\frac{1-\cos x}{x}=0\end{gathered}$$`,
     explication: String.raw`$f$ a une limite en $a$ si et seulement si elle a une limite à gauche et une limite à droite, et qu'elles sont égales. Dès qu'une valeur absolue, une partie entière ou un $\frac1x$ apparaît, sépare les deux côtés : $\frac{|x|}{x}$ vaut $1$ à droite de 0 et $-1$ à gauche, donc pas de limite en 0. Les limites usuelles en 0 sont des nombres dérivés déguisés : $\frac{\sin x}{x}=\frac{\sin x-\sin 0}{x-0}\to\cos 0=1$. Attention au point : en $+\infty$, $\frac{\sin x}{x}\to0$ par encadrement, car $|\sin x|\leq1$.`,
-    visu: null,
+    visu: { id: "l1", cas: "asymptote" },
   },
   {
     id: "bijection", titre: "Bijection continue et fonction réciproque", niveau: "L1", domaine: "Analyse",
@@ -67,7 +67,7 @@ export const NOTIONS_L1 = [
     resume: "Une fonction continue et strictement monotone sur un intervalle a une réciproque.",
     regle: String.raw`$$\begin{gathered}f \ \text{continue et strictement monotone sur}\ I \Rightarrow f : I\to f(I) \ \text{bijective} \\[6pt] y=f(x)\iff x=f^{-1}(y)\end{gathered}$$`,
     explication: String.raw`$f^{-1}$ ne veut PAS dire $\frac1f$ : c'est la fonction qui défait $f$, $f^{-1}\big(f(x)\big)=x$. Pour la trouver, on résout $y=f(x)$ en isolant $x$ : pour $f(x)=x^3+1$, $x=\sqrt[3]{y-1}$. Le théorème de la bijection demande deux hypothèses : continuité ET stricte monotonie sur un intervalle. L'image $f(I)$ se lit sur le tableau de variations, avec des limites aux bornes ouvertes. $f^{-1}$ a le même sens de variation que $f$, et sa courbe est la symétrique de celle de $f$ par rapport à la droite $y=x$.`,
-    visu: null,
+    visu: { id: "l1", cas: "bijection" },
   },
   {
     id: "derivabilite", titre: "Dérivabilité, TAF, dérivée de la réciproque", niveau: "L1", domaine: "Analyse",
@@ -92,7 +92,7 @@ export const NOTIONS_L1 = [
     resume: "Les réciproques des fonctions trigonométriques : valeurs, ensembles d'arrivée, dérivées.",
     regle: String.raw`$$\begin{gathered}\arcsin : [-1,1]\to\left[-\tfrac\pi2,\tfrac\pi2\right] \\[6pt] \arccos : [-1,1]\to[0,\pi] \\[6pt] \arctan : \mathbb{R}\to\left]-\tfrac\pi2,\tfrac\pi2\right[ \\[6pt] (\arctan)'(x)=\frac{1}{1+x^2}\end{gathered}$$`,
     explication: String.raw`$\arcsin x$ est l'unique angle de $\left[-\frac\pi2\,;\frac\pi2\right]$ dont le sinus vaut $x$. Donc $\arcsin(\sin\theta)=\theta$ SEULEMENT si $\theta$ est dans cet intervalle : $\arcsin\left(\sin\frac{5\pi}6\right)=\frac\pi6$. De même $\arccos$ renvoie un angle de $[0\,;\pi]$ et $\arctan$ un angle de $\left]-\frac\pi2\,;\frac\pi2\right[$, d'où $\lim_{+\infty}\arctan=\frac\pi2$. Dérivées : $\frac{1}{\sqrt{1-x^2}}$ pour $\arcsin$, $\frac{-1}{\sqrt{1-x^2}}$ pour $\arccos$ (sur $]-1\,;1[$), et $\frac{1}{1+x^2}$ pour $\arctan$. À retenir : $\cos(\arcsin x)=\sqrt{1-x^2}$.`,
-    visu: null,
+    visu: { id: "l1", cas: "arc" },
   },
   // ================================================================ Algèbre 1, chapitre I : langage mathématique
   {
@@ -142,7 +142,7 @@ export const NOTIONS_L1 = [
     resume: "Résoudre $z^2=Z$, $az^2+bz+c=0$ et $z^n=Z$ dans $\\mathbb{C}$.",
     regle: String.raw`$$\begin{gathered}\Delta=b^2-4ac,\ \delta^2=\Delta \Rightarrow z=\frac{-b\pm\delta}{2a} \\[6pt] z^n=1 \iff z=e^{\frac{2ik\pi}{n}},\ k\in\{0,\dots,n-1\}\end{gathered}$$`,
     explication: String.raw`Dans $\mathbb{C}$, tout complexe non nul a exactement DEUX racines carrées, opposées : $z^2=-4$ donne $z=2i$ ou $z=-2i$. Le symbole $\sqrt{\ }$ est réservé aux réels positifs. Une équation du second degré a toujours des solutions dans $\mathbb{C}$ : si $\Delta<0$ avec des coefficients réels, ce sont $\frac{-b\pm i\sqrt{-\Delta}}{2a}$, conjuguées. Si $\Delta$ n'est pas réel, on cherche $\delta=x+iy$ avec $x^2-y^2=\mathrm{Re}\,\Delta$, $2xy=\mathrm{Im}\,\Delta$ et $x^2+y^2=|\Delta|$. Enfin $z^n=Z$ a exactement $n$ solutions, régulièrement espacées sur un cercle.`,
-    visu: { id: "equation", cas: "racine" },
+    visu: { id: "l1", cas: "racines" },
   },
   // ================================================================ Algèbre 1, chapitre III : polynômes
   {

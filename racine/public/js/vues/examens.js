@@ -4,6 +4,7 @@ import { MODES, EPREUVES, NIVEAUX_EXAMEN, epreuve, niveauConseille, partielsDe, 
 import { preparation } from "../moteur/revision.js";
 import { CHAPITRE } from "../donnees/programme.js";
 import { BLOC, PARTIELS } from "../donnees/examens.js";
+import { demonstrationsDe } from "../donnees/demonstrations.js";
 import { esc, titrer, remplir, ICONES, pluriel, dateLongue, jourDe } from "./ui.js";
 import { bonneReponse, lireNombre } from "./exercice.js";
 
@@ -292,7 +293,7 @@ function detailCopie(s, res, { editable }) {
           ${q.type === "qcm" && !x.ok && x.rep != null && q.choix[x.rep]?.pourquoi ? `<p class="ex-corr-idee">${esc(q.choix[x.rep].pourquoi)}</p>` : ""}
           ${e ? `<p class="ex-corr-idee">C'est l'idée fausse <a href="#/labo/${esc(e.id)}">« ${esc(e.titre)} »</a>. Racine : <a href="#/notion/${esc(e.racine)}">${esc(notion(e.racine).titre)}</a>.</p>` : ""}
           ${q.type === "redaction" ? `<div class="ex-bareme"><p class="ex-bareme-titre">Barème${editable ? " : coche ce que tu as écrit" : ""}</p>${q.criteres.map((c, i) => `<label class="case ex-critere"><input type="checkbox" data-critere data-cle="${esc(x.cle)}" ${(s.autoeval[x.cle] || []).includes(i) ? "checked" : ""} ${editable ? "" : "disabled"}><span>${esc(c.texte)}</span><b>${virgule(c.points)}</b></label>`).join("")}${editable && x.aEvaluer ? `<button type="button" class="btn-discret" data-rien="${esc(x.cle)}">Je n'ai rien écrit de juste</button>` : ""}${s.brouillons?.[x.cle] ? `<p class="petit">Ton brouillon : ${esc(s.brouillons[x.cle])}</p>` : ""}</div>` : ""}
-          <details class="ex-corrige" ${q.type === "redaction" && editable ? "open" : ""}><summary>Corrigé</summary><div>${esc(q.corrige)}</div><p class="petit">Notion : <a href="#/notion/${esc(q.notion)}">${esc(notion(q.notion).titre)}</a></p></details>
+          <details class="ex-corrige" ${q.type === "redaction" && editable ? "open" : ""}><summary>Corrigé</summary><div>${esc(q.corrige)}</div><p class="petit">Notion : <a href="#/notion/${esc(q.notion)}">${esc(notion(q.notion).titre)}</a>${q.type === "redaction" && demonstrationsDe(q.notion)[0] ? ` · Démonstration rédigée du même type : <a href="#/demonstrations/${demonstrationsDe(q.notion)[0].id}">${esc(demonstrationsDe(q.notion)[0].titre)}</a>` : ""}</p></details>
         </div>`;
       }).join("")}
     </section>`;
