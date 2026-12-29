@@ -1,5 +1,6 @@
 // Démonstrations types : la copie parfaite, ligne par ligne, avec dans la marge ce que le correcteur regarde.
 import { DEMONSTRATIONS, demonstration } from "../donnees/demonstrations.js";
+import { ATELIERS } from "../donnees/ateliers.js";
 import { PROGRAMME, CHAPITRE } from "../donnees/programme.js";
 import { notion } from "../moteur/racine.js";
 import { esc, titrer, remplir, ICONES } from "./ui.js";
@@ -47,7 +48,7 @@ function detail(el, id) {
     </section>
     ${d.attention?.length ? `<section class="bloc demo-attention rangee"><p class="sur-titre">Là où on perd des points</p><ul>${d.attention.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></section>` : ""}
     <section class="rangee"><p class="petit">Notions : ${d.notions.map((n) => `<a href="#/notion/${n}">${esc(notion(n).titre)}</a>`).join(" · ")}</p></section>
-    <div class="actions rangee">${suiv ? `<a class="btn btn-primaire" href="#/demonstrations/${suiv.id}">Suivante : ${esc(suiv.titre)}</a>` : ""}<a class="btn btn-secondaire" href="#/examens">Examens blancs</a></div>`);
+    <div class="actions rangee">${ATELIERS.find((a) => a.demo === d.id) ? `<a class="btn btn-primaire" href="#/ateliers/${ATELIERS.find((a) => a.demo === d.id).id}">${ICONES.demonstrations}T'entraîner sur une autre</a>` : ""}${suiv ? `<a class="btn btn-secondaire" href="#/demonstrations/${suiv.id}">Suivante : ${esc(suiv.titre)}</a>` : ""}</div>`);
   const brancher = () => el.querySelector("[data-cacher]")?.addEventListener("click", () => { cache = !cache; dessiner(); brancher(); });
   dessiner(); brancher();
 }

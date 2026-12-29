@@ -173,6 +173,13 @@ export function noterLacune(id, source) {
   preuve({ source, notion: id, ok: false, lacune: true });
 }
 
+// Erreur ponctuelle reliée à une notion (atelier, code) : la notion baisse un peu, sans devenir un trou.
+export function noterFaiblesse(id, source, perte = 0.08) {
+  fixer(id, Math.max(0.05, (maitrise(id) ?? 0.45) - perte));
+  preuve({ source, notion: id, ok: false });
+  sauver();
+}
+
 // Réussite sur une notion : elle monte de `gain`, ses prérequis connus remontent un peu.
 export function noterReussite(id, source, gain = 0.12) {
   const m = maitrise(id);

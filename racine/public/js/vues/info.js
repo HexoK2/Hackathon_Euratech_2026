@@ -1,12 +1,13 @@
 // Essai pour l'informatique (Python) : chapitres, l'essentiel à retenir, exercices « Qu'affiche ce programme ? »
 // avec l'explication de chaque mauvaise réponse, et un mini-partiel noté sur 20.
 import { CHAPITRES_INFO, EXOS_INFO } from "../donnees/info.js";
+import { CODE_INFO } from "../donnees/info-code.js";
 import { profil, sauver, gagnerXP } from "../moteur/profil.js";
 import { esc, titrer, remplir, ICONES, melanger } from "./ui.js";
 
 const MOTS = new Set("def return if elif else for while in and or not with as import from pass break continue".split(" "));
 const FONCTIONS = new Set("print range len input int float str open list append sort count strip readlines write copy".split(" "));
-function colorer(code) {
+export function colorer(code) {
   return code.split(/("[^"\n]*"|'[^'\n]*'|#[^\n]*|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b)/).map((t, i) => {
     if (i % 2 === 0) return esc(t);
     if (/^["']/.test(t)) return `<span class="py-ch">${esc(t)}</span>`;
@@ -18,7 +19,7 @@ function colorer(code) {
     return esc(t);
   }).join("");
 }
-const codeInline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+export const codeInline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const resultats = () => (profil().info ||= {});
 const chap = (id) => CHAPITRES_INFO.find((c) => c.id === id);
 
@@ -29,30 +30,45 @@ export async function vue(el, { params, naviguer }) {
   accueil(el);
 }
 
+const copies = () => (profil().infoCode ||= {});
+const codeDe = (c) => CODE_INFO.filter((x) => x.chapitre === c.id);
+
 function accueil(el) {
-  titrer("Informatique (essai)");
-  const r = resultats();
+  titrer("Informatique");
+  const r = resultats(), cp = copies();
+  const ecrits = CODE_INFO.filter((x) => cp[x.id]?.ok).length;
+  const lus = EXOS_INFO.filter((x) => r[x.id]).length;
+  const suivant = CODE_INFO.find((x) => !cp[x.id]?.ok);
   remplir(el, `
     <header class="entete">
-      <span class="etiquette">Essai · Informatique · Python</span>
-      <h1 class="titre">Informatique : lire un programme comme Python</h1>
-      <p class="chapo">Le piège en info, c'est de lire le code comme on aimerait qu'il marche. Ici, tu prédis ce qu'affiche chaque programme. Chaque réponse a été obtenue en exécutant vraiment le code avec Python, et chaque mauvaise réponse est expliquée.</p>
+      <span class="etiquette">Informatique · Python · L1</span>
+      <h1 class="titre">Python, comme sur ta copie</h1>
+      <p class="chapo">Au partiel, tu écris des fonctions à la main. Ici tu les écris aussi, puis Python les exécute sur des tests. Quand ça rate, on te dit pourquoi : l'idée fausse derrière ton code, pas seulement « faux ».</p>
     </header>
-    <section class="bloc bloc-fort info-examen-carte">
-      <div><p class="sur-titre">Mini-partiel d'info</p><p>10 programmes tirés au hasard dans tout le cours, sans correction avant la fin. Note sur 20.</p></div>
-      <a class="btn btn-primaire" href="#/info/examen">${ICONES.examens}Commencer</a>
+    <section class="info-modes rangee">
+      <a class="bloc bloc-fort info-mode" href="${suivant ? `#/info/code/${suivant.id}` : "#/info/py-1"}">
+        <span class="sur-titre">Écrire du code</span>
+        <b>${ecrits}/${CODE_INFO.length} fonctions réussies</b>
+        <span class="petit">${suivant ? `Prochaine : ${esc(suivant.titre)}` : "Tout est réussi : refais-les sans regarder."}</span>
+      </a>
+      <a class="bloc info-mode" href="#/info/examen">
+        <span class="sur-titre">Mini-partiel de lecture</span>
+        <b>10 programmes, note sur 20</b>
+        <span class="petit">Prédis ce qu'affiche chaque programme. ${lus}/${EXOS_INFO.length} déjà bien lus.</span>
+      </a>
     </section>
-    <ol class="info-chapitres rangee">${CHAPITRES_INFO.map((c, k) => {
-      const ex = EXOS_INFO.filter((x) => x.chapitre === c.id);
-      const ok = ex.filter((x) => r[x.id]).length;
-      return `<li><a class="bloc info-chap" href="#/info/${c.id}"><span class="prog-chap-num">${k + 1}</span><span class="info-chap-titre"><b>${esc(c.titre)}</b><small>${ok}/${ex.length} réussi${ok > 1 ? "s" : ""}</small></span><span class="mini-piste" aria-hidden="true"><span style="width:${ex.length ? (ok / ex.length) * 100 : 0}%"></span></span></a></li>`;
+    <h2 class="titre-section rangee">Les chapitres</h2>
+    <ol class="info-chapitres">${CHAPITRES_INFO.map((c, k) => {
+      const ex = EXOS_INFO.filter((x) => x.chapitre === c.id), co = codeDe(c);
+      const ok = ex.filter((x) => r[x.id]).length + co.filter((x) => cp[x.id]?.ok).length, tot = ex.length + co.length;
+      return `<li><a class="bloc info-chap" href="#/info/${c.id}"><span class="prog-chap-num">${k + 1}</span><span class="info-chap-titre"><b>${esc(c.titre)}</b><small>${co.length ? `${co.length} à écrire · ` : ""}${ex.length} à lire</small></span><span class="mini-piste" aria-hidden="true"><span style="width:${tot ? Math.round(100 * ok / tot) : 0}%"></span></span></a></li>`;
     }).join("")}</ol>
-    <p class="petit rangee">Essai construit sur les titres des chapitres de ton cours. Envoie-moi tes TP ou annales d'info pour coller exactement au style de tes partiels.</p>`);
+    <p class="petit rangee">Construit sur les titres des chapitres de ton cours. Envoie tes TP ou annales d'info pour coller exactement au style de tes partiels.</p>`);
 }
 
 function chapitre(el, c) {
   titrer(c.titre);
-  const exos = EXOS_INFO.filter((x) => x.chapitre === c.id);
+  const exos = EXOS_INFO.filter((x) => x.chapitre === c.id), co = codeDe(c), cp = copies();
   const k = CHAPITRES_INFO.indexOf(c), suiv = CHAPITRES_INFO[k + 1];
   let i = 0;
   const dessiner = () => {
@@ -63,9 +79,12 @@ function chapitre(el, c) {
         <h1 class="titre">${esc(c.titre)}</h1>
       </header>
       <section class="bloc regle"><p class="sur-titre">À retenir</p><ul class="info-retenir">${c.retenir.map((t) => `<li>${codeInline(t)}</li>`).join("")}</ul></section>
-      <section class="rangee" data-exo></section>`);
+      ${co.length ? `<h2 class="titre-section rangee">Écrire du code</h2>
+      <ul class="info-code-liste">${co.map((x) => `<li><a class="bloc info-code-carte" href="#/info/code/${x.id}"><b>${esc(x.titre)}</b><span class="petit">${codeInline(x.enonce.split(". ")[0])}.</span><span class="info-etat ${cp[x.id]?.ok ? "ok" : cp[x.id] ? "essai" : ""}">${cp[x.id]?.ok ? "Réussi" : cp[x.id] ? "Commencé" : "À faire"}</span></a></li>`).join("")}</ul>` : ""}
+      <h2 class="titre-section rangee">Lire du code</h2>
+      <section data-exo></section>`);
     if (i < exos.length) exercice(el.querySelector("[data-exo]"), exos[i], { numero: i + 1, total: exos.length, suite: () => { i++; dessiner(); } });
-    else remplir(el.querySelector("[data-exo]"), `<div class="bloc"><p class="sur-titre">Chapitre terminé</p><p>Refais-le dans quelques jours : on retient en se trompant, puis en réussissant plus tard.</p><div class="actions">${suiv ? `<a class="btn btn-primaire" href="#/info/${suiv.id}">Chapitre ${k + 2} : ${esc(suiv.titre)}</a>` : ""}<a class="btn btn-secondaire" href="#/info">Tous les chapitres</a></div></div>`);
+    else remplir(el.querySelector("[data-exo]"), `<div class="bloc"><p class="sur-titre">Lecture terminée</p><p>Refais-la dans quelques jours : on retient en se trompant, puis en réussissant plus tard.</p><div class="actions">${suiv ? `<a class="btn btn-primaire" href="#/info/${suiv.id}">Chapitre suivant</a>` : ""}<a class="btn btn-secondaire" href="#/info/examen">Mini-partiel</a></div></div>`);
   };
   dessiner();
 }

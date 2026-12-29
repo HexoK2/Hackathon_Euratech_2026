@@ -11,7 +11,7 @@ const ROUTES = [
   { re: /^\/scan$/, vue: "scan", nav: "diagnostic" },
   { re: /^\/resultat$/, vue: "resultat", nav: "diagnostic" },
   { re: /^\/carte$/, vue: "carte", nav: "carte" },
-  { re: /^\/notion\/([\w-]+)$/, vue: "notion", nav: "carte" },
+  { re: /^\/notion\/([\w-]+)$/, vue: "notion", nav: "programme" },
   { re: /^\/labo\/([\w-]+)$/, vue: "labo", nav: "atlas" },
   { re: /^\/atlas$/, vue: "atlas", nav: "atlas" },
   { re: /^\/partiel$/, vue: "partiel", nav: "partiel" },
@@ -25,23 +25,26 @@ const ROUTES = [
   { re: /^\/examen\/(copie)\/(\d+)$/, vue: "examens", nav: "examens" },
   { re: /^\/info$/, vue: "info", nav: "info" },
   { re: /^\/info\/([\w-]+)$/, vue: "info", nav: "info" },
-  { re: /^\/demonstrations$/, vue: "demonstrations", nav: "demonstrations" },
-  { re: /^\/demonstrations\/([\w-]+)$/, vue: "demonstrations", nav: "demonstrations" },
+  { re: /^\/info\/code\/([\w-]+)$/, vue: "info-code", nav: "info" },
+  { re: /^\/ateliers$/, vue: "ateliers", nav: "ateliers" },
+  { re: /^\/ateliers\/([\w-]+)$/, vue: "ateliers", nav: "ateliers" },
+  { re: /^\/demonstrations$/, vue: "demonstrations", nav: "ateliers" },
+  { re: /^\/demonstrations\/([\w-]+)$/, vue: "demonstrations", nav: "ateliers" },
 ];
 
 const NAV = [
-  { id: "accueil", lien: "#/", lib: "Accueil", court: "Accueil" },
-  { id: "reviser", lien: "#/revision", lib: "Réviser", court: "Réviser" },
-  { id: "programme", lien: "#/programme", lib: "Programme", court: "Programme" },
+  { id: "accueil", lien: "#/", lib: "Aujourd'hui", court: "Aujourd'hui" },
+  { id: "programme", lien: "#/programme", lib: "Maths", court: "Maths" },
+  { id: "ateliers", lien: "#/ateliers", lib: "Rédiger", court: "Rédiger" },
+  { id: "info", lien: "#/info", lib: "Info", court: "Info" },
   { id: "examens", lien: "#/examens", lib: "Examens blancs", court: "Examens" },
-  { id: "carte", lien: "#/carte", lib: "Ma carte", court: "Carte" },
 ];
-const OUTILS = [
-  { id: "demonstrations", lien: "#/demonstrations", lib: "Démonstrations types" },
-  { id: "info", lien: "#/info", lib: "Info · Python (essai)" },
-  { id: "diagnostic", lien: "#/diagnostic", lib: "Diagnostic" },
+const PLUS = [
+  { id: "reviser", lien: "#/revision", lib: "Révision du jour" },
+  { id: "carte", lien: "#/carte", lib: "Ma carte des notions" },
   { id: "atlas", lien: "#/atlas", lib: "Atlas des pièges" },
-  { id: "partiel", lien: "#/partiel", lib: "Plan de partiel" },
+  { id: "diagnostic", lien: "#/diagnostic", lib: "Diagnostic" },
+  { id: "partiel", lien: "#/partiel", lib: "Plan jusqu'au partiel" },
 ];
 
 function lienNav(n, ico = n.id) {
@@ -57,14 +60,9 @@ function construireCoquille() {
       <a class="marque" href="#/" aria-label="${esc(NOM)}, accueil">${ICONES.logo}<span class="marque-nom">${esc(NOM)}</span></a>
       <nav class="nav">
         ${NAV.map((n) => lienNav(n)).join("")}
-        <p class="nav-section">Outils</p>
-        ${OUTILS.map((n) => lienNav(n)).join("")}
-        <p class="nav-section">Côté enseignant</p>
-        ${lienNav({ id: "promo", lien: "#/promo", lib: "Ma promo" })}
-        <p class="nav-section">Toi</p>
-        ${lienNav({ id: "profil", lien: "#/profil", lib: "Profil" })}
+        <p class="nav-section">Aussi</p>
+        <div class="nav-plus">${PLUS.map((n) => lienNav(n)).join("")}${lienNav({ id: "profil", lien: "#/profil", lib: "Profil" })}</div>
       </nav>
-      <a class="niveau-carte" href="#/profil" data-niveau-carte></a>
     </aside>
     <div class="zone">
       <header class="haut">

@@ -47,3 +47,11 @@ Format d'un vrai sujet : 2 h, sur 20, quatre exercices en plusieurs questions (s
 - `#/demonstrations` (donnees/demonstrations.js) : 14 preuves rédigées ligne par ligne, avec en marge ce que le correcteur vérifie. Les corrigés de partiels et les pages de notions y renvoient.
 - visu/l1.js : borne sup et ε, suite récurrente en escalier, suites adjacentes, asymptotes, bijection et dichotomie, arcsin(sin θ), racines n-ièmes.
 - `#/info` (donnees/info.js) : essai Python, 27 programmes « qu'affiche ce programme ? » et un mini-partiel sur 20. `python3 outils/verifier-info.py` exécute chaque programme et vérifie la bonne réponse.
+
+### Version « tout pour les partiels » (épurée)
+- Navigation réduite à 5 entrées : Aujourd'hui (la séance du jour en 4 étapes), Maths, Rédiger, Info, Examens blancs.
+- `#/ateliers` (donnees/ateliers.js) : 13 démonstrations NOUVELLES à rédiger, soit sur sa feuille puis auto-correction ligne par ligne, soit en choisissant chaque ligne. Chaque mauvaise ligne dit pourquoi elle perd des points et renvoie à la notion racine.
+- `#/info/code/:id` (donnees/info-code.js) : 24 fonctions ou programmes à écrire. Python tourne dans le navigateur (Pyodide, public/vendor/pyodide, dans un Web Worker avec délai pour les boucles infinies). Quand le code se comporte comme une copie fausse connue, on affiche l'idée fausse ; sinon l'erreur Python est traduite. `python3 outils/verifier-info.py` vérifie solutions et copies fausses.
+- donnees/exemples-l1.js : un exemple corrigé, dévoilé étape par étape avec le « pourquoi », pour chaque notion de L1 du programme.
+- visu/l1b.js : sécantes et dérivée, diagramme à flèches injective/surjective, produit de complexes, multiplicité, partie entière, convexité.
+- public/_headers : le code est revalidé à chaque visite (plus besoin de Ctrl+F5 après une mise en ligne).

@@ -9,6 +9,8 @@ import { dessinerGraphe } from "./carte.js";
 import { etatRevision, compterDues, preparation } from "../moteur/revision.js";
 import { enCours as examenEnCours } from "../moteur/examen.js";
 import { PROGRAMME } from "../donnees/programme.js";
+import { ATELIERS } from "../donnees/ateliers.js";
+import { CODE_INFO } from "../donnees/info-code.js";
 
 export function estNouveau() {
   const p = profil();
@@ -87,7 +89,6 @@ function blocPartiels() {
 
 function tableauDeBord(el) {
   const p = profil();
-  const niv = niveauXP(p.xp);
   const s = serie();
   const c = compterEtats();
   const prochaine = prochaineReparation();
@@ -96,88 +97,53 @@ function tableauDeBord(el) {
   const groupes = grouperParRacine(ids);
   const part = assurerPlan();
   const jr = part?.date ? joursRestants(part.date) : null;
-  const tachesAuj = part?.plan?.jours?.find((j) => j.date === jourISO())?.taches || [];
+  const r = etatRevision();
+  const ex = examenEnCours();
+  const auj = jourISO();
+  const at = profil().ateliers || {}, co = profil().infoCode || {};
+  const atelierDuJour = ATELIERS.find((a) => !at[a.id]) || ATELIERS.slice().sort((x, y) => (at[x.id].meilleur / at[x.id].total) - (at[y.id].meilleur / at[y.id].total))[0];
+  const codeDuJour = CODE_INFO.find((x) => !co[x.id]?.ok);
+  const faitAuj = (t) => t && jourISO(new Date(t)) === auj;
 
-  let blocProchaine;
-  if (prochaine) {
-    const no = notion(prochaine.notion);
-    const nbErr = prochaine.erreurs.length;
-    blocProchaine = `
-      <section class="bloc bloc-fort prochaine">
-        <p class="sur-titre">Ta prochaine réparation</p>
-        <h2 class="prochaine-titre">${esc(no.titre)}</h2>
-        <p class="prochaine-meta"><span class="niveau-tag">${esc(no.niveau)}</span>${badgeEtat(prochaine.etat)}${nbErr ? `<span class="prochaine-explique">explique ${pluriel(nbErr, "de tes erreurs", "de tes erreurs")}</span>` : ""}</p>
-        ${no.resume ? `<p class="prochaine-resume">${esc(no.resume)}</p>` : ""}
-        <div class="actions">
-          ${prochaine.erreurLabo ? `<a class="btn btn-secondaire" href="#/labo/${esc(prochaine.erreurLabo)}">${ICONES.labo}Voir la conséquence</a>` : ""}
-          <a class="btn btn-primaire" href="#/notion/${esc(prochaine.notion)}">${ICONES.cours}Réparer ${prochaine.etat === "trou" ? "la racine" : "cette notion"}</a>
-        </div>
-        ${prochaine.reste ? `<p class="petit">Ensuite : ${pluriel(prochaine.reste, "autre notion", "autres notions")} dans ton parcours.</p>` : ""}
-      </section>`;
-  } else {
-    blocProchaine = `
-      <section class="bloc bloc-fort prochaine">
-        <p class="sur-titre">Ta prochaine réparation</p>
-        <h2 class="prochaine-titre">${c.inconnue === NOTIONS.length ? "Commence par un diagnostic" : "Rien d'urgent à réparer"}</h2>
-        <p class="prochaine-resume">${c.inconnue === NOTIONS.length ? "Dix minutes pour allumer ta carte et trouver tes vraies racines." : "Aucun trou ni notion fragile sur ton parcours. Un nouveau diagnostic peut en révéler d'autres."}</p>
-        <div class="actions"><a class="btn btn-primaire" href="#/diagnostic">Faire un diagnostic</a></div>
-      </section>`;
-  }
+  const etapes = [
+    { fait: r.faites >= r.objectif, titre: r.faites >= r.objectif ? "Révision du jour faite" : `Révision : ${r.faites ? `encore ${r.objectif - r.faites} questions` : `${r.objectif} questions`}`, meta: "Tes notions fragiles reviennent au bon moment.", lien: "#/revision?go=1", bouton: r.faites ? "Continuer" : "Commencer", ico: ICONES.reviser },
+    prochaine ? { fait: false, titre: `Réparer la racine : ${notion(prochaine.notion).titre}`, meta: prochaine.erreurs.length ? `Elle explique ${pluriel(prochaine.erreurs.length, "de tes erreurs", "de tes erreurs")}.` : `${notion(prochaine.notion).niveau} · ${prochaine.etat === "trou" ? "un trou à combler" : "notion fragile"}`, lien: `#/notion/${prochaine.notion}`, bouton: "Réparer", ico: ICONES.cours }
+      : { fait: false, titre: "Trouver tes vraies racines", meta: "Un diagnostic de 10 minutes allume ta carte des notions.", lien: "#/diagnostic", bouton: "Diagnostic", ico: ICONES.diagnostic },
+    atelierDuJour && { fait: faitAuj(at[atelierDuJour.id]?.date), titre: `Rédiger : ${atelierDuJour.titre}`, meta: "Une démonstration ligne par ligne, comme au partiel.", lien: `#/ateliers/${atelierDuJour.id}`, bouton: "Rédiger", ico: ICONES.demonstrations },
+    codeDuJour && { fait: false, titre: `Écrire du code : ${codeDuJour.titre}`, meta: "Python l'exécute et te dit où est l'erreur.", lien: `#/info/code/${codeDuJour.id}`, bouton: "Coder", ico: ICONES.info },
+  ].filter(Boolean);
+
+  const matieres = [
+    ...PROGRAMME.map((m) => { const pr = preparation(m.id); return { titre: m.titre, val: pr.pct, texte: `${pr.pct} % prêt`, lien: "#/programme" }; }),
+    { titre: "Informatique", val: Math.round(100 * CODE_INFO.filter((x) => co[x.id]?.ok).length / CODE_INFO.length), texte: `${CODE_INFO.filter((x) => co[x.id]?.ok).length}/${CODE_INFO.length} fonctions écrites`, lien: "#/info" },
+  ];
 
   remplir(el, `
     <header class="entete">
-      <span class="etiquette">${p.demo ? "Profil de démo" : "Ton tableau de bord"}</span>
-      <h1 class="titre">${s > 1 ? `${s} jours d'affilée. On continue.` : "Content de te revoir."}</h1>
+      <span class="etiquette">${p.demo ? "Profil de démo" : esc(dateLongue(auj))}</span>
+      <h1 class="titre">${jr != null && jr >= 0 ? (jr === 0 ? "Partiel aujourd'hui." : `Partiel ${jr === 1 ? "demain" : `dans ${jr} jours`}.`) : s > 1 ? `${s} jours d'affilée.` : "Content de te revoir."}</h1>
+      <p class="chapo">${etapes.filter((e) => !e.fait).length ? `Ta séance d'aujourd'hui : ${pluriel(etapes.filter((e) => !e.fait).length, "étape", "étapes")}, dans l'ordre.` : "Séance du jour terminée. Un examen blanc pour finir ?"}</p>
     </header>
-    ${blocPartiels()}
-    <div class="tableau">
-      ${blocProchaine}
-      <aside class="colonne-stats">
-        <div class="bloc stat-xp">
-          <span class="autocollant autocollant-grand">${p.xp} XP</span>
-          <div><p class="stat-lib">Niveau ${niv.rang}</p><p class="stat-val">${esc(niv.nom)}</p>
-          <span class="niveau-piste"><span style="width:${Math.round(niv.progression * 100)}%"></span></span>
-          <p class="petit">${niv.max ? `${niv.reste} XP avant ${esc(niv.suivant)}` : "Niveau maximal"}</p></div>
-        </div>
-        <div class="bloc stat-ligne">
-          <span class="stat-ico">${ICONES.serie}</span>
-          <div>${s ? `<p class="stat-val">${pluriel(s, "jour", "jours")}</p><p class="stat-lib">de série</p>` : `<p class="stat-val">Lance ta série</p><p class="stat-lib">Un exercice par jour suffit</p>`}</div>
-        </div>
-        ${part?.date && jr != null && jr >= 0 ? `
-        <a class="bloc stat-partiel" href="#/partiel">
-          <span class="compte-rebours"><b>${jr === 0 ? "J" : `J-${jr}`}</b></span>
-          <div><p class="stat-val">${jr === 0 ? "Partiel aujourd'hui" : `Partiel ${jr === 1 ? "demain" : `dans ${jr} jours`}`}</p><p class="stat-lib">${esc(dateLongue(part.date))}</p></div>
-        </a>` : `
-        <a class="bloc stat-partiel stat-partiel-vide" href="#/partiel">
-          <span class="stat-ico">${ICONES.partiel}</span>
-          <div><p class="stat-val">Un partiel bientôt ?</p><p class="stat-lib">Construis ton plan jour par jour</p></div>
-        </a>`}
-      </aside>
-    </div>
-    <div class="grille-2 rangee">
-      <section class="bloc carte-mini">
-        <div class="bloc-tete"><h2>Ma carte</h2><a class="lien" href="#/carte">Ouvrir</a></div>
-        <a class="carte-mini-graphe" href="#/carte" aria-label="Ouvrir ma carte" data-mini></a>
-        <ul class="legende-etats legende-compacte">
-          ${["solide", "fragile", "trou", "inconnue"].map((e) => `<li class="legende-${e}"><i aria-hidden="true"></i><b>${c[e]}</b> ${e}${c[e] > 1 ? "s" : ""}</li>`).join("")}
-        </ul>
+    ${ex && !ex.rendu ? `<a class="bloc bandeau-examen rangee" href="#/examen/epreuve"><b>Examen blanc en cours</b><span>Reprendre là où tu t'es arrêté</span></a>` : ""}
+    <ol class="seance rangee">${etapes.map((e, k) => `<li class="bloc seance-etape ${e.fait ? "fait" : ""}">
+      <span class="seance-num">${e.fait ? ICONES.coche : k + 1}</span>
+      <div class="seance-texte"><b>${esc(e.titre)}</b><span>${esc(e.meta)}</span></div>
+      <a class="btn ${k === etapes.findIndex((z) => !z.fait) ? "btn-primaire" : "btn-secondaire"}" href="${e.lien}">${e.ico}${esc(e.bouton)}</a>
+    </li>`).join("")}</ol>
+    <div class="accueil-bas rangee">
+      <section>
+        <h2 class="titre-section">Où tu en es</h2>
+        <ul class="matieres">${matieres.map((m) => `<li><a href="${m.lien}"><span class="matiere-nom">${esc(m.titre)}</span><span class="mini-piste"><span style="width:${m.val}%"></span></span><span class="matiere-val">${esc(m.texte)}</span></a></li>`).join("")}</ul>
+        <div class="actions"><a class="btn btn-secondaire" href="#/examens">${ICONES.examens}Examen blanc</a>${part?.date ? `<a class="btn-discret" href="#/partiel">Mon plan jusqu'au partiel</a>` : `<a class="btn-discret" href="#/partiel">Fixer la date du partiel</a>`}</div>
       </section>
-      <section class="bloc bloc-pile">
-        ${tachesAuj.length ? `
-          <div class="bloc-tete"><h2>Aujourd'hui</h2><a class="lien" href="#/partiel">Mon plan</a></div>
-          <ul class="taches-auj">${tachesAuj.map((t) => { const l = libelleTache(t); const fait = part.fait?.[t.id]; return `<li class="${fait ? "fait" : ""}"><a href="${l.lien}"><span class="tache-type tache-${t.type}">${esc(t.type === "blanc" ? "Examen" : t.type === "pieges" || t.type === "piege" ? "Pièges" : t.type === "labo" ? "Labo" : "Cours")}</span><span class="tache-titre">${esc(l.titre)}</span><span class="tache-duree">${l.duree} min</span></a></li>`; }).join("")}</ul>` : ""}
-        ${diag ? `
-          <div class="bloc-tete${tachesAuj.length ? " bloc-tete-sep" : ""}"><h2>Ton dernier diagnostic</h2><a class="lien" href="#/resultat">Revoir</a></div>
-          <p class="resume-chiffres"><b>${pluriel(ids.length, "erreur", "erreurs")}</b>, <b>${pluriel(groupes.length, "vraie cause", "vraies causes")}</b>.</p>
-          <ul class="liste-racines">${groupes.slice(0, 3).map((g) => `<li><span>${esc(notion(g.racine).titre)}</span><span class="liste-racines-meta"><span class="niveau-tag">${esc(notion(g.racine).niveau)}</span>${badgeEtat(etat(g.racine))}</span></li>`).join("")}</ul>`
-        : tachesAuj.length ? "" : `<div class="bloc-tete"><h2>Ton diagnostic</h2></div><p>Pas encore de diagnostic. Dix minutes suffisent pour trouver tes vraies racines.</p>`}
-        <div class="actions actions-serrees">
-          <a class="btn btn-secondaire btn-petit" href="#/test">Test express</a>
-          <a class="btn btn-secondaire btn-petit" href="#/scan">Scanner une copie</a>
-        </div>
+      <section>
+        <h2 class="titre-section">Tes vraies racines</h2>
+        ${groupes.length ? `<p class="petit">Ton dernier diagnostic : ${pluriel(ids.length, "erreur", "erreurs")}, ${pluriel(groupes.length, "vraie cause", "vraies causes")}.</p>
+        <ul class="liste-racines">${groupes.slice(0, 3).map((g) => `<li><a href="#/notion/${g.racine}">${esc(notion(g.racine).titre)}</a><span class="liste-racines-meta"><span class="niveau-tag">${esc(notion(g.racine).niveau)}</span>${badgeEtat(etat(g.racine))}</span></li>`).join("")}</ul>`
+        : `<p class="petit">Chaque erreur que tu fais est reliée à la notion qui manque vraiment, souvent bien avant la L1. ${c.trou ? `Tu as ${pluriel(c.trou, "trou", "trous")} sur ta carte.` : "Fais un diagnostic pour les trouver."}</p>`}
+        <div class="actions"><a class="btn-discret" href="#/carte">Ma carte des notions</a></div>
       </section>
     </div>`);
-  dessinerGraphe(el.querySelector("[data-mini]"), { mini: true, etiquette: `Miniature de ta carte : ${c.solide} solides, ${c.fragile} fragiles, ${c.trou} trous, ${c.inconnue} inconnues` });
 }
 
 export async function vue(el, { naviguer }) {

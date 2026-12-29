@@ -17,7 +17,7 @@ export const NOTIONS_L1 = [
     resume: "L'unique entier $n$ tel que $n\\leq x<n+1$, y compris pour les nombres négatifs.",
     regle: String.raw`$$E(x)=n \iff n\in\mathbb{Z} \ \text{ et } \ n\leq x<n+1 \qquad\text{donc}\qquad x-1<E(x)\leq x$$`,
     explication: String.raw`$E(x)$, aussi noté $\lfloor x\rfloor$, est le plus grand entier inférieur ou égal à $x$. Pour un positif, on « coupe la virgule » : $E(3{,}14)=3$. Pour un négatif, ce n'est plus vrai : $E(-2{,}3)=-3$, car $-3\leq-2{,}3<-2$. L'encadrement $x-1<E(x)\leq x$ sert sans cesse pour majorer ou minorer, par exemple pour montrer que $\frac{E(nx)}{n}\to x$ par encadrement.`,
-    visu: null,
+    visu: { id: "l1b", cas: "partie-entiere" },
   },
   {
     id: "racines-n", titre: "Racines n-ièmes et puissances réelles", niveau: "L1", domaine: "Analyse",
@@ -75,7 +75,7 @@ export const NOTIONS_L1 = [
     resume: "Étudier la dérivabilité en un point, utiliser les accroissements finis et dériver une réciproque.",
     regle: String.raw`$$\begin{gathered}f(b)-f(a)=f'(c)(b-a),\ c\in\,]a,b[ \\[6pt] (f^{-1})'(y)=\frac{1}{f'\big(f^{-1}(y)\big)}\end{gathered}$$`,
     explication: String.raw`Dérivable implique continue, mais pas l'inverse : $|x|$ est continue en 0 sans y être dérivable (pente $-1$ à gauche, $+1$ à droite, point anguleux). Pour étudier la dérivabilité en un point délicat, reviens au taux d'accroissement, à gauche et à droite. Le théorème des accroissements finis (TAF) dit qu'entre $a$ et $b$, il existe un point où la tangente est parallèle à la corde ; il sert à encadrer $f(b)-f(a)$. Pour dériver une réciproque, évalue $f'$ au bon point : en $f^{-1}(y)$, pas en $y$.`,
-    visu: null,
+    visu: { id: "l1b", cas: "secante" },
   },
   {
     id: "convexite", titre: "Convexité et étude complète d'une fonction", niveau: "L1", domaine: "Analyse",
@@ -83,7 +83,7 @@ export const NOTIONS_L1 = [
     resume: "Lire $f''$, trouver les points d'inflexion et mener une étude de fonction de bout en bout.",
     regle: String.raw`$$\begin{gathered}f''\geq0 \ \text{sur}\ I \Rightarrow f \ \text{convexe sur}\ I \\[6pt] f''(a)=0 \ \text{en changeant de signe} \Rightarrow \text{inflexion en}\ a\end{gathered}$$`,
     explication: String.raw`$f'$ dit si $f$ monte ou descend, $f''$ dit si $f'$ monte ou descend, donc si la courbe tourne vers le haut (convexe) ou vers le bas (concave). Une fonction convexe est au-dessus de ses tangentes et en dessous de ses cordes. Un point d'inflexion demande que $f''$ s'annule EN CHANGEANT DE SIGNE : $x^4$ a $f''(0)=0$ mais reste convexe. Plan d'étude : domaine, parité, limites aux bornes et asymptotes, dérivée et tableau de variations, dérivée seconde et convexité, puis le tracé.`,
-    visu: { id: "logique", cas: "reciproque" },
+    visu: { id: "l1b", cas: "convexite" },
   },
   // ================================================================ Analyse 1, chapitre IV : fonctions usuelles
   {
@@ -117,7 +117,7 @@ export const NOTIONS_L1 = [
     resume: "Savoir si une application est injective, surjective ou bijective, et calculer images et images réciproques.",
     regle: String.raw`$$\begin{gathered}f \ \text{injective} \iff \big(f(x_1)=f(x_2)\Rightarrow x_1=x_2\big) \\[6pt] f \ \text{surjective} \iff \forall y\in F,\ \exists x\in E,\ f(x)=y\end{gathered}$$`,
     explication: String.raw`Injective : deux éléments différents ont des images différentes, ou, dit autrement, tout élément de l'arrivée a AU PLUS un antécédent. Surjective : tout élément de l'arrivée a AU MOINS un antécédent ; ça dépend donc de l'ensemble d'arrivée choisi. Bijective : exactement un antécédent, et alors on peut définir $f^{-1}$. $x\mapsto x^2$ n'est ni injective ni surjective de $\mathbb{R}$ dans $\mathbb{R}$, mais c'est une bijection de $[0\,;+\infty[$ dans $[0\,;+\infty[$. L'image réciproque $f^{-1}(B)$ regroupe TOUS les $x$ dont l'image tombe dans $B$ : elle existe même si $f$ n'est pas bijective.`,
-    visu: { id: "logique", cas: "reciproque" },
+    visu: { id: "l1b", cas: "applications" },
   },
   {
     id: "cardinaux", titre: "Cardinaux et dénombrement", niveau: "L1", domaine: "Algèbre",
@@ -134,7 +134,7 @@ export const NOTIONS_L1 = [
     resume: "Écrire $z=re^{i\\theta}$, trouver un argument et utiliser Euler et Moivre en trigonométrie.",
     regle: String.raw`$$\begin{gathered}z=|z|e^{i\arg z} \\[6pt] \cos x=\frac{e^{ix}+e^{-ix}}{2} \\[6pt] \sin x=\frac{e^{ix}-e^{-ix}}{2i} \\[6pt] (\cos x+i\sin x)^n=\cos nx+i\sin nx\end{gathered}$$`,
     explication: String.raw`Pour mettre $z=a+ib$ sous forme exponentielle : $r=|z|=\sqrt{a^2+b^2}$, puis un angle $\theta$ tel que $\cos\theta=\frac ar$ ET $\sin\theta=\frac br$. Les deux signes comptent : pour $-1-i$, le point est en bas à gauche, $\theta=-\frac{3\pi}4$, pas $\frac\pi4$. En forme exponentielle, les produits deviennent simples : modules multipliés, arguments additionnés. Euler sert à linéariser ($\cos^2x=\frac{1+\cos2x}{2}$), Moivre à exprimer $\cos3x$ en fonction de $\cos x$.`,
-    visu: { id: "cercle-trigo", cas: "signe" },
+    visu: { id: "l1b", cas: "produit" },
   },
   {
     id: "complexes-equations", titre: "Équations et racines n-ièmes dans ℂ", niveau: "L1", domaine: "Algèbre",
@@ -167,7 +167,7 @@ export const NOTIONS_L1 = [
     resume: "Trouver les racines d'un polynôme, leur multiplicité, et le factoriser dans $\\mathbb{R}[X]$ et $\\mathbb{C}[X]$.",
     regle: String.raw`$$\alpha \ \text{racine de multiplicité}\ m \iff P(\alpha)=\dots=P^{(m-1)}(\alpha)=0 \ \text{et}\ P^{(m)}(\alpha)\neq0$$`,
     explication: String.raw`$\alpha$ est racine de $P$ si et seulement si $(X-\alpha)$ divise $P$. Sa multiplicité est le plus grand $m$ tel que $(X-\alpha)^m$ divise $P$ ; on la lit avec les dérivées successives, en vérifiant que la première dérivée non nulle en $\alpha$ est bien la $m$-ième. Dans $\mathbb{C}[X]$, tout polynôme se factorise en facteurs de degré 1 (d'Alembert-Gauss). Dans $\mathbb{R}[X]$, les irréductibles sont les degrés 1 et les degrés 2 à discriminant négatif : un polynôme sans racine réelle peut quand même se factoriser, comme $X^4+1=(X^2-\sqrt2X+1)(X^2+\sqrt2X+1)$.`,
-    visu: null,
+    visu: { id: "l1b", cas: "multiplicite" },
   },
   // ================================================================ Algèbre 1, chapitre IV : géométrie dans l'espace
   {

@@ -59,7 +59,7 @@ export async function vue(el, { naviguer }) {
             ${ordre.map((k, n) => `<button type="button" role="radio" class="choix${r && r.choix === k ? " choisi" : ""}" aria-checked="${r && r.choix === k ? "true" : "false"}" data-k="${k}"><span class="choix-lettre" aria-hidden="true">${"ABCDEF"[n]}</span><span class="choix-texte">${esc(q.choix[k].texte)}</span></button>`).join("")}
           </div>
           <div class="test-actions">
-            ${i > 0 ? `<button type="button" class="btn btn-discret-bord" data-prec>${ICONES.retour}Précédente</button>` : "<span></span>"}
+            ${i > 0 ? `<button type="button" class="btn-discret-bord" data-prec>${ICONES.retour}Précédente</button>` : "<span></span>"}
             <div class="test-actions-droite">
               <button type="button" class="btn btn-secondaire${r?.choix === "nsp" ? " choisi-nsp" : ""}" data-nsp>Je ne sais pas</button>
               <button type="button" class="btn btn-primaire" data-suiv ${r && r.choix !== "nsp" ? "" : "disabled"}>${fin ? "Voir mon résultat" : "Question suivante"}</button>

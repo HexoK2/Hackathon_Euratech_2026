@@ -1,0 +1,12 @@
+# Le code change à chaque mise en ligne : le navigateur revalide toujours (sinon il garde l'ancienne version).
+/js/*
+  Cache-Control: no-cache
+/css/*
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+# Python (Pyodide) ne change pas : mis en cache longtemps.
+/vendor/*
+  Cache-Control: public, max-age=2592000

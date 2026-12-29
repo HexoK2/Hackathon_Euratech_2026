@@ -5,6 +5,8 @@ import { etapeApres } from "../moteur/parcours.js";
 import { esc, titrer, remplir, ICONES, badgeEtat, barreMaitrise, monterVisuSure, pluriel } from "./ui.js";
 import { monterExercice } from "./exercice.js";
 import { demonstrationsDe } from "../donnees/demonstrations.js";
+import { ateliersDe } from "../donnees/ateliers.js";
+import { EXEMPLES_L1 } from "../donnees/exemples-l1.js";
 
 function choisirExercices(id, lies) {
   const mesPieges = EXERCICES.filter((x) => x.piege && lies.includes(x.cible))
@@ -71,6 +73,15 @@ export async function vue(el, { params, coach, actif }) {
           ${no.explication ? `<p class="regle-texte">${esc(no.explication)}</p>` : ""}
         </section>
 
+        ${EXEMPLES_L1[id] ? `<section class="bloc rangee exemple-pas" aria-labelledby="titre-exemple" data-exemple>
+          <h2 class="sur-titre" id="titre-exemple">Exemple corrigé, pas à pas</h2>
+          <div class="exemple-enonce">${esc(EXEMPLES_L1[id].enonce)}</div>
+          <p class="petit">Cherche chaque étape sur ta feuille avant de la dévoiler.</p>
+          <ol class="exemple-etapes">${EXEMPLES_L1[id].etapes.map((e, k) => `<li data-etape="${k}" ${k ? "hidden" : ""}><div class="exemple-t">${esc(e.t)}</div><p class="exemple-pourquoi"><b>Pourquoi</b> ${esc(e.pourquoi)}</p></li>`).join("")}</ol>
+          <div class="actions"><button type="button" class="btn btn-secondaire" data-etape-suivante>Étape suivante</button></div>
+          <p class="exemple-piege" hidden data-piege><b>Le piège</b> ${esc(EXEMPLES_L1[id].piege)}</p>
+        </section>` : ""}
+        ${ateliersDe(id).length ? `<section class="bloc rangee demo-renvoi"><p class="sur-titre">Rédiger comme au partiel</p><ul>${ateliersDe(id).map((a) => `<li><a href="#/ateliers/${a.id}">${esc(a.titre)}</a><span class="petit"> · atelier de rédaction, ligne par ligne</span></li>`).join("")}</ul></section>` : ""}
         ${demonstrationsDe(id).length ? `<section class="bloc rangee demo-renvoi"><p class="sur-titre">Démonstration rédigée</p><ul>${demonstrationsDe(id).map((d) => `<li><a href="#/demonstrations/${d.id}">${esc(d.titre)}</a><span class="petit"> · ${esc(d.quand)}</span></li>`).join("")}</ul></section>` : ""}
         <section class="cours-section" aria-labelledby="titre-exos">
           <h2 class="titre-section" id="titre-exos">À toi${exos.length ? ` : ${pluriel(exos.length, "exercice", "exercices")}` : ""}</h2>
@@ -94,6 +105,14 @@ export async function vue(el, { params, coach, actif }) {
     </div>`);
 
   coach.installer({ erreur: principale?.id || null, notion: id });
+
+  // ---------------------------------------------------------------- exemple pas à pas
+  const ex = el.querySelector("[data-exemple]");
+  ex?.querySelector("[data-etape-suivante]").addEventListener("click", (ev) => {
+    const cache = ex.querySelector("[data-etape][hidden]");
+    if (cache) { cache.hidden = false; cache.classList.add("exemple-nouvelle"); }
+    if (!ex.querySelector("[data-etape][hidden]")) { ex.querySelector("[data-piege]").hidden = false; ev.currentTarget.hidden = true; }
+  });
 
   // ---------------------------------------------------------------- visualisation
   let ctrlVisu = null;

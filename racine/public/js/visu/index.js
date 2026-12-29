@@ -14,6 +14,7 @@ export const VISUS = {
   "racine-carree": () => import("./racine-carree.js"),
   "logique": () => import("./logique.js"),
   "l1": () => import("./l1.js"),
+  "l1b": () => import("./l1b.js"),
 };
 
 // Monte la visu `id` (cas `cas`) dans `el`. Retourne le contrôleur { detruire } ou null si inconnue.
